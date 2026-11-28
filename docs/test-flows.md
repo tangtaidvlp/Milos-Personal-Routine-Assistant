@@ -2,7 +2,7 @@
 
 This map shows which test covers each user flow, business rule and external connection. The rules for writing tests are in `CLAUDE.md` → "Testing strategy" and constitution Principle II.
 
-- **Last verified:** 2026-11-24, branch `feat/E001-personal-target` (F013). 178 tests on Postgres (`-PtestDb=postgres`), all passing; on H2 the 2 Postgres-only tests are skipped. Earlier: 2026-11-23, `feat/F008-backend-testing-structure`, 136 tests: 76 component, 53 unit, 7 integration. One Spring context per run. About 24 s on H2 and 26 s on Postgres (full `./gradlew test`).
+- **Last verified:** 2026-11-29, branch `feat/F018-undo-action` (F018). 263 tests on Postgres (`-PtestDb=postgres`), all passing; on H2 the 2 Postgres-only tests are skipped. Earlier: 2026-11-24, `feat/E001-personal-target` (F013), 178 tests; 2026-11-23, `feat/F008-backend-testing-structure`, 136 tests: 76 component, 53 unit, 7 integration. One Spring context per run. About 24 s on H2 and 26 s on Postgres (full `./gradlew test`).
 - **Keep it current:** update this file when you add, remove or change a test class.
 
 ## 1. How a component test runs
@@ -33,6 +33,7 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 | Onboarding: empty weekday and weekend routines | `OnboardingComponentTest` | 5 | registration creates both; a legacy user gets a weekend routine once; `type` defaults to DAILY | `type=FOO` → 400; no token → 401 |
 | Edit the weekday template | `DefaultRoutineComponentTest` | 13 | add tasks (end times computed); overlapping tasks keep their times; rename; delete; replace routine; overnight task stays one task; copy Weekday to Weekend replaces the Weekend tasks (empty Weekday empties it) | unknown colour → 400 with nothing stored; 4th task at one moment → 409 with nothing stored; duration outside 1–1440 → 400; another user's copy → 403; no token → 401 |
 | A day from the template, and daily tasks | `DailyRoutineComponentTest` | 17 | today copied and stored; other days read without being created; Saturday from the weekend template; add / complete / rename / delete; a batch update valid only as a whole is stored; overnight task stays one task, also when copied from the template; Reset day replaces the day with the template (weekend fallback, missing future day created, reflection kept) | Buddy can't add to or reschedule a past day; reset of a past day → 400 with the day unchanged; batch leaving 4 tasks at one moment → 409 and no task changed; another user's reset → 403; duration outside 1–1440 → 400; no token → 401 |
+| Undo/redo: apply task changes (F018) | `TaskChangesComponentTest` | 9 | daily create + update + delete in one request with exact fields; update keeps colour/overlay/done when not sent; empty request changes nothing; Weekend changes stored as sent (null colour stays, `completed` ignored, colour cursor unchanged) | 4th task at one moment → 409 and the whole request (with its delete) rolled back; another user's `{userId}` → 403; another user's task id → 404; a day with no saved plan → 404; duration 0, unknown colour, same id in update and delete → 400 with nothing changed; a Weekday task sent to the Weekend routine → 404 |
 | Task colours | `TaskColorComponentTest` | 8 | auto colour + `nextColor`; chosen colour stored; update without colour keeps it; delete doesn't rewind; new day copies colours and cursor; midnight spawn copies colours; palette order; Buddy sets palette names | unknown colour → 400 on create and update; Buddy refuses hex and unknown names |
 | Account settings and profile | `UserSettingsComponentTest` | 12 | defaults; PATCH stored and marked customized; partial PATCH; profile without secrets; corrupt or unknown stored rows ignored; Buddy tone (F014) defaults to `BALANCED` and is stored upper-case | invalid PATCH → 400 with nothing written; unknown user 404; another user 403; no token 401 |
 | Chat with Buddy (history) | `ChatHistoryComponentTest` | 12 | exchanges stored in order; one conversation per routine and per date; context passed to the AI; paging back with no gaps | blank message or missing date → 400; unknown user or another user's routine → 404; AI failure → 503 with nothing stored (default-routine and daily chats); no token → 401 |
@@ -54,6 +55,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 |---|---|---|---|
 | Colour round-robin, preselection, same-name sharing, validation | `service/TaskColorService` | `TaskColorServiceTest` | 8 |
 | At most 3 tasks per moment on a 24h cycle, only changed tasks checked (template and daily) | `funcs/TaskTimeFunctions` | `TaskTimeFunctionsTest` | 8 |
+| Apply-task-changes input: ≤ 500 changes, name required ≤ 255, description ≤ 255, start required, duration 1–1440, ids on update/delete, each id once; 400s before the 404 for ids outside the routine | `funcs/TaskChangeRules` | `TaskChangeRulesTest` | 11 |
 | Weekday vs weekend template | `funcs/RoutineTemplateRules` | `RoutineTemplateRulesTest` | 9 |
 | Past / future day | `funcs/DayRules` | `DayRulesTest` | 4 |
 | History page size; compaction due | `config/ChatHistoryProperties` | `ChatHistoryPropertiesTest` | 4 |
@@ -89,6 +91,8 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | `POST /api/v1/default-routine/users/{userId}` | — (not used by the frontend) |
 | `GET` / `POST /api/routine-manager/daily-routine/{userId}` | DailyRoutine, TaskColor, Reflection ✅ |
 | `POST /api/routine-manager/daily-routine/{routineId}/tasks`, `PUT /tasks`, `DELETE /tasks` | DailyRoutine, TaskColor ✅ |
+| `POST /api/routine-manager/daily-routine/{userId}/{date}/task-changes` | TaskChanges ✅ |
+| `POST /api/v1/default-routine/users/{userId}/task-changes` | TaskChanges ✅ |
 | `/api/routine-manager/daily-reflection/{userId}/{date}` (all) | Reflection ✅ |
 | `/api/ai/chat/**` (send + history, all three kinds) | ChatHistory, ChatCompaction, Reflection ✅ |
 | `GET` / `PATCH /api/v1/users/{userId}/settings`, `GET …/profile` | UserSettings ✅ |

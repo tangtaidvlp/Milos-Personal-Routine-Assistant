@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.tom.payment.routinemanager.config.CurrentUserGuard;
+import com.tom.payment.routinemanager.dto.TaskChangesRequest;
+import com.tom.payment.routinemanager.dto.TaskChangesResult;
 import com.tom.payment.routinemanager.model.DailyRoutine;
 import com.tom.payment.routinemanager.model.DailyTask;
 import com.tom.payment.routinemanager.service.DailyRoutineService;
@@ -43,6 +45,16 @@ public class DailyRoutineController {
             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         dailyRoutineService.resetToDefault(userGuard.requireUser(userId), date);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Undo/redo step (specs/F018-undo-action/contracts/task-changes-api.md): delete, update, create in one transaction. */
+    @PostMapping("/daily-routine/{userId}/{date}/task-changes")
+    public ResponseEntity<TaskChangesResult> applyTaskChanges(
+            @PathVariable UUID userId,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestBody TaskChangesRequest request) {
+        List<UUID> createdIds = dailyRoutineService.applyTaskChanges(userGuard.requireUser(userId), date, request);
+        return ResponseEntity.ok(new TaskChangesResult(createdIds));
     }
 
     @PostMapping("/daily-routine/{routineId}/tasks")
