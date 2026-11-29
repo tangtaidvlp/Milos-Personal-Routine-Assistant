@@ -3,7 +3,7 @@
 **Goal:** cheapest viable production hosting for the Spring Boot API on EC2, with the
 React SPA served free from GitHub Pages.
 
-**Target cost: on-demand only, ~$21/month if running 24/7; mostly stopped, so far less (~$0.026/hr running + ~$1.92/month EBS).**
+**Target cost: ~$6.30/month, running ~1 week a month on-demand (~$21/month if it ran 24/7).**
 
 > Prices are approximate, `ap-southeast-1` (Singapore), as of Nov 2026. Verify against the
 > [AWS Pricing Calculator](https://calculator.aws) before committing.
@@ -91,14 +91,16 @@ when you need more than one app instance. Neither is true on day one.
 
 ## 3. Cost breakdown
 
-| Item | Spec | Monthly |
-|---|---:|---:|
-| EC2 `t4g.small` on-demand | 2 vCPU, 2 GB, ARM, $0.0212/hr | $15.48 |
-| EBS `gp3` root volume | 20 GB, $0.096/GB-month | $1.92 |
-| Public IPv4 address (dynamic) | 1 address, $0.005/hr | $3.65 |
-| Data transfer out | first 100 GB free | $0.00 |
-| DNS — Namecheap (registrar) | — | $0.00 |
-| **Total (on-demand)** | | **~$21.05** |
+| Item | Spec | ~1 week/month (168 h) | 24/7 (730 h) |
+|---|---:|---:|---:|
+| EC2 `t4g.small` on-demand | 2 vCPU, 2 GB, ARM, $0.0212/hr | $3.56 | $15.48 |
+| EBS `gp3` root volume | 20 GB, $0.096/GB-month (billed while stopped) | $1.92 | $1.92 |
+| Public IPv4 address (dynamic) | 1 address, $0.005/hr | $0.84 | $3.65 |
+| Data transfer out | first 100 GB free | $0.00 | $0.00 |
+| DNS — Namecheap (registrar) | — | $0.00 | $0.00 |
+| **Total (on-demand)** | | **~$6.32** | **~$21.05** |
+
+The plan is ~1 week of running a month; the 24/7 column is the ceiling.
 
 **Notes on the line items:**
 
