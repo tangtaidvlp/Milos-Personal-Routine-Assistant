@@ -78,6 +78,7 @@ SPRING_PROFILES_ACTIVE=fast ./gradlew bootRun
 - **Weekend vs weekday** — `DefaultRoutineService.resolveTemplateFor(user, date)` picks the template for every new day (`getOrCreateDailyRoutine`, `ensureDailyRoutine`, the midnight `DailyTaskSpawningJob`): Saturday/Sunday use the WEEKEND routine if it has at least one task, otherwise the DAILY one.
 - **Reset day (F012)** — `POST /api/routine-manager/daily-routine/{userId}/{date}/reset` → 204: one transaction replaces every task of the day with a fresh copy of `resolveTemplateFor(user, date)` (not done; colour cursor from the template), creating the day if missing. Past dates → 400 `Past days can't be reset`. The reflection and chat are untouched. `CurrentUserGuard` checks the user.
 - **Copy Weekday to Weekend (F012)** — `POST /api/v1/default-routine/users/{userId}/copy-weekday-to-weekend` → 204: one transaction replaces the WEEKEND routine's tasks with copies of the DAILY ones (and its colour cursor). `CurrentUserGuard` checks the user.
+- **Task changes / undo (F018, `specs/F018-undo-action/`)** — `POST /api/routine-manager/daily-routine/{userId}/{date}/task-changes` and `POST /api/v1/default-routine/users/{userId}/task-changes?type=DAILY|WEEKEND` apply `{create, update, delete}` to one routine in one transaction (all or nothing) and return `{createdIds}` in request order; the UI uses them only for undo/redo. `CurrentUserGuard` checks the user; the routine is found by (user, date | type), else 404 `Daily routine not found` / `Default routine not found`; update/delete ids must be tasks of that routine, else 404 `Task not found`. Input rules are the pure `funcs/TaskChangeRules` (400s first, then the 404): ≤ 500 changes, name required ≤ 255, description ≤ 255, start required, duration 1–1440, each id once across update + delete. Created tasks are stored exactly as sent (colour as sent, null stays null; no colour assignment; colour cursor untouched); `completed` applies to daily tasks only. The 3-task cap is checked once on the result (created + time-changed tasks) → 409.
 - **`GET /api/v1/default-routine/users/{userId}?type=DAILY|WEEKEND`** (default DAILY) — `type=WEEKEND` creates an empty weekend routine if the user has none (idempotent; for users from before weekend routines). Invalid `type` → 400.
 
 ### Auth flow
@@ -142,8 +143,8 @@ With Colima instead of Docker Desktop, Testcontainers needs `DOCKER_HOST=unix://
 | Prefix | Controller | Purpose |
 |--------|-----------|---------|
 | `/api/v1/auth/**` | `AuthenticationController` | Login, register, refresh, logout |
-| `/api/v1/default-routine/**` | `DefaultRoutineController` | CRUD for default routine templates & tasks |
-| `/api/routine-manager/daily-routine/**` | `DailyRoutineController` | CRUD for daily routines & tasks |
+| `/api/v1/default-routine/**` | `DefaultRoutineController` | CRUD for default routine templates & tasks; `users/{userId}/task-changes` (F018 undo) |
+| `/api/routine-manager/daily-routine/**` | `DailyRoutineController` | CRUD for daily routines & tasks; `{userId}/{date}/task-changes` (F018 undo) |
 | `/api/routine-manager/daily-reflection/{userId}/{date}` | `DailyReflectionController` | F007 reflection: GET (read only), POST (create-or-get), `/tasks` POST/PUT/DELETE, `/feedback` POST; all return `ReflectionView` |
 | `/api/ai/chat/**` | `AIController` | AI chat for default & daily routines, `daily-reflection` (F007) and `personal-target` (F013 US4) |
 | `/api/users/**` | `UserController` | Onboarding completion |

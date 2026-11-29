@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.tom.payment.routinemanager.config.CurrentUserGuard;
+import com.tom.payment.routinemanager.dto.TaskChangesRequest;
+import com.tom.payment.routinemanager.dto.TaskChangesResult;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.RoutineTaskTemplate;
 import com.tom.payment.routinemanager.service.DefaultRoutineService;
@@ -36,6 +38,16 @@ public class DefaultRoutineController {
     public ResponseEntity<Void> copyWeekdayToWeekend(@PathVariable UUID userId) {
         routineService.copyWeekdayToWeekend(userGuard.requireUser(userId));
         return ResponseEntity.noContent().build();
+    }
+
+    /** Undo/redo step (specs/F018-undo-action/contracts/task-changes-api.md): delete, update, create in one transaction. */
+    @PostMapping("/users/{userId}/task-changes")
+    public ResponseEntity<TaskChangesResult> applyTaskChanges(
+            @PathVariable UUID userId,
+            @RequestParam(name = "type", defaultValue = "DAILY") DefaultRoutine.RoutineTypeEnum type,
+            @RequestBody TaskChangesRequest request) {
+        List<UUID> createdIds = routineService.applyTaskChanges(userGuard.requireUser(userId), type, request);
+        return ResponseEntity.ok(new TaskChangesResult(createdIds));
     }
 
     @PostMapping("/{routineId}/tasks")

@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
@@ -15,6 +17,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tom.payment.routinemanager.dto.RoutineTaskInput;
+import com.tom.payment.routinemanager.dto.TaskChangesRequest;
+import com.tom.payment.routinemanager.funcs.TaskChangeRules;
 import com.tom.payment.routinemanager.funcs.TaskTimeFunctions;
 import com.tom.payment.routinemanager.funcs.RoutineTemplateRules;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
@@ -216,6 +221,70 @@ public class DefaultRoutineService {
         changedByRoutine.forEach((routine, changed) -> TaskTimeFunctions.requireOverlapCap(routine.getTasks(),
                 changed, RoutineTaskTemplate::getStartTime, RoutineTaskTemplate::getDurationMinutes));
         return routineTaskTemplateRepository.saveAll(updated);
+    }
+
+    /**
+     * Apply task changes (specs/F018): delete, update, then create, all or nothing. Created tasks are stored as sent
+     * (no colour assignment, colour cursor untouched); {@code completed} does not apply. Returns the created ids in
+     * request order.
+     */
+    @Transactional
+    public List<UUID> applyTaskChanges(User user, DefaultRoutine.RoutineTypeEnum type, TaskChangesRequest request) {
+        DefaultRoutine routine = defaultRoutineRepository.findByUserAndRoutineType(user, type)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Default routine not found"));
+        Map<UUID, RoutineTaskTemplate> tasksById = routine.getTasks().stream()
+                .collect(Collectors.toMap(RoutineTaskTemplate::getId, Function.identity()));
+        TaskChangeRules.requireValid(request, tasksById.keySet());
+        Stream.concat(request.create().stream(), request.update().stream())
+                .map(RoutineTaskInput::color).filter(Objects::nonNull).forEach(taskColorService::requireValid);
+
+        List<RoutineTaskTemplate> deleted = request.delete().stream().map(tasksById::get).toList();
+        routine.getTasks().removeAll(deleted);
+        routineTaskTemplateRepository.deleteAll(deleted);
+
+        List<RoutineTaskTemplate> changed = new ArrayList<>();
+        for (RoutineTaskInput input : request.update()) {
+            RoutineTaskTemplate task = tasksById.get(input.id());
+            if (applyUpdate(task, input)) {
+                changed.add(task);
+            }
+        }
+        List<RoutineTaskTemplate> created = request.create().stream().map(input -> newTask(routine, input)).toList();
+        routine.getTasks().addAll(created);
+
+        changed.addAll(created);
+        TaskTimeFunctions.requireOverlapCap(routine.getTasks(), changed,
+                RoutineTaskTemplate::getStartTime, RoutineTaskTemplate::getDurationMinutes);
+        return routineTaskTemplateRepository.saveAll(created).stream().map(RoutineTaskTemplate::getId).toList();
+    }
+
+    /** Replaces the fields of an update; colour and overlay keep their value when null. Returns whether the time changed. */
+    private static boolean applyUpdate(RoutineTaskTemplate task, RoutineTaskInput input) {
+        boolean timeChanged = !Objects.equals(task.getStartTime(), input.startTime())
+                || task.getDurationMinutes() != input.durationMinutes();
+        task.setName(input.name());
+        task.setDescription(input.description());
+        task.setStartTime(input.startTime());
+        task.setDurationMinutes(input.durationMinutes());
+        if (input.color() != null) {
+            task.setColor(input.color());
+        }
+        if (input.overlay() != null) {
+            task.setOverlay(input.overlay());
+        }
+        return timeChanged;
+    }
+
+    private static RoutineTaskTemplate newTask(DefaultRoutine routine, RoutineTaskInput input) {
+        RoutineTaskTemplate task = new RoutineTaskTemplate();
+        task.setName(input.name());
+        task.setDescription(input.description());
+        task.setStartTime(input.startTime());
+        task.setDurationMinutes(input.durationMinutes());
+        task.setColor(input.color());
+        task.setOverlay(input.overlay());
+        task.setDefaultRoutine(routine);
+        return task;
     }
 
     @Transactional

@@ -1,0 +1,21 @@
+package com.tom.payment.routinemanager.dto;
+
+import java.time.LocalTime;
+import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+
+/**
+ * One task in a {@link TaskChangesRequest}. {@code id} is required on update and ignored on create.
+ * A null {@code overlay} is false on create and keeps the stored value on update. {@code completed} applies to
+ * daily tasks only (null is false on create and keeps the stored value on update); default routines ignore it.
+ */
+public record RoutineTaskInput(
+        UUID id,
+        String name,
+        String description,
+        @JsonFormat(pattern = "HH:mm") LocalTime startTime,
+        Integer durationMinutes,
+        String color,
+        Boolean overlay,
+        Boolean completed) {}

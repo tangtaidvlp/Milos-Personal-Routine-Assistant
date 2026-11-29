@@ -8,14 +8,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tom.payment.routinemanager.dto.RoutineTaskInput;
+import com.tom.payment.routinemanager.dto.TaskChangesRequest;
 import com.tom.payment.routinemanager.funcs.DayRules;
+import com.tom.payment.routinemanager.funcs.TaskChangeRules;
 import com.tom.payment.routinemanager.funcs.TaskTimeFunctions;
 import com.tom.payment.routinemanager.model.DailyRoutine;
 import com.tom.payment.routinemanager.model.DailyTask;
@@ -185,6 +190,73 @@ public class DailyRoutineService {
             }
         });
         dailyTaskRepository.deleteAll(tasks);
+    }
+
+    /**
+     * Apply task changes (specs/F018): delete, update, then create, all or nothing. Created tasks are stored as sent
+     * (no colour assignment, colour cursor untouched). Returns the created ids in request order.
+     */
+    @Transactional
+    public List<UUID> applyTaskChanges(User user, LocalDate date, TaskChangesRequest request) {
+        DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, date)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Daily routine not found"));
+        Map<UUID, DailyTask> tasksById = routine.getTasks().stream()
+                .collect(Collectors.toMap(DailyTask::getId, Function.identity()));
+        TaskChangeRules.requireValid(request, tasksById.keySet());
+        Stream.concat(request.create().stream(), request.update().stream())
+                .map(RoutineTaskInput::color).filter(Objects::nonNull).forEach(taskColorService::requireValid);
+
+        List<DailyTask> deleted = request.delete().stream().map(tasksById::get).toList();
+        routine.getTasks().removeAll(deleted);
+        dailyTaskRepository.deleteAll(deleted);
+
+        List<DailyTask> changed = new ArrayList<>();
+        for (RoutineTaskInput input : request.update()) {
+            DailyTask task = tasksById.get(input.id());
+            if (applyUpdate(task, input)) {
+                changed.add(task);
+            }
+        }
+        List<DailyTask> created = request.create().stream().map(input -> newTask(routine, input)).toList();
+        routine.getTasks().addAll(created);
+
+        changed.addAll(created);
+        TaskTimeFunctions.requireOverlapCap(routine.getTasks(), changed,
+                DailyTask::getStartTime, DailyTask::getDurationMinutes);
+        return dailyTaskRepository.saveAll(created).stream().map(DailyTask::getId).toList();
+    }
+
+    /** Replaces the fields of an update; colour, overlay and completed keep their value when null. Returns whether the time changed. */
+    private static boolean applyUpdate(DailyTask task, RoutineTaskInput input) {
+        boolean timeChanged = !Objects.equals(task.getStartTime(), input.startTime())
+                || task.getDurationMinutes() != input.durationMinutes();
+        task.setName(input.name());
+        task.setDescription(input.description());
+        task.setStartTime(input.startTime());
+        task.setDurationMinutes(input.durationMinutes());
+        if (input.color() != null) {
+            task.setColor(input.color());
+        }
+        if (input.overlay() != null) {
+            task.setOverlay(input.overlay());
+        }
+        if (input.completed() != null) {
+            task.setCompleted(input.completed());
+        }
+        return timeChanged;
+    }
+
+    private static DailyTask newTask(DailyRoutine routine, RoutineTaskInput input) {
+        DailyTask task = new DailyTask();
+        task.setName(input.name());
+        task.setDescription(input.description());
+        task.setStartTime(input.startTime());
+        task.setDurationMinutes(input.durationMinutes());
+        task.setCompleted(Boolean.TRUE.equals(input.completed()));
+        task.setColor(input.color());
+        task.setOverlay(input.overlay());
+        task.setDailyRoutine(routine);
+        return task;
     }
 
     // Called by the midnight job. Weekday vs weekend is decided by
