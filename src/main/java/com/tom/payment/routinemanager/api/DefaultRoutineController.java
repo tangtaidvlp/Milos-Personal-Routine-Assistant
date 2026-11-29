@@ -40,7 +40,7 @@ public class DefaultRoutineController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Undo/redo step (specs/F018-undo-action/contracts/task-changes-api.md): delete, update, create in one transaction. */
+    /** Undo/redo step (specs/.done.F018-undo-action/contracts/task-changes-api.md): delete, update, create in one transaction. */
     @PostMapping("/users/{userId}/task-changes")
     public ResponseEntity<TaskChangesResult> applyTaskChanges(
             @PathVariable UUID userId,
