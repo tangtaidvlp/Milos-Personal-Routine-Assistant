@@ -3,18 +3,22 @@ package com.tom.payment.routinemanager.api;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.tom.payment.routinemanager.config.CurrentUserGuard;
+import com.tom.payment.routinemanager.dto.TimeZoneRequest;
 import com.tom.payment.routinemanager.dto.UserProfileView;
 import com.tom.payment.routinemanager.dto.UserSettingsView;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.service.UserSettingsService;
+import com.tom.payment.routinemanager.service.UserTimeService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +33,7 @@ public class UserSettingsController {
 
     private final CurrentUserGuard currentUserGuard;
     private final UserSettingsService settingsService;
+    private final UserTimeService timeService;
 
     @GetMapping("/settings")
     public UserSettingsView getSettings(@PathVariable UUID userId) {
@@ -40,6 +45,14 @@ public class UserSettingsController {
     public UserSettingsView updateSettings(@PathVariable UUID userId, @RequestBody Map<String, Object> patch) {
         User user = currentUserGuard.requireUser(userId);
         return settingsService.updateSettings(user, patch);
+    }
+
+    /** The device's time zone (specs/F020): used for "today" and the daily plan. 204, also when unchanged. */
+    @PutMapping("/time-zone")
+    public ResponseEntity<Void> updateTimeZone(@PathVariable UUID userId, @RequestBody TimeZoneRequest request) {
+        User user = currentUserGuard.requireUser(userId);
+        timeService.updateTimeZone(user, request.timeZone());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/profile")

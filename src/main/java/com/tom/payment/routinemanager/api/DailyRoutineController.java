@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.api;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -20,21 +19,24 @@ import org.springframework.web.bind.annotation.RestController;
 import com.tom.payment.routinemanager.config.CurrentUserGuard;
 import com.tom.payment.routinemanager.dto.TaskChangesRequest;
 import com.tom.payment.routinemanager.dto.TaskChangesResult;
+import com.tom.payment.routinemanager.model.ActivityActor;
 import com.tom.payment.routinemanager.model.DailyRoutine;
 import com.tom.payment.routinemanager.model.DailyTask;
 import com.tom.payment.routinemanager.service.DailyRoutineService;
+import com.tom.payment.routinemanager.service.UserTimeService;
 
 @RestController
 @RequestMapping("/api/routine-manager")
 public class DailyRoutineController {
 
     private final DailyRoutineService dailyRoutineService;
-    private final Clock clock;
+    private final UserTimeService userTimeService;
     private final CurrentUserGuard userGuard;
 
-    public DailyRoutineController(DailyRoutineService dailyRoutineService, Clock clock, CurrentUserGuard userGuard) {
+    public DailyRoutineController(DailyRoutineService dailyRoutineService, UserTimeService userTimeService,
+            CurrentUserGuard userGuard) {
         this.dailyRoutineService = dailyRoutineService;
-        this.clock = clock;
+        this.userTimeService = userTimeService;
         this.userGuard = userGuard;
     }
 
@@ -61,20 +63,20 @@ public class DailyRoutineController {
     public ResponseEntity<List<DailyTask>> addDailyTasks(
             @PathVariable UUID routineId,
             @RequestBody List<DailyTask> tasks) {
-        List<DailyTask> createdTasks = dailyRoutineService.addDailyTasks(routineId, tasks);
+        List<DailyTask> createdTasks = dailyRoutineService.addDailyTasks(routineId, tasks, ActivityActor.USER);
         return ResponseEntity.ok(createdTasks);
     }
 
     @PutMapping("/daily-routine/tasks")
     public ResponseEntity<List<DailyTask>> updateDailyTasks(
             @RequestBody List<DailyTask> tasksDetails) {
-        List<DailyTask> updatedTasks = dailyRoutineService.updateDailyTasks(tasksDetails);
+        List<DailyTask> updatedTasks = dailyRoutineService.updateDailyTasks(tasksDetails, ActivityActor.USER);
         return ResponseEntity.ok(updatedTasks);
     }
 
     @DeleteMapping("/daily-routine/tasks")
     public ResponseEntity<Void> deleteDailyTasks(@RequestParam List<UUID> taskIds) {
-        dailyRoutineService.deleteDailyTasks(taskIds);
+        dailyRoutineService.deleteDailyTasks(taskIds, ActivityActor.USER);
         return ResponseEntity.noContent().build();
     }
 
@@ -83,7 +85,7 @@ public class DailyRoutineController {
             @PathVariable UUID userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
 
-        LocalDate targetDate = (date != null) ? date : LocalDate.now(clock);
+        LocalDate targetDate = (date != null) ? date : userTimeService.today(userId);
         DailyRoutine dailyRoutine = dailyRoutineService.getOrCreateDailyRoutine(userId, targetDate);
         return ResponseEntity.ok(dailyRoutine);
     }

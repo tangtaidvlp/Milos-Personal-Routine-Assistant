@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.api;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
@@ -41,6 +40,7 @@ import com.tom.payment.routinemanager.service.AiChatService;
 import com.tom.payment.routinemanager.service.AiRateLimiter;
 import com.tom.payment.routinemanager.service.BuddyReply;
 import com.tom.payment.routinemanager.service.PersonalTargetAiService;
+import com.tom.payment.routinemanager.service.UserTimeService;
 import com.tom.payment.routinemanager.service.chat.ChatContext;
 import com.tom.payment.routinemanager.service.chat.ChatConversationService;
 
@@ -61,7 +61,7 @@ public class AIController {
     private final ReflectionService reflectionService;
     private final ReflectionAiService reflectionAi;
     private final PersonalTargetAiService personalTargetAi;
-    private final Clock clock;
+    private final UserTimeService userTimeService;
     private final AiRateLimiter rateLimiter;
 
     public AIController(AiChatService aiChatService,
@@ -71,7 +71,7 @@ public class AIController {
                         ReflectionService reflectionService,
                         ReflectionAiService reflectionAi,
                         PersonalTargetAiService personalTargetAi,
-                        Clock clock,
+                        UserTimeService userTimeService,
                         AiRateLimiter rateLimiter) {
         this.aiChatService = aiChatService;
         this.conversations = conversations;
@@ -80,7 +80,7 @@ public class AIController {
         this.reflectionService = reflectionService;
         this.reflectionAi = reflectionAi;
         this.personalTargetAi = personalTargetAi;
-        this.clock = clock;
+        this.userTimeService = userTimeService;
         this.rateLimiter = rateLimiter;
     }
 
@@ -168,7 +168,7 @@ public class AIController {
         if (date == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "date is required");
         }
-        if (DayRules.isFuture(date, LocalDate.now(clock))) {
+        if (DayRules.isFuture(date, userTimeService.today(user))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You can reflect once the day has happened");
         }
         ReflectionView view = reflectionService.getView(user, date);

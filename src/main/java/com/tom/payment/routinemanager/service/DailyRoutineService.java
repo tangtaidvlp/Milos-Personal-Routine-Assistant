@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.service;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -19,15 +18,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.tom.payment.routinemanager.dto.RoutineTaskInput;
 import com.tom.payment.routinemanager.dto.TaskChangesRequest;
+import com.tom.payment.routinemanager.funcs.ActivityChangeRules.TaskSnapshot;
 import com.tom.payment.routinemanager.funcs.DayRules;
 import com.tom.payment.routinemanager.funcs.TaskChangeRules;
 import com.tom.payment.routinemanager.funcs.TaskTimeFunctions;
+import com.tom.payment.routinemanager.model.ActivityActor;
 import com.tom.payment.routinemanager.model.DailyRoutine;
 import com.tom.payment.routinemanager.model.DailyTask;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.repository.DailyTaskRepository;
+import com.tom.payment.routinemanager.service.activity.ActivityRecorder;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +44,8 @@ public class DailyRoutineService {
     private final DailyRoutineRepository dailyRoutineRepository;
     private final DailyTaskRepository dailyTaskRepository;
     private final TaskColorService taskColorService;
-    private final Clock clock;
+    private final UserTimeService userTimeService;
+    private final ActivityRecorder activityRecorder;
 
     // This one is for new user creation
     // When they create account after the cron job has already run for the day
@@ -58,7 +61,7 @@ public class DailyRoutineService {
 
         DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, date)
                 .orElseGet(() -> {
-                    if (date.isEqual(LocalDate.now(clock))) {
+                    if (date.isEqual(userTimeService.today(user))) {
                         return createDailyRoutineFromDefault(user, date);
                     }
                     DailyRoutine transientRoutine = new DailyRoutine();
@@ -97,20 +100,21 @@ public class DailyRoutineService {
     // in one transaction. Today and future days only; the day's reflection is not touched.
     @Transactional
     public void resetToDefault(User user, LocalDate date) {
-        if (DayRules.isPast(date, LocalDate.now(clock))) {
+        if (DayRules.isPast(date, userTimeService.today(user))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past days can't be reset");
         }
         DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, date).orElse(null);
         if (routine == null) {
             createDailyRoutineFromDefault(user, date);
-            return;
+        } else {
+            log.info("Resetting daily routine for user {} on date {}", user.getId(), date);
+            routine.getTasks().clear();
+            // Delete the old rows before the copies are inserted.
+            dailyRoutineRepository.saveAndFlush(routine);
+            copyTemplateTasks(defaultRoutineService.resolveTemplateFor(user, date), routine);
+            dailyRoutineRepository.save(routine);
         }
-        log.info("Resetting daily routine for user {} on date {}", user.getId(), date);
-        routine.getTasks().clear();
-        // Delete the old rows before the copies are inserted.
-        dailyRoutineRepository.saveAndFlush(routine);
-        copyTemplateTasks(defaultRoutineService.resolveTemplateFor(user, date), routine);
-        dailyRoutineRepository.save(routine);
+        activityRecorder.dayReset(user, date, ActivityActor.USER);
     }
 
     // Copies the template's tasks into the day (not done) and continues its colour sequence (F005 FR-003).
@@ -124,13 +128,14 @@ public class DailyRoutineService {
             task.setCompleted(false);
             task.setColor(source.getColor());
             task.setOverlay(source.getOverlay());
+            task.setRoutineItemId(source.getId());
             task.setDailyRoutine(target);
             target.getTasks().add(task);
         });
         target.setColorCursor(template.getColorCursor());
     }
     @Transactional
-    public List<DailyTask> addDailyTasks(UUID dailyRoutineId, List<DailyTask> tasks) {
+    public List<DailyTask> addDailyTasks(UUID dailyRoutineId, List<DailyTask> tasks, ActivityActor actor) {
         DailyRoutine routine = dailyRoutineRepository.findById(dailyRoutineId)
                 .orElseThrow(() -> new RuntimeException("Daily routine not found"));
         tasks.forEach(task -> TaskTimeFunctions.requireValidDuration(task.getDurationMinutes()));
@@ -145,16 +150,20 @@ public class DailyRoutineService {
         TaskTimeFunctions.requireOverlapCap(routine.getTasks(), savedTasks,
                 DailyTask::getStartTime, DailyTask::getDurationMinutes);
 
-        return dailyTaskRepository.saveAll(savedTasks);
+        List<DailyTask> saved = dailyTaskRepository.saveAll(savedTasks);
+        activityRecorder.added(saved, actor);
+        return saved;
     }
 
     @Transactional
-    public List<DailyTask> updateDailyTasks(List<DailyTask> tasksDetails) {
+    public List<DailyTask> updateDailyTasks(List<DailyTask> tasksDetails, ActivityActor actor) {
         tasksDetails.forEach(details -> TaskTimeFunctions.requireValidDuration(details.getDurationMinutes()));
         Map<DailyRoutine, List<DailyTask>> changedByRoutine = new LinkedHashMap<>();
+        Map<DailyTask, TaskSnapshot> before = new LinkedHashMap<>();
         List<DailyTask> updated = tasksDetails.stream().map(details -> {
             DailyTask existing = dailyTaskRepository.findById(details.getId())
                     .orElseThrow(() -> new RuntimeException("Daily task not found: " + details.getId()));
+            before.put(existing, TaskSnapshot.of(existing));
             boolean timeChanged = !Objects.equals(existing.getStartTime(), details.getStartTime())
                     || existing.getDurationMinutes() != details.getDurationMinutes();
             existing.setName(details.getName());
@@ -178,17 +187,19 @@ public class DailyRoutineService {
 
         changedByRoutine.forEach((routine, changed) -> TaskTimeFunctions.requireOverlapCap(routine.getTasks(),
                 changed, DailyTask::getStartTime, DailyTask::getDurationMinutes));
+        before.forEach((task, snapshot) -> activityRecorder.changed(snapshot, task, actor));
         return dailyTaskRepository.saveAll(updated);
     }
 
     @Transactional
-    public void deleteDailyTasks(List<UUID> taskIds) {
+    public void deleteDailyTasks(List<UUID> taskIds, ActivityActor actor) {
         List<DailyTask> tasks = dailyTaskRepository.findAllById(taskIds);
         tasks.forEach(task -> {
             if (task.getDailyRoutine() != null) {
                 task.getDailyRoutine().getTasks().remove(task);
             }
         });
+        activityRecorder.removed(tasks, actor);
         dailyTaskRepository.deleteAll(tasks);
     }
 
@@ -208,14 +219,17 @@ public class DailyRoutineService {
 
         List<DailyTask> deleted = request.delete().stream().map(tasksById::get).toList();
         routine.getTasks().removeAll(deleted);
+        activityRecorder.removed(deleted, ActivityActor.USER);
         dailyTaskRepository.deleteAll(deleted);
 
         List<DailyTask> changed = new ArrayList<>();
         for (RoutineTaskInput input : request.update()) {
             DailyTask task = tasksById.get(input.id());
+            TaskSnapshot before = TaskSnapshot.of(task);
             if (applyUpdate(task, input)) {
                 changed.add(task);
             }
+            activityRecorder.changed(before, task, ActivityActor.USER);
         }
         List<DailyTask> created = request.create().stream().map(input -> newTask(routine, input)).toList();
         routine.getTasks().addAll(created);
@@ -223,7 +237,9 @@ public class DailyRoutineService {
         changed.addAll(created);
         TaskTimeFunctions.requireOverlapCap(routine.getTasks(), changed,
                 DailyTask::getStartTime, DailyTask::getDurationMinutes);
-        return dailyTaskRepository.saveAll(created).stream().map(DailyTask::getId).toList();
+        List<DailyTask> savedCreated = dailyTaskRepository.saveAll(created);
+        activityRecorder.added(savedCreated, ActivityActor.USER);
+        return savedCreated.stream().map(DailyTask::getId).toList();
     }
 
     /** Replaces the fields of an update; colour, overlay and completed keep their value when null. Returns whether the time changed. */
@@ -259,11 +275,10 @@ public class DailyRoutineService {
         return task;
     }
 
-    // Called by the midnight job. Weekday vs weekend is decided by
+    // Called by the plan sweep with the user's local today. Weekday vs weekend is decided by
     // DefaultRoutineService.resolveTemplateFor (specs/.done.002-onboarding-instruction research R3).
     @Transactional
-    public void spawnDailyRoutineForUser(User user) {
-        LocalDate today = LocalDate.now(clock);
+    public void spawnDailyRoutineForUser(User user, LocalDate today) {
         if (dailyRoutineRepository.findByUserAndDate(user, today).isPresent()) {
             log.info("Skip spawn for user {}: daily routine already exists for {}", user.getId(), today);
             return;

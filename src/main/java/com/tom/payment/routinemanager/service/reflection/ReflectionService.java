@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.service.reflection;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -32,6 +31,7 @@ import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DailyReflectionRepository;
 import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.service.TaskColorService;
+import com.tom.payment.routinemanager.service.UserTimeService;
 import com.tom.payment.routinemanager.funcs.DayRules;
 
 import lombok.RequiredArgsConstructor;
@@ -53,7 +53,7 @@ public class ReflectionService {
     private final ReflectionComparisonService comparisonService;
     private final TaskColorService taskColorService;
     private final TransactionTemplate tx;
-    private final Clock clock;
+    private final UserTimeService userTimeService;
 
     // ---------- reads ----------
 
@@ -72,7 +72,7 @@ public class ReflectionService {
 
     /** Create-or-get. The first call copies the day's plan once (FR-003/004). */
     public ReflectionView ensure(User user, LocalDate date) {
-        requireNotFuture(date);
+        requireNotFuture(user, date);
         if (reflectionRepository.findByUser_IdAndReflectionDate(user.getId(), date).isEmpty()) {
             try {
                 tx.executeWithoutResult(status -> reflectionRepository.saveAndFlush(copyOfPlan(user, date)));
@@ -111,7 +111,7 @@ public class ReflectionService {
 
     /** New tasks are always unplanned. Never shifts overlaps (research R6). */
     public ReflectionView addTasks(User user, LocalDate date, List<ReflectionTaskInput> inputs) {
-        requireNotFuture(date);
+        requireNotFuture(user, date);
         requireNonEmpty(inputs);
         return tx.execute(status -> {
             DailyReflection reflection = requireReflection(user, date);
@@ -139,7 +139,7 @@ public class ReflectionService {
 
     /** Every id must be in this reflection, else 404 and nothing is written. A null color keeps it. */
     public ReflectionView updateTasks(User user, LocalDate date, List<ReflectionTaskInput> inputs) {
-        requireNotFuture(date);
+        requireNotFuture(user, date);
         requireNonEmpty(inputs);
         return tx.execute(status -> {
             DailyReflection reflection = requireReflection(user, date);
@@ -172,7 +172,7 @@ public class ReflectionService {
     }
 
     public ReflectionView deleteTasks(User user, LocalDate date, Collection<UUID> taskIds) {
-        requireNotFuture(date);
+        requireNotFuture(user, date);
         if (taskIds == null || taskIds.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskIds must not be empty");
         }
@@ -236,11 +236,11 @@ public class ReflectionService {
         return reflection.getTasks().stream().collect(Collectors.toMap(ReflectionTask::getId, Function.identity()));
     }
 
-    void requireNotFuture(LocalDate date) {
+    void requireNotFuture(User user, LocalDate date) {
         if (date == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "date is required");
         }
-        if (DayRules.isFuture(date, LocalDate.now(clock))) {
+        if (DayRules.isFuture(date, userTimeService.today(user))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You can reflect once the day has happened");
         }
     }

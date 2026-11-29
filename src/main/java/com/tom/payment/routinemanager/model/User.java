@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import jakarta.persistence.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,6 +27,16 @@ public class User {
     private String username;
     private String email;
     private boolean onboardCompleted = false;
+
+    /** IANA zone id from the device (F020); null until the UI sends it, then the server zone is used. */
+    @JsonIgnore
+    @Column(name = "time_zone", length = 64)
+    private String timeZone;
+
+    /** Registration instant (F020); null for users from before F020. */
+    @JsonIgnore
+    @Column(name = "created_at")
+    private Instant createdAt;
 
     @JsonIgnore
     @Column(name = "password_hash")
