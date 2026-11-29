@@ -3,7 +3,7 @@
 **Goal:** cheapest viable production hosting for the Spring Boot API on EC2, with the
 React SPA served free from GitHub Pages.
 
-**Target cost: ~$21/month on-demand running 24/7, ~$17/month with a 1-year Savings Plan.**
+**Target cost: on-demand only, ~$21/month if running 24/7; mostly stopped, so far less (~$0.026/hr running + ~$1.92/month EBS).**
 
 > Prices are approximate, `ap-southeast-1` (Singapore), as of Nov 2026. Verify against the
 > [AWS Pricing Calculator](https://calculator.aws) before committing.
@@ -47,10 +47,7 @@ no NAT gateway, no S3 website bucket, no CloudFront.
                              │  │ Postgres :5432         │  │
                              │  │  volume: pgdata        │  │
                              │  └────────────────────────┘  │
-                             └──────────────┬───────────────┘
-                                            │ nightly pg_dump
-                                            ▼
-                                    S3 (backups, ~$0.10/mo)
+                             └──────────────────────────────┘
 
                              ── outbound ──> Google Gemini API
 ```
@@ -100,10 +97,8 @@ when you need more than one app instance. Neither is true on day one.
 | EBS `gp3` root volume | 20 GB, $0.096/GB-month | $1.92 |
 | Public IPv4 address (dynamic) | 1 address, $0.005/hr | $3.65 |
 | Data transfer out | first 100 GB free | $0.00 |
-| S3 backups | ~1 GB, Standard-IA | $0.10 |
 | DNS — Namecheap (registrar) | — | $0.00 |
-| **Total (on-demand)** | | **~$21.15** |
-| **Total (1-yr Savings Plan, no upfront, ~$0.015/hr)** | | **~$16.60** |
+| **Total (on-demand)** | | **~$21.05** |
 
 **Notes on the line items:**
 
@@ -113,8 +108,11 @@ when you need more than one app instance. Neither is true on day one.
 - **Dynamic IP, no Elastic IP.** The instance is stopped most of the time. A
   dynamic IP is billed only while the instance runs; an Elastic IP is billed
   while stopped too. The IP changes on each start, so update the `api.` A record
-  in Namecheap (TTL 1 min). While stopped, only EBS (~$1.92) and S3 are billed;
+  in Namecheap (TTL 1 min). While stopped, only EBS (~$1.92) is billed;
   EC2 and IP cost scale with the hours it runs (~$0.026/hr together).
+- **No Savings Plan.** It is a 1-year commitment that can't be cancelled and is
+  billed every hour, even while the instance is stopped. It only pays off when
+  running more than ~70% of the time for the whole year, which this setup won't.
 - **Route 53** would add $0.50/month per hosted zone. Namecheap's own DNS is free
   and enough here; its free Dynamic DNS can automate the A record update later.
 - **Graviton (`t4g`) is ~20% cheaper than `t3`** for the same specs. Your
@@ -133,7 +131,7 @@ plan** (2 GB RAM, 2 vCPU, 60 GB SSD, 3 TB transfer) bundles the instance, storag
 and the public IP into one flat price — cheaper than the equivalent
 EC2 build above, with simpler networking.
 
-Choose **EC2** if you want IAM roles, security groups, SSM, Savings Plans, and a
+Choose **EC2** if you want IAM roles, security groups, SSM, and a
 clean path to scaling. Choose **Lightsail** if you want the lowest number and
 don't need those. The container setup in this document is identical either way.
 
@@ -556,8 +554,11 @@ instance and an ALB — roughly triple the cost.
 
 ## 10. Backups
 
-Self-hosted Postgres means backups are entirely your responsibility. This is the
-real cost of skipping RDS, and it's a nightly cron job:
+**S3 backups are disabled for now** (cost, and the instance is mostly stopped so a
+nightly cron would rarely run). Until they are turned on, the only copy of the data
+is the EBS volume: terminating the instance or losing the volume loses all data.
+
+To turn them on later, run this nightly cron job:
 
 ```bash
 #!/bin/bash
@@ -640,7 +641,7 @@ something actually hurts.
       currently useless without it
 - [ ] Log in, hard-refresh, confirm you stay logged in (Chrome *and* Safari — on
       this same-site setup both should pass)
-- [ ] Nightly backup running **and a restore tested**
+- [ ] Backups: S3 backups disabled for now (§10); turn on before the data matters
 - [ ] Billing alarm set
 
 ---
