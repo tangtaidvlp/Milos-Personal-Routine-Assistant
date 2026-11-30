@@ -37,17 +37,27 @@ public class BuddyCheckInStore {
      * True for exactly one of any number of concurrent callers.
      */
     public boolean claim(UUID userId, LocalDate day) {
+        if (repository.findByUserIdAndDay(userId, day).isPresent()) {
+            return reclaim(userId, day);
+        }
         try {
             repository.saveAndFlush(new BuddyCheckIn(userId, day, CheckInStatus.PENDING, 1, clock.instant()));
             return true;
         } catch (DataIntegrityViolationException exists) {
-            return repository.reclaim(userId, day, clock.instant(),
-                    clock.instant().minus(properties.claimTimeout()), properties.maxAttempts()) == 1;
+            return reclaim(userId, day); // another request inserted it first
         }
+    }
+
+    private boolean reclaim(UUID userId, LocalDate day) {
+        return repository.reclaim(userId, day, clock.instant(),
+                clock.instant().minus(properties.claimTimeout()), properties.maxAttempts()) == 1;
     }
 
     /** Records the visit of a user who switched the check-in off. */
     public void skip(UUID userId, LocalDate day) {
+        if (repository.findByUserIdAndDay(userId, day).isPresent()) {
+            return;
+        }
         try {
             repository.saveAndFlush(new BuddyCheckIn(userId, day, CheckInStatus.SKIPPED, 0, clock.instant()));
         } catch (DataIntegrityViolationException exists) {

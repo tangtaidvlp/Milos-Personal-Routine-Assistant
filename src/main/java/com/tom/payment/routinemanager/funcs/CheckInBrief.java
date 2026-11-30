@@ -14,6 +14,9 @@ public final class CheckInBrief {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private record TaskJson(String name, String start) {
+    }
+
     private CheckInBrief() {
     }
 
@@ -24,7 +27,7 @@ public final class CheckInBrief {
             data.put("yesterdayDropped", facts.yesterdayDropped());
         }
         data.put("todayFirst", facts.todayFirst().stream()
-                .map(t -> Map.of("name", t.name(), "start", t.start().toString())).toList());
+                .map(t -> new TaskJson(t.name(), t.start().toString())).toList());
         data.put("noPlan", facts.noPlan());
         data.put("nudge", facts.nudge());
 
