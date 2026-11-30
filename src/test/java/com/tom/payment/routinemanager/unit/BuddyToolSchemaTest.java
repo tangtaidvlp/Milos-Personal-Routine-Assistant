@@ -30,7 +30,7 @@ class BuddyToolSchemaTest {
                 ToolCallbacks.from(new DailyRoutineAiTools(null, null, null, null, null)),
                 ToolCallbacks.from(new DefaultRoutineAiTools(null, null, null, null)),
                 ToolCallbacks.from(new ReflectionAiTools(null, null, null)),
-                ToolCallbacks.from(new BuddyReadTools(null, null, null, null, null, null)),
+                ToolCallbacks.from(new BuddyReadTools(null, null, null, null)),
                 ToolCallbacks.from(new GoalProposalTool(UUID.randomUUID(), null)));
         assertEquals(13, all.length);
         assertEquals(13, java.util.Arrays.stream(all).map(t -> t.getToolDefinition().name()).distinct().count());

@@ -58,9 +58,7 @@ public class ReflectionAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
-        if (!BuddyToolContext.allowToolCall(toolContext)) {
-            return BuddyToolContext.TOO_MANY_STEPS;
-        }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             List<ReflectionTaskInput> inputs = new ArrayList<>();
             for (ReflectionTaskAdd t : tasks) {
@@ -98,9 +96,7 @@ public class ReflectionAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
-        if (!BuddyToolContext.allowToolCall(toolContext)) {
-            return BuddyToolContext.TOO_MANY_STEPS;
-        }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             User user = user(userId);
             LocalDate day = LocalDate.parse(date);
@@ -148,9 +144,7 @@ public class ReflectionAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
-        if (!BuddyToolContext.allowToolCall(toolContext)) {
-            return BuddyToolContext.TOO_MANY_STEPS;
-        }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             List<UUID> ids = taskIds.stream().map(UUID::fromString).toList();
             User user = user(userId);

@@ -161,22 +161,35 @@ class BuddyActionsComponentTest extends BaseComponentTest {
     }
 
     @Test
-    void theNinthToolCallInOneMessageIsRefused() throws Exception {
+    void theNinthToolCallEndsTheMessageButTheChangesAreStillReported() throws Exception {
         TestUser user = newUser("actions");
         String weekday = routineId(user);
-        List<String> results = new ArrayList<>();
         actAs(ctx -> {
-            for (int i = 1; i <= 9; i++) {
-                results.add(routineTools.addDefaultRoutineTasks(ctx, weekday,
-                        List.of(new DefaultRoutineAiTools.TaskInput("Task " + i, "", "0" + (i % 9) + ":00", 10, null))));
+            for (int i = 1; i <= 9; i++) { // the 9th throws, as it ends Spring AI's tool loop
+                routineTools.addDefaultRoutineTasks(ctx, weekday,
+                        List.of(new DefaultRoutineAiTools.TaskInput("Task " + i, "", "0" + (i % 9) + ":00", 10, null)));
             }
         });
 
-        sendBuddy(user, "add lots", OTHER_PAGE).andExpect(status().isOk());
-        assertEquals(BuddyToolContext.TOO_MANY_STEPS, results.get(8));
-        assertFalse(results.get(7).startsWith("Not done"));
+        JsonNode reply = read(sendBuddy(user, "add lots", OTHER_PAGE).andExpect(status().isOk()));
+        assertTrue(reply.get("reply").asText().startsWith("I made these changes"));
+        assertEquals(1, reply.get("changes").size());
         JsonNode tasks = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk())).get("tasks");
         assertEquals(8, tasks.size());
+    }
+
+    @Test
+    void readToolsWorkOutsideAnyRequestOrTransaction() throws Exception {
+        TestUser user = newUser("actions");
+        LocalDate day = clock.today().plusDays(1);
+        seedPlan(user, day, "Gym");
+        addRoutineTasks(user, routineId(user), "Stretch", "06:30");
+        ToolContext ctx = tools(user); // no turn: a direct call, on the test thread
+
+        assertEquals("Gym", readJson(readTools.getDayPlan(ctx, day.toString())).at("/tasks/0/name").asText());
+        JsonNode routine = readJson(readTools.getDefaultRoutine(ctx, "DAILY"));
+        assertEquals("Stretch", routine.at("/tasks/0/name").asText());
+        assertEquals("DAILY", routine.get("type").asText());
     }
 
     @Test

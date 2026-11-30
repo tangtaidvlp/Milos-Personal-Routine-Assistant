@@ -14,9 +14,6 @@ public final class BuddyToolContext {
 
     public static final String USER_ID = "userId";
     public static final String TURN = "turn";
-    /** What a tool replies once the message used up its tool calls: nothing is read or changed. */
-    public static final String TOO_MANY_STEPS = "Not done: too many steps in one message. "
-            + "Tell the user what you did so far and ask them to continue.";
     /** What a tool replies when it has no signed-in user: nothing is changed. */
     public static final String NO_USER = "Not done: no signed-in user.";
 
@@ -36,9 +33,11 @@ public final class BuddyToolContext {
         return value instanceof BuddyTurn turn ? Optional.of(turn) : Optional.empty();
     }
 
-    /** True when the tool may run: no turn (direct call) or the turn still has tool calls left. */
-    public static boolean allowToolCall(ToolContext context) {
-        return turn(context).map(BuddyTurn::allowToolCall).orElse(true);
+    /** Counts one tool call of the message's turn (none for a direct call). @throws BuddyTurnLimitException past the cap */
+    public static void countToolCall(ToolContext context) {
+        if (!turn(context).map(BuddyTurn::allowToolCall).orElse(true)) {
+            throw new BuddyTurnLimitException();
+        }
     }
 
     /** Records a change on the message's turn, if the call came from a chat message. */

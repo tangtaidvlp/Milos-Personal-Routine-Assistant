@@ -52,9 +52,7 @@ public class DailyRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
-        if (!BuddyToolContext.allowToolCall(toolContext)) {
-            return BuddyToolContext.TOO_MANY_STEPS;
-        }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
@@ -101,9 +99,7 @@ public class DailyRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
-        if (!BuddyToolContext.allowToolCall(toolContext)) {
-            return BuddyToolContext.TOO_MANY_STEPS;
-        }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
@@ -158,9 +154,7 @@ public class DailyRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
-        if (!BuddyToolContext.allowToolCall(toolContext)) {
-            return BuddyToolContext.TOO_MANY_STEPS;
-        }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
