@@ -68,16 +68,15 @@ class SharedContextComponentTest extends BaseComponentTest {
         mvc.perform(as(user, post("/api/routine-manager/daily-reflection/" + user.id() + "/" + today))).andExpect(status().isOk());
 
         List<BuddyPrompt> prompts = new ArrayList<>();
-        chatDefault(user, routine, Map.of("defaultRoutine", Map.of("id", routine), "message", "what did I skip yesterday?"));
-        prompts.add(planPrompt());
-        chatDaily(user, today, Map.of("date", today.toString(), "message", "what did I skip yesterday?"));
-        prompts.add(planPrompt());
-        mvc.perform(as(user, post("/api/ai/chat/daily-reflection/" + user.id()),
-                Map.of("date", today.toString(), "message", "what did I skip yesterday?"))).andExpect(status().isOk());
-        prompts.add(last(reflectionChatPrompts()));
-        mvc.perform(as(user, post("/api/ai/chat/personal-target/" + user.id()), Map.of("message", "what did I skip yesterday?")))
-                .andExpect(status().isOk());
-        prompts.add(personalTargetPrompt());
+        String ask = "what did I skip yesterday?";
+        sendBuddy(user, ask, routinePage(routine)).andExpect(status().isOk());
+        prompts.add(chatPrompt());
+        sendBuddy(user, ask, todayPage(today)).andExpect(status().isOk());
+        prompts.add(chatPrompt());
+        sendBuddy(user, ask, reflectionPage(today)).andExpect(status().isOk());
+        prompts.add(chatPrompt());
+        sendBuddy(user, ask, PERSONAL_TARGET_PAGE).andExpect(status().isOk());
+        prompts.add(chatPrompt());
         mvc.perform(as(user, post("/api/routine-manager/daily-reflection/" + user.id() + "/" + today + "/feedback")))
                 .andExpect(status().isOk());
         prompts.add(notePrompt());
@@ -106,8 +105,8 @@ class SharedContextComponentTest extends BaseComponentTest {
         noticed(user, "active item", NoticedStatus.ACTIVE, "A");
         noticed(user, "cleared item", NoticedStatus.CLEARED, "B");
 
-        chatDaily(user, today, Map.of("date", today.toString(), "message", "hi"));
-        BuddyPrompt prompt = planPrompt();
+        sendBuddy(user, "hi", todayPage(today)).andExpect(status().isOk());
+        BuddyPrompt prompt = chatPrompt();
         JsonNode data = data(prompt);
 
         assertEquals(1, data.get("buddyChanges").size());
@@ -129,15 +128,19 @@ class SharedContextComponentTest extends BaseComponentTest {
         LocalDate today = clock.today();
         openDay(user, today);
 
-        chatDaily(user, today, Map.of("date", today.toString(), "message", "hi",
-                "dailyRoutine", Map.of("tasks", List.of(Map.of("name", "Fake", "startTime", "09:00")))));
-        String daily = planPrompt().systemText();
+        mvc.perform(as(user, post("/api/v1/users/" + user.id() + "/buddy/messages"), Map.of(
+                        "message", "hi", "page", todayPage(today),
+                        "dailyRoutine", Map.of("tasks", List.of(Map.of("name", "Fake", "startTime", "09:00"))))))
+                .andExpect(status().isOk());
+        String daily = chatPrompt().systemText();
         assertTrue(daily.contains("Saved task"));
         assertFalse(daily.contains("Fake"));
 
-        chatDefault(user, routine, Map.of("message", "hi", "defaultRoutine",
-                Map.of("id", routine, "tasks", List.of(Map.of("name", "Stale", "startTime", "10:00")))));
-        String routineText = planPrompt().systemText();
+        mvc.perform(as(user, post("/api/v1/users/" + user.id() + "/buddy/messages"), Map.of(
+                        "message", "hi", "page", Map.of("kind", "DEFAULT_ROUTINE", "routineId", routine,
+                                "tasks", List.of(Map.of("name", "Stale", "startTime", "10:00"))))))
+                .andExpect(status().isOk());
+        String routineText = chatPrompt().systemText();
         assertTrue(routineText.contains("Saved task"));
         assertFalse(routineText.contains("Stale"));
         assertTrue(routineText.contains("Routine id: " + routine));
@@ -146,8 +149,8 @@ class SharedContextComponentTest extends BaseComponentTest {
     @Test
     void aNewUserHasNoDaysAndGetsBalancedToneAndNoGoals() throws Exception {
         TestUser user = newUser("shared");
-        chatDaily(user, clock.today(), Map.of("date", clock.today().toString(), "message", "hi"));
-        BuddyPrompt prompt = planPrompt();
+        sendBuddy(user, "hi", todayPage(clock.today())).andExpect(status().isOk());
+        BuddyPrompt prompt = chatPrompt();
 
         assertTrue(data(prompt).get("lastDays").isEmpty());
         assertTrue(prompt.systemText().contains("\"" + BuddyTone.BALANCED.displayName() + "\""));
@@ -165,8 +168,8 @@ class SharedContextComponentTest extends BaseComponentTest {
         LocalDate today = clock.today();
         mvc.perform(as(user, post("/api/routine-manager/daily-reflection/" + user.id() + "/" + today))).andExpect(status().isOk());
 
-        chatDaily(user, today, Map.of("date", today.toString(), "message", "hi", "localTime", "08:00"));
-        String chat = planPrompt().systemText();
+        sendBuddy(user, "hi", todayPage(today), "08:00").andExpect(status().isOk());
+        String chat = chatPrompt().systemText();
         assertTrue(chat.contains(BuddyTone.WARM_ANCHOR.styleLine()));
         assertTrue(chat.contains("Run a 10k by March"));
         assertTrue(chat.contains("proposeGoal"));
@@ -185,35 +188,15 @@ class SharedContextComponentTest extends BaseComponentTest {
 
     // ---------- helpers ----------
 
-    private void chatDaily(TestUser user, LocalDate date, Map<String, Object> body) throws Exception {
-        mvc.perform(as(user, post("/api/ai/chat/daily-routine/" + user.id()), body)).andExpect(status().isOk());
-    }
-
-    private void chatDefault(TestUser user, String routine, Map<String, Object> body) throws Exception {
-        mvc.perform(as(user, post("/api/ai/chat/default-routine/" + user.id()), body)).andExpect(status().isOk());
-    }
-
-    private BuddyPrompt planPrompt() {
+    private BuddyPrompt chatPrompt() {
         ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(aiChatService, atLeastOnce()).chat(captor.capture(), any(), anyString());
+        verify(buddyAi, atLeastOnce()).chat(captor.capture(), any(), anyString(), any());
         return last(captor.getAllValues());
-    }
-
-    private List<BuddyPrompt> reflectionChatPrompts() {
-        ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(reflectionAi, atLeastOnce()).chat(captor.capture(), any(), anyString());
-        return captor.getAllValues();
     }
 
     private BuddyPrompt notePrompt() {
         ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(reflectionAi, atLeastOnce()).feedback(captor.capture(), any());
-        return last(captor.getAllValues());
-    }
-
-    private BuddyPrompt personalTargetPrompt() {
-        ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(personalTargetAi, atLeastOnce()).chat(captor.capture(), any(), anyString());
+        verify(buddyAi, atLeastOnce()).feedback(captor.capture(), any());
         return last(captor.getAllValues());
     }
 

@@ -13,20 +13,16 @@ public final class BuddyRolePrompt {
 
     private static final String NOTICED = "You may bring up one noticed item when it fits the conversation; never list them all.";
 
-    private static final String PLAN_CHAT = """
-            You are a helpful Personal Routine Assistant.
-            Help the user manage their daily and default routines, guided by their personal goals.
-            When the user asks to add, update, or delete tasks, use the available tools.
-            Tasks are the routine's task items: identify which tasks the user mentions and use the task ids from the page data.
-            """ + NOTICED;
-
-    private static final String REFLECTION_CHAT = """
-            You are Routine Buddy, helping the user record what REALLY happened in their day (their reflection).
-            The reflection is separate from their plan. You can only change the reflection, using the reflection tools.
-            When the user describes their day, update the reflection to match: change start times or durations,
-            remove things they skipped, add things they did that were not planned.
-            Use task ids from the page data. After changing anything, tell the user briefly what you added, changed or removed.
-            If it is unclear which task the user means, ask one short follow-up question instead of guessing.
+    private static final String CHAT = """
+            You are Routine Buddy, the user's Personal Routine Assistant. You help with their daily plan, default routines,
+            reflections and personal goals from any page, guided by their goals.
+            The page in view is the default target. When the target (day, routine, task) is unclear, ask one short question instead of guessing.
+            For a day or routine that is not in the page data, read it first with the read tools (getDayPlan, getDefaultRoutine,
+            getReflection) and use the task ids they return. Tasks are identified by id, never by name.
+            The reflection is what really happened and is separate from the plan: on the Reflection page, "I skipped X" changes the
+            reflection, not the plan. Past days: no new tasks and no time changes in the plan.
+            Goals are only proposed with proposeGoal; the user confirms them on screen.
+            After you change anything, say briefly what changed and where.
             """ + NOTICED + "\n" + TONE_RULES;
 
     private static final String REFLECTION_FEEDBACK = """
@@ -39,24 +35,13 @@ public final class BuddyRolePrompt {
             - If the user has goals, connect the note to one of them where it fits naturally.
             """ + TONE_RULES;
 
-    private static final String PERSONAL_TARGET = """
-            You are Routine Buddy on the user's Personal Target page, where they keep up to 3 personal goals.
-            Help the user shape clear, realistic goals and say how you should help with each one.
-            When a goal is ready, propose it with the proposeGoal tool; the user confirms or dismisses it on screen.
-            You cannot change their plan, tasks or routines here. If they ask, tell them to use the Buddy chat on
-            the Today or Default routine page.
-            """ + NOTICED;
-
     private BuddyRolePrompt() {
     }
 
     public static String forCall(BuddyCall call) {
         return switch (call) {
-            case DEFAULT_ROUTINE_CHAT -> PLAN_CHAT + "\nThe user is on a default routine page: use its id as defaultRoutineId in tool calls.";
-            case DAILY_CHAT -> PLAN_CHAT + "\nThe user is on their Today page: use the date from the page data in tool calls.";
-            case REFLECTION_CHAT -> REFLECTION_CHAT;
+            case CHAT -> CHAT;
             case REFLECTION_FEEDBACK -> REFLECTION_FEEDBACK;
-            case PERSONAL_TARGET_CHAT -> PERSONAL_TARGET;
         };
     }
 }

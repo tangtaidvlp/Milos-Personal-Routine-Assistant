@@ -89,7 +89,7 @@ public class BuddyContextService {
                 BuddyTonePrompt.format(settingsService.buddyTone(userId)),
                 pageText(user, page, today),
                 data(user, today),
-                TimeOfDayPrompt.format(localTime, call.kind()),
+                TimeOfDayPrompt.format(localTime, call == BuddyCall.CHAT ? page.replyKind() : call.kind()),
                 BuddyContextPrompt.summaryBlock(history.summary()));
         String text = BuddyContextPrompt.fit(parts, props.maxChars());
         if (text.length() > props.maxChars()) {
@@ -162,6 +162,7 @@ public class BuddyContextService {
                     + "\nReflection state (tasks = what really happened; plannedTasks = the plan, read only; comparison = plan vs reality) (JSON): "
                     + jsonFunc.parseToJson(p.view());
             case BuddyPage.PersonalTarget p -> "## Page in view: Personal Target\nThe user is on their Personal Target page. " + todayLine;
+            case BuddyPage.Other p -> "## Page in view: a page with no plan data\nThe user is on a page that shows no plan data. " + todayLine;
         };
     }
 

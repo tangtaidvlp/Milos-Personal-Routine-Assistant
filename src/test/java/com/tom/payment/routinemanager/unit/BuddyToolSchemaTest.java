@@ -14,6 +14,7 @@ import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 
+import com.tom.payment.routinemanager.service.aitools.BuddyReadTools;
 import com.tom.payment.routinemanager.service.aitools.BuddyToolContext;
 import com.tom.payment.routinemanager.service.aitools.DailyRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.DefaultRoutineAiTools;
@@ -29,8 +30,10 @@ class BuddyToolSchemaTest {
                 ToolCallbacks.from(new DailyRoutineAiTools(null, null, null, null, null)),
                 ToolCallbacks.from(new DefaultRoutineAiTools(null, null, null, null)),
                 ToolCallbacks.from(new ReflectionAiTools(null, null, null)),
+                ToolCallbacks.from(new BuddyReadTools(null, null, null, null, null, null)),
                 ToolCallbacks.from(new GoalProposalTool(UUID.randomUUID(), null)));
-        assertEquals(10, all.length);
+        assertEquals(13, all.length);
+        assertEquals(13, java.util.Arrays.stream(all).map(t -> t.getToolDefinition().name()).distinct().count());
         for (ToolCallback tool : all) {
             String schema = tool.getToolDefinition().inputSchema();
             assertFalse(schema.toLowerCase().contains("userid"), tool.getToolDefinition().name());

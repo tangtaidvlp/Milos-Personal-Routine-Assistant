@@ -20,7 +20,7 @@ class AiRateLimiterTest {
 
     private final MutableClock clock = new MutableClock();
     private final AiRateLimiter limiter = new AiRateLimiter(clock,
-            new AiCallProperties(null, null, new AiCallProperties.RateLimit(3, 5)));
+            new AiCallProperties(null, null, new AiCallProperties.RateLimit(3, 5), null));
     private final UUID user = UUID.randomUUID();
 
     @Test

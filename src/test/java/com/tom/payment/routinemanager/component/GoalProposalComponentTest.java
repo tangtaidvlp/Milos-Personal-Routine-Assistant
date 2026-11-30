@@ -116,7 +116,7 @@ class GoalProposalComponentTest extends BaseComponentTest {
         TestUser user = newUser("propose");
         GoalProposalView proposal = new GoalProposalView(GoalProposalView.ADD, null, "Be in bed by 11 PM", null, null);
         doReturn(new BuddyReply("Ready for you to confirm.", proposal))
-                .when(aiChatService).chat(any(), any(), anyString());
+                .when(buddyAi).chat(any(), any(), anyString(), any());
 
         JsonNode reply = read(sendDaily(user, "add a goal: be in bed by 11 PM").andExpect(status().isOk()));
         assertEquals("Ready for you to confirm.", reply.get("reply").asText());
@@ -124,8 +124,7 @@ class GoalProposalComponentTest extends BaseComponentTest {
         assertEquals("Be in bed by 11 PM", reply.at("/goalProposal/goal").asText());
         assertTrue(reply.at("/goalProposal/goalId").isNull());
 
-        JsonNode history = read(mvc.perform(as(user, get("/api/ai/chat/daily-routine/" + user.id() + "/" + DAY + "/messages")))
-                .andExpect(status().isOk()));
+        JsonNode history = buddyHistory(user);
         JsonNode messages = history.get("messages");
         assertEquals("Ready for you to confirm.", messages.get(messages.size() - 1).get("content").asText());
         assertEquals(0, goalRepository.countByUserId(user.id()));
@@ -148,7 +147,6 @@ class GoalProposalComponentTest extends BaseComponentTest {
     }
 
     private ResultActions sendDaily(TestUser user, String message) throws Exception {
-        return mvc.perform(as(user, post("/api/ai/chat/daily-routine/" + user.id()),
-                Map.of("date", DAY.toString(), "message", message)));
+        return sendBuddy(user, message, todayPage(DAY));
     }
 }

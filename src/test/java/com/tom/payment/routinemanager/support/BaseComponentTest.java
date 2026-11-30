@@ -39,11 +39,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tom.payment.routinemanager.service.AiChatService;
+import com.tom.payment.routinemanager.service.BuddyAiService;
 import com.tom.payment.routinemanager.service.GoalReviewer;
-import com.tom.payment.routinemanager.service.PersonalTargetAiService;
 import com.tom.payment.routinemanager.service.chat.ChatSummarizer;
-import com.tom.payment.routinemanager.service.reflection.ReflectionAiService;
 
 /**
  * Base of every component and integration test (F008, specs/F008-…/contracts/test-harness.md).
@@ -69,16 +67,10 @@ public abstract class BaseComponentTest {
     protected MutableClock clock;
 
     @MockitoSpyBean
-    protected AiChatService aiChatService;
+    protected BuddyAiService buddyAi;
 
     @MockitoSpyBean
     protected ChatSummarizer chatSummarizer;
-
-    @MockitoSpyBean
-    protected ReflectionAiService reflectionAi;
-
-    @MockitoSpyBean
-    protected PersonalTargetAiService personalTargetAi;
 
     @MockitoSpyBean
     protected GoalReviewer goalReviewer;
@@ -86,6 +78,39 @@ public abstract class BaseComponentTest {
     /** The context Buddy's tools get from the server for this user. */
     protected static ToolContext tools(TestUser user) {
         return new ToolContext(BuddyToolContext.of(user.id()));
+    }
+
+    /** Page in view for a Buddy message. */
+    protected static Map<String, Object> todayPage(LocalDate date) {
+        return Map.of("kind", "TODAY", "date", date.toString());
+    }
+
+    protected static Map<String, Object> reflectionPage(LocalDate date) {
+        return Map.of("kind", "REFLECTION", "date", date.toString());
+    }
+
+    protected static Map<String, Object> routinePage(String routineId) {
+        return Map.of("kind", "DEFAULT_ROUTINE", "routineId", routineId);
+    }
+
+    protected static final Map<String, Object> PERSONAL_TARGET_PAGE = Map.of("kind", "PERSONAL_TARGET");
+    protected static final Map<String, Object> OTHER_PAGE = Map.of("kind", "OTHER");
+
+    /** Sends a message to the user's one Buddy chat from the given page. */
+    protected ResultActions sendBuddy(TestUser user, String message, Map<String, Object> page) throws Exception {
+        return mvc.perform(as(user, post("/api/v1/users/" + user.id() + "/buddy/messages"),
+                Map.of("message", message, "page", page)));
+    }
+
+    /** Same, with the user's local time (F015). */
+    protected ResultActions sendBuddy(TestUser user, String message, Map<String, Object> page, String localTime) throws Exception {
+        return mvc.perform(as(user, post("/api/v1/users/" + user.id() + "/buddy/messages"),
+                Map.of("message", message, "page", page, "localTime", localTime)));
+    }
+
+    /** The newest page of the user's Buddy history. */
+    protected JsonNode buddyHistory(TestUser user) throws Exception {
+        return read(mvc.perform(as(user, get("/api/v1/users/" + user.id() + "/buddy/messages"))).andExpect(status().isOk()));
     }
 
     /** The user's weekday default routine (the template Today is copied from). */

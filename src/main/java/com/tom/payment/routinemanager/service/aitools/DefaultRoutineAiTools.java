@@ -47,6 +47,9 @@ public class DefaultRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
+        if (!BuddyToolContext.allowToolCall(toolContext)) {
+            return BuddyToolContext.TOO_MANY_STEPS;
+        }
         try {
             User user = userService.getUserById(userId);
             DefaultRoutine routine = defaultRoutineRepository.findById(UUID.fromString(defaultRoutineId))
@@ -70,6 +73,9 @@ public class DefaultRoutineAiTools {
             }).collect(Collectors.toList());
 
             routineService.addDefaultTasks(routine.getId(), entities);
+            BuddyToolContext.record(toolContext, BuddyChange.routine(routine.getRoutineType(), "Added "
+                    + String.join(", ", entities.stream().map(t -> BuddyChange.quotedAt(t.getName(), t.getStartTime())).toList())
+                    + " to the " + routineName(routine)));
             return "Successfully added " + entities.size() + " task(s) to default routine " + defaultRoutineId + ".";
         } catch (Exception e) {
             return "Failed to add tasks: " + e.getMessage();
@@ -85,6 +91,9 @@ public class DefaultRoutineAiTools {
         UUID userId = BuddyToolContext.userIdOrNull(toolContext);
         if (userId == null) {
             return BuddyToolContext.NO_USER;
+        }
+        if (!BuddyToolContext.allowToolCall(toolContext)) {
+            return BuddyToolContext.TOO_MANY_STEPS;
         }
         try {
             User user = userService.getUserById(userId);
@@ -118,6 +127,8 @@ public class DefaultRoutineAiTools {
             }
 
             routineService.updateDefaultTasks(toUpdate);
+            BuddyToolContext.record(toolContext, BuddyChange.routine(routine.getRoutineType(), "Changed "
+                    + BuddyChange.quoted(toUpdate.stream().map(RoutineTaskTemplate::getName).toList()) + " in the " + routineName(routine)));
             return "Successfully updated " + toUpdate.size() + " task(s) in default routine " + defaultRoutineId + ".";
         } catch (Exception e) {
             return "Failed to update tasks: " + e.getMessage();
@@ -134,6 +145,9 @@ public class DefaultRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
+        if (!BuddyToolContext.allowToolCall(toolContext)) {
+            return BuddyToolContext.TOO_MANY_STEPS;
+        }
         try {
             User user = userService.getUserById(userId);
             DefaultRoutine routine = defaultRoutineRepository.findById(UUID.fromString(defaultRoutineId))
@@ -144,18 +158,24 @@ public class DefaultRoutineAiTools {
                     .map(UUID::fromString)
                     .collect(Collectors.toList());
 
-            List<UUID> ids = routine.getTasks().stream()
+            List<RoutineTaskTemplate> matching = routine.getTasks().stream()
                     .filter(t -> requestedIds.contains(t.getId()))
-                    .map(t -> t.getId())
-                    .collect(Collectors.toList());
+                    .toList();
+            List<UUID> ids = matching.stream().map(RoutineTaskTemplate::getId).collect(Collectors.toList());
 
             if (ids.isEmpty()) return "No matching tasks found to delete.";
 
+            String names = BuddyChange.quoted(matching.stream().map(RoutineTaskTemplate::getName).toList());
             routineService.deleteDefaultTasks(ids);
+            BuddyToolContext.record(toolContext, BuddyChange.routine(routine.getRoutineType(), "Removed " + names + " from the " + routineName(routine)));
             return "Successfully deleted " + ids.size() + " task(s) from default routine " + defaultRoutineId + ".";
         } catch (Exception e) {
             return "Failed to delete tasks: " + e.getMessage();
         }
+    }
+
+    private static String routineName(DefaultRoutine routine) {
+        return (routine.getRoutineType() == DefaultRoutine.RoutineTypeEnum.WEEKEND ? "weekend" : "weekday") + " routine";
     }
 
     private void ensureOwnership(User user, DefaultRoutine routine) {

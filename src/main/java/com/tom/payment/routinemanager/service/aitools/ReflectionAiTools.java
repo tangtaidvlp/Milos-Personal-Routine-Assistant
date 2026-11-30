@@ -58,6 +58,9 @@ public class ReflectionAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
+        if (!BuddyToolContext.allowToolCall(toolContext)) {
+            return BuddyToolContext.TOO_MANY_STEPS;
+        }
         try {
             List<ReflectionTaskInput> inputs = new ArrayList<>();
             for (ReflectionTaskAdd t : tasks) {
@@ -72,7 +75,10 @@ public class ReflectionAiTools {
                 inputs.add(new ReflectionTaskInput(null, t.name(), t.description(),
                         LocalTime.parse(t.startTime()), t.durationMinutes(), color));
             }
-            reflectionService.addTasks(user(userId), LocalDate.parse(date), inputs);
+            LocalDate day = LocalDate.parse(date);
+            reflectionService.addTasks(user(userId), day, inputs);
+            BuddyToolContext.record(toolContext, BuddyChange.reflection(day, "Added "
+                    + BuddyChange.quoted(inputs.stream().map(ReflectionTaskInput::name).toList()) + " to the reflection for " + date));
             return "Added " + inputs.size() + " task(s) to the reflection for " + date + ".";
         } catch (ResponseStatusException e) {
             return "No tasks added: " + e.getReason();
@@ -91,6 +97,9 @@ public class ReflectionAiTools {
         UUID userId = BuddyToolContext.userIdOrNull(toolContext);
         if (userId == null) {
             return BuddyToolContext.NO_USER;
+        }
+        if (!BuddyToolContext.allowToolCall(toolContext)) {
+            return BuddyToolContext.TOO_MANY_STEPS;
         }
         try {
             User user = user(userId);
@@ -120,6 +129,8 @@ public class ReflectionAiTools {
                         color));
             }
             reflectionService.updateTasks(user, day, inputs);
+            BuddyToolContext.record(toolContext, BuddyChange.reflection(day, "Changed "
+                    + BuddyChange.quoted(inputs.stream().map(ReflectionTaskInput::name).toList()) + " in the reflection for " + date));
             return "Updated " + inputs.size() + " task(s) in the reflection for " + date + ".";
         } catch (ResponseStatusException e) {
             return "No tasks updated: " + e.getReason();
@@ -137,9 +148,19 @@ public class ReflectionAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
+        if (!BuddyToolContext.allowToolCall(toolContext)) {
+            return BuddyToolContext.TOO_MANY_STEPS;
+        }
         try {
             List<UUID> ids = taskIds.stream().map(UUID::fromString).toList();
-            reflectionService.deleteTasks(user(userId), LocalDate.parse(date), ids);
+            User user = user(userId);
+            LocalDate day = LocalDate.parse(date);
+            Map<UUID, String> names = reflectionService.getView(user, day).tasks().stream()
+                    .collect(Collectors.toMap(ReflectionTask::getId, ReflectionTask::getName));
+            reflectionService.deleteTasks(user, day, ids);
+            BuddyToolContext.record(toolContext, BuddyChange.reflection(day, "Removed "
+                    + BuddyChange.quoted(ids.stream().filter(names::containsKey).map(names::get).toList())
+                    + " from the reflection for " + date));
             return "Removed " + ids.size() + " task(s) from the reflection for " + date + ".";
         } catch (ResponseStatusException e) {
             return "No tasks removed: " + e.getReason();

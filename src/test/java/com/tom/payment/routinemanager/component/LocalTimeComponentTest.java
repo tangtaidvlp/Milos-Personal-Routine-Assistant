@@ -48,9 +48,7 @@ class LocalTimeComponentTest extends BaseComponentTest {
         String routineId = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id())))
                 .andExpect(status().isOk())).get("id").asText();
 
-        mvc.perform(as(user, post("/api/ai/chat/default-routine/" + user.id()),
-                        Map.of("defaultRoutine", Map.of("id", routineId), "message", "plan my week")))
-                .andExpect(status().isOk());
+        sendBuddy(user, "plan my week", routinePage(routineId)).andExpect(status().isOk());
         assertFalse(planPrompt().systemText().contains("their local time is"));
     }
 
@@ -61,28 +59,24 @@ class LocalTimeComponentTest extends BaseComponentTest {
         String reflection = "/api/routine-manager/daily-reflection/" + user.id() + "/" + today;
         mvc.perform(as(user, post(reflection))).andExpect(status().isOk());
 
-        mvc.perform(as(user, post("/api/ai/chat/daily-reflection/" + user.id()),
-                        Map.of("date", today.toString(), "message", "I slept in", "localTime", "21:10")))
-                .andExpect(status().isOk());
+        sendBuddy(user, "I slept in", reflectionPage(today), "21:10").andExpect(status().isOk());
         ArgumentCaptor<BuddyPrompt> chat = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(reflectionAi).chat(chat.capture(), any(), anyString());
+        verify(buddyAi).chat(chat.capture(), any(), anyString(), any());
         assertTrue(chat.getValue().systemText().contains("their local time is 21:10"));
 
         mvc.perform(as(user, post(reflection + "/feedback").param("localTime", "07:30"))).andExpect(status().isOk());
         ArgumentCaptor<BuddyPrompt> note = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(reflectionAi).feedback(note.capture(), any());
+        verify(buddyAi).feedback(note.capture(), any());
         assertTrue(note.getValue().systemText().contains("their local time is 07:30"));
     }
 
     private BuddyPrompt planPrompt() {
         ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(aiChatService).chat(captor.capture(), any(), anyString());
+        verify(buddyAi).chat(captor.capture(), any(), anyString(), any());
         return captor.getValue();
     }
 
     private void sendDaily(TestUser user, String localTime) throws Exception {
-        mvc.perform(as(user, post("/api/ai/chat/daily-routine/" + user.id()),
-                        Map.of("date", clock.today().toString(), "message", "what now?", "localTime", localTime)))
-                .andExpect(status().isOk());
+        sendBuddy(user, "what now?", todayPage(clock.today()), localTime).andExpect(status().isOk());
     }
 }

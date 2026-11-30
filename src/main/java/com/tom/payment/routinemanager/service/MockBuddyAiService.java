@@ -1,21 +1,50 @@
-package com.tom.payment.routinemanager.service.reflection;
+package com.tom.payment.routinemanager.service;
+
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import com.tom.payment.routinemanager.dto.ReflectionComparison;
 import com.tom.payment.routinemanager.dto.ReflectionView;
-import com.tom.payment.routinemanager.service.BuddyPrompt;
-import com.tom.payment.routinemanager.service.BuddyReply;
+import com.tom.payment.routinemanager.funcs.BuddyPageLabel;
+import com.tom.payment.routinemanager.funcs.TimeOfDay;
+import com.tom.payment.routinemanager.service.aitools.BuddyToolContext;
+import com.tom.payment.routinemanager.service.aitools.BuddyTurn;
+import com.tom.payment.routinemanager.service.aitools.DailyRoutineAiTools;
 import com.tom.payment.routinemanager.service.chat.ChatContext;
 
-/** Used when AI is off: a deterministic, kind note and an echo chat. */
+import lombok.RequiredArgsConstructor;
+
+/**
+ * Used when AI is off: an echo chat, a deterministic kind note, and one command for the e2e journey:
+ * {@code add <name> at HH:mm} on the Today page adds a 30 minute task through the real tool.
+ */
 @Service
+@RequiredArgsConstructor
 @ConditionalOnProperty(name = "spring.ai.active", havingValue = "false", matchIfMissing = true)
-public class MockReflectionAiService implements ReflectionAiService {
+public class MockBuddyAiService implements BuddyAiService {
+
+    private static final Pattern ADD = Pattern.compile("^add (.{1,100}) at (\\d{2}:\\d{2})$", Pattern.CASE_INSENSITIVE);
+
+    private final DailyRoutineAiTools dailyRoutineAiTools;
+
+    @Override
+    public BuddyReply chat(BuddyPrompt prompt, ChatContext context, String userMessage, BuddyTurn turn) {
+        Matcher add = ADD.matcher(userMessage.trim());
+        if (turn.page() instanceof BuddyPage.Today today && add.matches() && TimeOfDay.parse(add.group(2)).isPresent()) {
+            ToolContext toolContext = new ToolContext(BuddyToolContext.of(turn));
+            String result = dailyRoutineAiTools.addDailyTasks(toolContext, today.date().toString(), List.of(
+                    new DailyRoutineAiTools.DailyTaskInput(add.group(1), "", add.group(2), 30, false, null)));
+            return BuddyReply.text(turn.changes().isEmpty() ? result : "Added " + add.group(1) + " at " + add.group(2) + ".");
+        }
+        return BuddyReply.text("Mock Buddy (" + BuddyPageLabel.of(turn.page(), null) + "): " + userMessage);
+    }
 
     @Override
     public String feedback(BuddyPrompt prompt, ReflectionView view) {
@@ -49,10 +78,5 @@ public class MockReflectionAiService implements ReflectionAiService {
         }
         note.append("Every day is a fresh start. Keep it up!");
         return note.toString();
-    }
-
-    @Override
-    public BuddyReply chat(BuddyPrompt prompt, ChatContext context, String userMessage) {
-        return BuddyReply.text("Mock reflection response for user " + prompt.userId() + ": " + userMessage);
     }
 }

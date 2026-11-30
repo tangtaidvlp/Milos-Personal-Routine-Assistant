@@ -168,8 +168,13 @@ class NoticedItemsComponentTest extends BaseComponentTest {
         LocalDate today = DAY1.plusDays(7);
         clock.setToday(today);
         check(user);
-        JsonNode item = list(user).get("items").get(0);
-        assertEquals("REPEATED_DROP", item.get("kind").asText());
+        JsonNode item = null; // items found on the same day come in no fixed order
+        for (JsonNode candidate : list(user).get("items")) {
+            if ("REPEATED_DROP".equals(candidate.get("kind").asText())) {
+                item = candidate;
+            }
+        }
+        assertTrue(item != null, "a repeated-drop item");
         mvc.perform(as(user, delete(path(user) + "/" + item.get("id").asText()))).andExpect(status().isNoContent());
 
         // A week of habits kept, with the check every day: the item never returns (SC-005).
@@ -278,9 +283,9 @@ class NoticedItemsComponentTest extends BaseComponentTest {
     }
 
     private BuddyPrompt chatPrompt(TestUser user) throws Exception {
-        mvc.perform(as(user, post("/api/ai/chat/personal-target/" + user.id()), Map.of("message", "hi"))).andExpect(status().isOk());
+        sendBuddy(user, "hi", PERSONAL_TARGET_PAGE).andExpect(status().isOk());
         ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(personalTargetAi, atLeastOnce()).chat(captor.capture(), any(), anyString());
+        verify(buddyAi, atLeastOnce()).chat(captor.capture(), any(), anyString(), any());
         return captor.getAllValues().get(captor.getAllValues().size() - 1);
     }
 }

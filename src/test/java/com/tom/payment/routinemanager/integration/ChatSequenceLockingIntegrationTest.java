@@ -69,12 +69,10 @@ class ChatSequenceLockingIntegrationTest extends BaseComponentTest {
     }
 
     private void send(TestUser user, String message) throws Exception {
-        mvc.perform(as(user, post("/api/ai/chat/daily-routine/" + user.id()),
-                        Map.of("date", DAY.toString(), "message", message)))
-                .andExpect(status().isOk());
+        sendBuddy(user, message, todayPage(DAY)).andExpect(status().isOk());
     }
 
     private String historyUrl(TestUser user) {
-        return "/api/ai/chat/daily-routine/" + user.id() + "/" + DAY + "/messages";
+        return "/api/v1/users/" + user.id() + "/buddy/messages";
     }
 }

@@ -10,9 +10,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param timeout    HTTP timeout of one Gemini call
  * @param maxRetries retries after a transient failure (0 = none)
  * @param rateLimit  per-user call limits
+ * @param maxToolCalls tool calls Buddy may make for one chat message (min 1, F022)
  */
 @ConfigurationProperties("app.ai")
-public record AiCallProperties(Duration timeout, Integer maxRetries, RateLimit rateLimit) {
+public record AiCallProperties(Duration timeout, Integer maxRetries, RateLimit rateLimit, Integer maxToolCalls) {
 
     /** @param perMinute calls per user in the last minute (min 1) @param perDay calls per user in the last 24 hours (min 1) */
     public record RateLimit(Integer perMinute, Integer perDay) {
@@ -32,11 +33,15 @@ public record AiCallProperties(Duration timeout, Integer maxRetries, RateLimit r
         timeout = timeout == null ? Duration.ofSeconds(30) : timeout;
         maxRetries = maxRetries == null ? 1 : maxRetries;
         rateLimit = rateLimit == null ? new RateLimit(null, null) : rateLimit;
+        maxToolCalls = maxToolCalls == null ? 8 : maxToolCalls;
         if (timeout.isNegative() || timeout.isZero()) {
             throw new IllegalArgumentException("app.ai.timeout must be positive");
         }
         if (maxRetries < 0) {
             throw new IllegalArgumentException("app.ai.max-retries must be >= 0");
+        }
+        if (maxToolCalls < 1) {
+            throw new IllegalArgumentException("app.ai.max-tool-calls must be >= 1");
         }
     }
 }

@@ -35,6 +35,7 @@ app:
   ai:
     timeout: 30s        # HTTP timeout of one Gemini call
     max-retries: 1      # retries after a transient failure
+    max-tool-calls: 8   # tool calls Buddy may make for one chat message (F022)
     rate-limit:
       per-minute: 10
       per-day: 200
