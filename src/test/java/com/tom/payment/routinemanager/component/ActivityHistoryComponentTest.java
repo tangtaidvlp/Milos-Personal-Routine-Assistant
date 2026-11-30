@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.component;
 
+import org.springframework.ai.chat.model.ToolContext;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -134,7 +135,7 @@ class ActivityHistoryComponentTest extends BaseComponentTest {
         TestUser user = newUser("history");
         LocalDate day = clock.today().plusDays(1);
         ensureDay(user, day);
-        String uid = user.id().toString();
+        ToolContext uid = tools(user);
 
         String added = tx.execute(s -> dailyTools.addDailyTasks(uid, day.toString(), List.of(
                 new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, null),

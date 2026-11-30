@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.component;
 
+import org.springframework.ai.chat.model.ToolContext;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -117,13 +118,13 @@ class DailyRoutineComponentTest extends BaseComponentTest {
                 List.of(task("Gym", "07:00", 60)))).andExpect(status().isOk()));
         String gymId = added.get(0).get("id").asText();
 
-        String addReply = dailyTools.addDailyTasks(user.id().toString(), yesterday.toString(),
+        String addReply = dailyTools.addDailyTasks(tools(user), yesterday.toString(),
                 List.of(new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, null)));
         assertTrue(addReply.startsWith("Cannot add"), addReply);
 
         // Inside a transaction, like the open session Buddy gets in local/fast runs. Without one (prod has
         // open-in-view off) this tool fails with LazyInitializationException: filed as a bug by F008 (T058).
-        String updateReply = tx.execute(status -> dailyTools.updateDailyTasks(user.id().toString(), yesterday.toString(),
+        String updateReply = tx.execute(status -> dailyTools.updateDailyTasks(tools(user), yesterday.toString(),
                 List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(gymId, "Gym (done)", null, "10:00", 15, true, null))));
         assertTrue(updateReply.startsWith("Successfully"), updateReply);
 

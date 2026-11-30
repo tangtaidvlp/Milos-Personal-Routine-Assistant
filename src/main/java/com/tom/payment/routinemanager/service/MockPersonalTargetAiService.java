@@ -1,8 +1,5 @@
 package com.tom.payment.routinemanager.service;
 
-import java.time.LocalTime;
-import java.util.UUID;
-
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -14,7 +11,7 @@ import com.tom.payment.routinemanager.service.chat.ChatContext;
 public class MockPersonalTargetAiService implements PersonalTargetAiService {
 
     @Override
-    public BuddyReply chat(UUID userId, ChatContext context, String userMessage, LocalTime localTime) {
-        return BuddyReply.text("Mock goals response for user " + userId + ": " + userMessage);
+    public BuddyReply chat(BuddyPrompt prompt, ChatContext context, String userMessage) {
+        return BuddyReply.text("Mock goals response for user " + prompt.userId() + ": " + userMessage);
     }
 }

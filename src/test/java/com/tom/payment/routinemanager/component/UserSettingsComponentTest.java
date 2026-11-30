@@ -98,6 +98,22 @@ class UserSettingsComponentTest extends BaseComponentTest {
     }
 
     @Test
+    void showBuddyNoticedDefaultsToTrueAndTakesBooleansOnly() throws Exception {
+        TestUser user = newUser("settings");
+        assertTrue(getSettings(user, user.id()).at("/settings/showBuddyNoticed").asBoolean());
+
+        JsonNode patched = read(patchSettings(user, user.id(), "{\"showBuddyNoticed\":false}").andExpect(status().isOk()));
+        assertFalse(patched.at("/settings/showBuddyNoticed").asBoolean());
+        assertTrue(customized(patched).contains("showBuddyNoticed"));
+        assertTrue(settingRepository.findByUserId(user.id()).stream()
+                .anyMatch(row -> row.getSettingKey().equals("showBuddyNoticed") && row.getSettingValue().equals("false")));
+
+        JsonNode refused = read(patchSettings(user, user.id(), "{\"showBuddyNoticed\":\"yes\"}").andExpect(error(HttpStatus.BAD_REQUEST)));
+        assertEquals("showBuddyNoticed must be true or false", refused.get("message").asText());
+        assertFalse(getSettings(user, user.id()).at("/settings/showBuddyNoticed").asBoolean());
+    }
+
+    @Test
     void unknownUserIsNotFound() throws Exception {
         TestUser user = newUser("settings");
         UUID missing = UUID.randomUUID();

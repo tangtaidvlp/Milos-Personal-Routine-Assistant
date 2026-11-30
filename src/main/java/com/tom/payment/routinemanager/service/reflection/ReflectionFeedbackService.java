@@ -11,6 +11,11 @@ import org.springframework.web.server.ResponseStatusException;
 import com.tom.payment.routinemanager.dto.ReflectionView;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.service.AiRateLimiter;
+import com.tom.payment.routinemanager.service.BuddyCall;
+import com.tom.payment.routinemanager.service.BuddyContextService;
+import com.tom.payment.routinemanager.service.BuddyPage;
+import com.tom.payment.routinemanager.service.BuddyPrompt;
+import com.tom.payment.routinemanager.service.chat.ChatContext;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +34,7 @@ public class ReflectionFeedbackService {
     private final ReflectionService reflectionService;
     private final ReflectionAiService reflectionAi;
     private final AiRateLimiter rateLimiter;
+    private final BuddyContextService buddyContext;
 
     /** On AI failure: 503 and the earlier note is kept. */
     public ReflectionView generate(User user, LocalDate date, LocalTime localTime) {
@@ -41,7 +47,9 @@ public class ReflectionFeedbackService {
         Instant basedOn = Instant.now();
         String note;
         try {
-            note = reflectionAi.feedback(user.getId(), view, localTime);
+            BuddyPrompt prompt = buddyContext.build(user, BuddyCall.REFLECTION_FEEDBACK,
+                    new BuddyPage.Reflection(date, view), localTime, ChatContext.empty());
+            note = reflectionAi.feedback(prompt, view);
         } catch (RuntimeException e) {
             log.warn("Reflection feedback failed for user {} on {}", user.getId(), date, e);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, AI_UNAVAILABLE);

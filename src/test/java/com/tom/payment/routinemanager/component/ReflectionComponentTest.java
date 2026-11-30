@@ -248,7 +248,7 @@ class ReflectionComponentTest extends BaseComponentTest {
         ok(as(user, post(base(user, today))));
         String first = ok(as(user, post(base(user, today) + "/feedback"))).at("/feedback/text").asText();
 
-        doThrow(new RuntimeException("AI down")).when(reflectionAi).feedback(any(), any(), any());
+        doThrow(new RuntimeException("AI down")).when(reflectionAi).feedback(any(), any());
         mvc.perform(as(user, post(base(user, today) + "/feedback"))).andExpect(error(HttpStatus.SERVICE_UNAVAILABLE));
         assertEquals(first, ok(as(user, get(base(user, today)))).at("/feedback/text").asText());
     }
@@ -291,7 +291,7 @@ class ReflectionComponentTest extends BaseComponentTest {
         LocalDate today = clock.today();
         ok(as(user, post(base(user, today))));
         doThrow(new RuntimeException("provider down"))
-                .when(reflectionAi).chat(any(), any(), any(), any(), any(), any());
+                .when(reflectionAi).chat(any(), any(), any());
 
         sendChat(user, today, "hello").andExpect(error(HttpStatus.SERVICE_UNAVAILABLE));
         JsonNode history = ok(as(user, get("/api/ai/chat/daily-reflection/" + user.id() + "/" + today + "/messages")));

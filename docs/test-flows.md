@@ -2,7 +2,7 @@
 
 This map shows which test covers each user flow, business rule and external connection. The rules for writing tests are in `CLAUDE.md` → "Testing strategy" and constitution Principle II.
 
-- **Last verified:** 2026-11-30, branch `feat/F020-activity-history` (F020). 295 tests on Postgres (`-PtestDb=postgres`), all passing; on H2 the 2 Postgres-only tests are skipped. Earlier: 2026-11-29, `feat/F018-undo-action` (F018), 263 tests; 2026-11-24, `feat/E001-personal-target` (F013), 178 tests; 2026-11-23, `feat/F008-backend-testing-structure`, 136 tests: 76 component, 53 unit, 7 integration. One Spring context per run. About 24 s on H2 and 26 s on Postgres (full `./gradlew test`).
+- **Last verified:** 2026-11-30, branch `feat/F021-buddy-shared-context` (F021). 334 tests on Postgres (`-PtestDb=postgres`), all passing. Before: 2026-11-30, branch `feat/F020-activity-history` (F020). 295 tests on Postgres (`-PtestDb=postgres`), all passing; on H2 the 2 Postgres-only tests are skipped. Earlier: 2026-11-29, `feat/F018-undo-action` (F018), 263 tests; 2026-11-24, `feat/E001-personal-target` (F013), 178 tests; 2026-11-23, `feat/F008-backend-testing-structure`, 136 tests: 76 component, 53 unit, 7 integration. One Spring context per run. About 24 s on H2 and 26 s on Postgres (full `./gradlew test`).
 - **Keep it current:** update this file when you add, remove or change a test class.
 
 ## 1. How a component test runs
@@ -47,7 +47,9 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 | Buddy proposes a goal change (F013) | `GoalProposalComponentTest` | 6 | `proposeGoal` records ADD or UPDATE (current goal from the DB, blank help keeps it) and writes nothing; the chat reply carries `goalProposal`, history stores only the text; no proposal → `goalProposal: null` | 4th add, unknown/foreign/malformed goal id, invalid text, a second proposal in one reply → refused with a reason, nothing recorded |
 | Buddy chat on the Personal Target page (F013 US4) | `PersonalTargetChatComponentTest` | 4 | a message is answered and stored, history pages it back; `localTime` reaches the AI; a proposal is returned once, history keeps only the text | AI failure 503 with nothing stored, blank message 400, another user 403, unknown user 404 |
 | AI rate limit (B010) | `AiRateLimitComponentTest` | 2 | the test profile allows 20 AI calls a minute per user | the 21st chat message → 429 with the AI not called and nothing stored; a goal save over the limit → 429; another user is unaffected |
-| Buddy's prompt gets the user's goals, tone and time of day (E001) | `BuddyContextComponentTest` | 3 | the new user gets Balanced and "no goals"; the tone saved by PATCH and a goal saved by POST appear in the next prompt; feedback has no proposal rule; the window follows the local time; only the Today chat gets the 3-sentence rule | — |
+| Every Buddy call gets the same context (F021, E001) | `SharedContextComponentTest` | 5 | yesterday's drops in the prompt of all 5 calls with the base rules and today's date; only Buddy changes of the last 7 days, the newest 3 notes and active noticed items; forged `dailyRoutine` / stale routine body never used; new user has no days, Balanced tone, no goals; goals, tone, time of day, reply length and the proposal rule per call | — |
+| Prompt injection and tool binding (F021, SC-004) | `PromptInjectionComponentTest` | 3 | 10 injection texts in a goal, a note, a task name and a chat message stay inside JSON strings with no extra section; an obeying model calling every write tool with another user's ids is refused and that user's data is unchanged; today chat is told to stay on topic | tools with no signed-in user reply `Not done: no signed-in user.` and change nothing |
+| What Buddy noticed (F021) | `NoticedItemsComponentTest` | 7 | `POST /api/support/cron/noticed-check`: drop item once per local day (second run changes nothing), gone when the habit returns, no-plan days, own local day per zone, new user none; list newest first, clear one / all hides it from the view and Buddy; cleared item stays gone for a week and returns after 3 new drops | another user's item 404 `Noticed item not found`; bad id 400; other user 403, unknown user 404, no token 401 |
 | Buddy calls carry the user's local time (F015) | `LocalTimeComponentTest` | 4 | `localTime` "HH:mm" in the daily and reflection chat bodies and on `/feedback?localTime=` reaches the AI layer | missing or malformed time → ignored (null), the chat still works |
 | Daily reflection | `ReflectionComponentTest` | 15 | plan copied once; reading creates nothing; reality and plan are independent; Buddy's note and staleness; separate reflection chat | future date → 400; validation → 400; edits before creation → 404; another user's task → 404; unknown user 404; AI note failure → 503 keeping the old note; reflection chat AI failure → 503 with nothing stored; no token → 401 |
 
@@ -68,13 +70,18 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | History page size; compaction due | `config/ChatHistoryProperties` | `ChatHistoryPropertiesTest` | 4 |
 | AI calls per minute and per day, per user (B010) | `service/AiRateLimiter` | `AiRateLimiterTest` | 4 |
 | Plan-vs-reality grouping | `service/reflection/ReflectionComparisonService` | `ReflectionComparisonServiceTest` | 6 |
-| Settings values, defaults, adding a preference (incl. `buddyTone`, F014) | `service/UserSettingsRegistry` | `UserSettingsRegistryTest` | 15 |
+| Settings values, defaults, adding a preference (incl. `buddyTone`, F014; `showBuddyNoticed`, F021) | `service/UserSettingsRegistry` | `UserSettingsRegistryTest` | 19 |
 | Tone block in Buddy's prompt: style line per tone, rules every tone keeps (F014) | `funcs/BuddyTonePrompt`, `funcs/BuddyTone` | `BuddyTonePromptTest` | 8 |
 | Goal text: required, trimmed, 150 / 500 characters | `funcs/GoalRules` | `GoalRulesTest` | 5 |
 | Buddy's goal review is cleaned: short, never-empty reason; only a valid suggestion is kept | `funcs/GoalReviewRules` | `GoalReviewRulesTest` | 4 |
 | Part of the day (05/12/17 boundaries) and strict `HH:mm` parsing (F015) | `funcs/TimeOfDay` | `TimeOfDayTest` | 18 |
 | "Right now" block: window style, keep the tone, length rule per kind of chat (F015) | `funcs/TimeOfDayPrompt`, `funcs/ChatKind` | `TimeOfDayPromptTest` | 3 |
-| Goals block in Buddy's prompt: JSON data, rules, no-goals text, proposal rule | `funcs/PersonalGoalPrompt` | `PersonalGoalPromptTest` | 4 |
+| Goals block in Buddy's prompt: JSON data, rules, no-goals text, proposal rule, brief variant | `funcs/PersonalGoalPrompt` | `PersonalGoalPromptTest` | 5 |
+| Buddy's system text: section order, JSON-escaped data, budget cuts in order (F021) | `funcs/BuddyContextPrompt` | `BuddyContextPromptTest` | 6 |
+| Tools have no `userId` input; the user comes only from the tool context and fails closed (F021) | `service/aitools/*`, `BuddyToolContext` | `BuddyToolSchemaTest` | 2 |
+| Noticed patterns: drop, no plan, completion change, always done (F021) | `funcs/NoticedPatternRules` | `NoticedPatternRulesTest` | 6 |
+| Noticed item lifecycle: insert, refresh, delete, clear and return (F021) | `funcs/NoticedItemRules` | `NoticedItemRulesTest` | 6 |
+| Noticed texts: no blame words, ≤ 300 chars (F021) | `funcs/NoticedItemText` | `NoticedItemTextTest` | 1 |
 | Palette contrast (WCAG AA, both themes) | `application.yml` palette | `TaskPaletteContrastTest` | 1 |
 | Test-suite shape (packages, names, one context; refusals checked with `error(..)`) | test classes | `TestStructureRulesTest` | 2 |
 
@@ -107,6 +114,8 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | `GET /api/v1/task-palette` | TaskColor ✅ |
 | `POST /api/support/cron/spawn-daily-task` | TaskColor, PlanSweep ✅ |
 | `POST /api/support/cron/activity-retention` | ActivityHistory ✅ |
+| `POST /api/support/cron/noticed-check` | NoticedItems ✅ |
+| `GET` / `DELETE /api/v1/users/{userId}/noticed-items`, `DELETE …/{itemId}` | NoticedItems ✅ |
 | `PUT /api/v1/users/{userId}/time-zone` | TimeZone ✅ |
 | `GET /api/v1/users/{userId}/activity/days` | DayOutcomes ✅ |
 | `GET` / `POST /api/users/{userId}/onboarding/complete` | — |

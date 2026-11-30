@@ -1,32 +1,171 @@
 package com.tom.payment.routinemanager.service;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
+import org.springframework.data.domain.Limit;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.tom.payment.routinemanager.config.BuddyContextProperties;
+import com.tom.payment.routinemanager.dto.DayOutcomesView;
+import com.tom.payment.routinemanager.funcs.BuddyBaseRules;
+import com.tom.payment.routinemanager.funcs.BuddyContextPrompt;
+import com.tom.payment.routinemanager.funcs.BuddyContextPrompt.Change;
+import com.tom.payment.routinemanager.funcs.BuddyContextPrompt.Data;
+import com.tom.payment.routinemanager.funcs.BuddyContextPrompt.Day;
+import com.tom.payment.routinemanager.funcs.BuddyContextPrompt.Note;
+import com.tom.payment.routinemanager.funcs.BuddyContextPrompt.Noticed;
+import com.tom.payment.routinemanager.funcs.BuddyRolePrompt;
 import com.tom.payment.routinemanager.funcs.BuddyTonePrompt;
+import com.tom.payment.routinemanager.funcs.DayRules;
+import com.tom.payment.routinemanager.funcs.JsonFunc;
 import com.tom.payment.routinemanager.funcs.PersonalGoalPrompt;
 import com.tom.payment.routinemanager.funcs.TimeOfDayPrompt;
+import com.tom.payment.routinemanager.model.ActivityActor;
+import com.tom.payment.routinemanager.model.DailyRoutine;
+import com.tom.payment.routinemanager.model.DefaultRoutine;
+import com.tom.payment.routinemanager.model.NoticedStatus;
+import com.tom.payment.routinemanager.model.PersonalGoal;
+import com.tom.payment.routinemanager.model.User;
+import com.tom.payment.routinemanager.repository.ActivityRecordRepository;
+import com.tom.payment.routinemanager.repository.DailyReflectionRepository;
+import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
+import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
+import com.tom.payment.routinemanager.repository.NoticedItemRepository;
+import com.tom.payment.routinemanager.service.activity.ActivityHistoryService;
+import com.tom.payment.routinemanager.service.chat.ChatContext;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * What Buddy knows about the user on every call (epic E001): their goals (F013), the tone they
- * chose (F014) and their part of the day (F015). The text comes from the pure formatters; this
- * service only loads the data, fresh on each call so a change applies from the next message.
+ * Builds the one system text every Buddy call gets (specs/F021-buddy-shared-context, research R2-R5):
+ * rules, role, goals, tone, the page in view and the user's recent history, all read from the
+ * database on each call, within a size budget. Text formatting lives in the pure funcs classes.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BuddyContextService {
 
+    private static final DateTimeFormatter AT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     private final PersonalGoalService goalService;
     private final UserSettingsService settingsService;
+    private final UserTimeService userTimeService;
+    private final ActivityHistoryService historyService;
+    private final DailyReflectionRepository reflectionRepository;
+    private final ActivityRecordRepository activityRepository;
+    private final NoticedItemRepository noticedRepository;
+    private final DailyRoutineRepository dailyRoutineRepository;
+    private final DefaultRoutineRepository defaultRoutineRepository;
+    private final JsonFunc jsonFunc;
+    private final BuddyContextProperties props;
+    private final Clock clock;
 
     /** @param localTime the user's local time, or null when the client didn't send a valid one */
-    public String promptBlock(UUID userId, BuddyCall call, LocalTime localTime) {
-        return PersonalGoalPrompt.format(goalService.list(userId), call.inChat())
-                + BuddyTonePrompt.format(settingsService.buddyTone(userId))
-                + TimeOfDayPrompt.format(localTime, call.kind());
+    @Transactional(readOnly = true)
+    public BuddyPrompt build(User user, BuddyCall call, BuddyPage page, LocalTime localTime, ChatContext history) {
+        UUID userId = user.getId();
+        LocalDate today = userTimeService.today(user);
+        List<PersonalGoal> goals = goalService.list(userId);
+        BuddyContextPrompt.Parts parts = new BuddyContextPrompt.Parts(
+                BuddyBaseRules.TEXT,
+                BuddyRolePrompt.forCall(call),
+                PersonalGoalPrompt.format(goals, call.inChat(), false),
+                PersonalGoalPrompt.format(goals, call.inChat(), true),
+                false,
+                BuddyTonePrompt.format(settingsService.buddyTone(userId)),
+                pageText(user, page, today),
+                data(user, today),
+                TimeOfDayPrompt.format(localTime, call.kind()),
+                BuddyContextPrompt.summaryBlock(history.summary()));
+        String text = BuddyContextPrompt.fit(parts, props.maxChars());
+        if (text.length() > props.maxChars()) {
+            log.debug("Buddy context is {} chars, over the budget of {}", text.length(), props.maxChars());
+        }
+        return new BuddyPrompt(userId, text);
+    }
+
+    private Data data(User user, LocalDate today) {
+        UUID userId = user.getId();
+        int days = props.historyDays();
+        DayOutcomesView outcomes = historyService.dayOutcomes(user, today.minusDays(days), today.minusDays(1));
+        List<Day> lastDays = outcomes.days().stream()
+                .sorted(Comparator.comparing(DayOutcomesView.Day::date).reversed())
+                .map(d -> new Day(d.date().toString(), d.status().name(),
+                        d.done().stream().map(DayOutcomesView.TaskRef::name).toList(),
+                        d.dropped().stream().map(DayOutcomesView.TaskRef::name).toList()))
+                .toList();
+        List<Note> notes = props.reflectionNotes() == 0 ? List.of()
+                : reflectionRepository.findByUser_IdAndFeedbackTextIsNotNullOrderByReflectionDateDesc(
+                        userId, Limit.of(props.reflectionNotes())).stream()
+                        .map(r -> new Note(r.getReflectionDate().toString(), r.getFeedbackText()))
+                        .toList();
+        ZoneId zone = userTimeService.zone(user);
+        List<Change> changes = props.buddyChanges() == 0 ? List.of()
+                : activityRepository.findByUserIdAndActorAndOccurredAtGreaterThanEqualOrderByOccurredAtDesc(
+                        userId, ActivityActor.BUDDY, clock.instant().minus(Duration.ofDays(days)),
+                        Limit.of(props.buddyChanges())).stream()
+                        .map(r -> new Change(AT.format(r.getOccurredAt().atZone(zone)), r.getDay().toString(),
+                                r.getKind().name(), r.getTaskName(), r.getDetail()))
+                        .toList();
+        List<Noticed> noticed = noticedRepository.findByUserIdAndStatusOrderByNoticedOnDescIdAsc(userId, NoticedStatus.ACTIVE)
+                .stream().map(n -> new Noticed(n.getNoticedOn().toString(), n.getText())).toList();
+        return new Data(lastDays, notes, changes, noticed);
+    }
+
+    private record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color) {
+    }
+
+    private String pageText(User user, BuddyPage page, LocalDate today) {
+        String todayLine = "The user's today is " + today + ".";
+        return switch (page) {
+            case BuddyPage.Today p -> {
+                DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, p.date()).orElse(null);
+                StringBuilder text = new StringBuilder("## Page in view: Today\nDate in view: " + p.date() + ". " + todayLine + "\n");
+                if (DayRules.isPast(p.date(), today)) {
+                    text.append("This date is in the past. Do NOT add new tasks or change any task's time schedule (startTime/durationMinutes) for this date. "
+                            + "Only completed status, name, or description may be changed. Politely explain this limitation if the user asks to reschedule.\n");
+                }
+                text.append(routine == null || routine.getTasks().isEmpty()
+                        ? "No plan is saved for this day."
+                        : "Saved plan for this day (JSON): " + jsonFunc.parseToJson(lines(routine.getTasks().stream()
+                                .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
+                                        t.getDurationMinutes(), t.isCompleted(), t.getColor()))
+                                .toList(), TaskLine::start)));
+                yield text.toString();
+            }
+            case BuddyPage.DefaultRoutine p -> {
+                DefaultRoutine routine = defaultRoutineRepository.findById(p.routineId())
+                        .filter(r -> r.getUser() != null && user.getId().equals(r.getUser().getId()))
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Default routine not found"));
+                yield "## Page in view: Default routine\nRoutine id: " + routine.getId() + ", type " + routine.getRoutineType() + ". "
+                        + todayLine + "\nTasks (JSON): " + jsonFunc.parseToJson(lines(routine.getTasks().stream()
+                                .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
+                                        t.getDurationMinutes(), null, t.getColor()))
+                                .toList(), TaskLine::start));
+            }
+            case BuddyPage.Reflection p -> "## Page in view: Reflection\nThe reflection is for date: " + p.date()
+                    + " (use this exact date in tool calls). " + todayLine
+                    + "\nReflection state (tasks = what really happened; plannedTasks = the plan, read only; comparison = plan vs reality) (JSON): "
+                    + jsonFunc.parseToJson(p.view());
+            case BuddyPage.PersonalTarget p -> "## Page in view: Personal Target\nThe user is on their Personal Target page. " + todayLine;
+        };
+    }
+
+    private static List<TaskLine> lines(List<TaskLine> tasks, Function<TaskLine, String> byStart) {
+        return tasks.stream().sorted(Comparator.comparing(byStart).thenComparing(TaskLine::name, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
     }
 }

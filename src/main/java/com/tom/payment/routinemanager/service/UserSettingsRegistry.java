@@ -30,6 +30,9 @@ public class UserSettingsRegistry {
     /** Buddy's tone (F014): one of {@link BuddyTone}'s ids. */
     public static final String BUDDY_TONE = "buddyTone";
 
+    /** Whether the UI shows "What Buddy noticed" (F021): a JSON boolean. */
+    public static final String SHOW_BUDDY_NOTICED = "showBuddyNoticed";
+
     private static final Set<String> THEMES = Set.of("LIGHT", "DARK", "SYSTEM");
     private static final double ZOOM_MIN = 0.5;
     private static final double ZOOM_MAX = 3.0;
@@ -69,6 +72,7 @@ public class UserSettingsRegistry {
         list.add(new SettingDefinition(THEME, "SYSTEM", UserSettingsRegistry::parseTheme, stored -> stored));
         list.add(new SettingDefinition(BOARD_ZOOM, "1.0", UserSettingsRegistry::parseZoom, Double::parseDouble));
         list.add(new SettingDefinition(BUDDY_TONE, BuddyTone.DEFAULT.name(), UserSettingsRegistry::parseBuddyTone, stored -> stored));
+        list.add(new SettingDefinition(SHOW_BUDDY_NOTICED, "true", UserSettingsRegistry::parseShowBuddyNoticed, UserSettingsRegistry::storedBoolean));
         return list;
     }
 
@@ -131,6 +135,20 @@ public class UserSettingsRegistry {
             throw new IllegalArgumentException(message);
         }
         return BuddyTone.parse(text).orElseThrow(() -> new IllegalArgumentException(message)).name();
+    }
+
+    private static Object storedBoolean(String stored) {
+        if (!"true".equals(stored) && !"false".equals(stored)) {
+            throw new IllegalArgumentException("not a boolean");
+        }
+        return Boolean.parseBoolean(stored);
+    }
+
+    private static String parseShowBuddyNoticed(Object raw) {
+        if (!(raw instanceof Boolean flag)) {
+            throw new IllegalArgumentException("showBuddyNoticed must be true or false");
+        }
+        return flag.toString();
     }
 
     private static String parseZoom(Object raw) {

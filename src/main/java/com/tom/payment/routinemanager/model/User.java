@@ -7,6 +7,7 @@ import lombok.Setter;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,6 +38,11 @@ public class User {
     @JsonIgnore
     @Column(name = "created_at")
     private Instant createdAt;
+
+    /** User's local date of the last pattern check (F021); null = never checked. */
+    @JsonIgnore
+    @Column(name = "noticed_checked_on")
+    private LocalDate noticedCheckedOn;
 
     @JsonIgnore
     @Column(name = "password_hash")

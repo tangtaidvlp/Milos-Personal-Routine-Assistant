@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -39,11 +40,15 @@ public class DefaultRoutineAiTools {
             "Leave color empty unless the user asks for one; the app assigns colors. " +
             "A task may cross midnight: create ONE task with its startTime and full durationMinutes (e.g. sleep 22:00 with 480 minutes ends 06:00). Never split it.")
     public String addDefaultRoutineTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The UUID of the default routine") String defaultRoutineId,
             @ToolParam(description = "List of tasks to add") List<TaskInput> tasks) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
-            User user = userService.getUserById(UUID.fromString(userId));
+            User user = userService.getUserById(userId);
             DefaultRoutine routine = defaultRoutineRepository.findById(UUID.fromString(defaultRoutineId))
                     .orElseThrow(() -> new RuntimeException("Default routine not found: " + defaultRoutineId));
             ensureOwnership(user, routine);
@@ -74,11 +79,15 @@ public class DefaultRoutineAiTools {
     @Tool(description = "Update one or more tasks in a specific default routine template by taskId. " +
             "Use taskId from the default routine, not task name. Can change name, time, duration or color (palette id).")
     public String updateDefaultRoutineTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The UUID of the default routine") String defaultRoutineId,
             @ToolParam(description = "List of task updates") List<TaskUpdateInput> updates) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
-            User user = userService.getUserById(UUID.fromString(userId));
+            User user = userService.getUserById(userId);
             DefaultRoutine routine = defaultRoutineRepository.findById(UUID.fromString(defaultRoutineId))
                     .orElseThrow(() -> new RuntimeException("Default routine not found: " + defaultRoutineId));
             ensureOwnership(user, routine);
@@ -118,11 +127,15 @@ public class DefaultRoutineAiTools {
     @Tool(description = "Delete one or more tasks from a specific default routine template by taskIds. " +
             "Use taskId from the default routine, not task name.")
     public String deleteDefaultRoutineTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The UUID of the default routine") String defaultRoutineId,
             @ToolParam(description = "List of task IDs to delete") List<String> taskIds) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
-            User user = userService.getUserById(UUID.fromString(userId));
+            User user = userService.getUserById(userId);
             DefaultRoutine routine = defaultRoutineRepository.findById(UUID.fromString(defaultRoutineId))
                     .orElseThrow(() -> new RuntimeException("Default routine not found: " + defaultRoutineId));
             ensureOwnership(user, routine);

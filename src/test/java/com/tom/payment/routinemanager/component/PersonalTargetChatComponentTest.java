@@ -1,5 +1,7 @@
 package com.tom.payment.routinemanager.component;
 
+import com.tom.payment.routinemanager.service.BuddyPrompt;
+import org.mockito.ArgumentCaptor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,7 +45,10 @@ class PersonalTargetChatComponentTest extends BaseComponentTest {
                 .andExpect(status().isOk()));
         assertTrue(reply.get("reply").asText().contains("help me set a sleep goal"));
         assertTrue(reply.get("goalProposal").isNull());
-        verify(personalTargetAi).chat(eq(user.id()), any(), eq("help me set a sleep goal"), eq(LocalTime.of(21, 30)));
+        ArgumentCaptor<BuddyPrompt> prompt = ArgumentCaptor.forClass(BuddyPrompt.class);
+        verify(personalTargetAi).chat(prompt.capture(), any(), eq("help me set a sleep goal"));
+        assertEquals(user.id(), prompt.getValue().userId());
+        assertTrue(prompt.getValue().systemText().contains("their local time is 21:30"));
 
         send(user, Map.of("message", "make it 11 PM")).andExpect(status().isOk());
         JsonNode messages = history(user).get("messages");
@@ -57,7 +62,7 @@ class PersonalTargetChatComponentTest extends BaseComponentTest {
         TestUser user = newUser("goals-chat");
         GoalProposalView proposal = new GoalProposalView(GoalProposalView.ADD, null, "Be in bed by 11 PM", null, null);
         doReturn(new BuddyReply("Here is a goal to confirm.", proposal))
-                .when(personalTargetAi).chat(any(), any(), anyString(), any());
+                .when(personalTargetAi).chat(any(), any(), anyString());
 
         JsonNode reply = read(send(user, Map.of("message", "sleep goal please")).andExpect(status().isOk()));
         assertEquals("ADD", reply.at("/goalProposal/action").asText());
@@ -71,7 +76,7 @@ class PersonalTargetChatComponentTest extends BaseComponentTest {
     @Test
     void aiFailureIs503AndNothingIsStored() throws Exception {
         TestUser user = newUser("goals-chat");
-        doThrow(new RuntimeException("provider down")).when(personalTargetAi).chat(any(), any(), anyString(), any());
+        doThrow(new RuntimeException("provider down")).when(personalTargetAi).chat(any(), any(), anyString());
 
         send(user, Map.of("message", "hello")).andExpect(error(HttpStatus.SERVICE_UNAVAILABLE));
         assertEquals(0, history(user).get("messages").size());

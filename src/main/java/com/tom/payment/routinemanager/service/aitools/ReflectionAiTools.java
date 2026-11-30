@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -50,9 +51,13 @@ public class ReflectionAiTools {
             + "Each task needs name, startTime (HH:mm) and durationMinutes (1-1440); description is optional. "
             + "Leave color empty unless the user asks for one.")
     public String addReflectionTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The date in yyyy-MM-dd format") String date,
             @ToolParam(description = "Tasks to add") List<ReflectionTaskAdd> tasks) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
             List<ReflectionTaskInput> inputs = new ArrayList<>();
             for (ReflectionTaskAdd t : tasks) {
@@ -80,9 +85,13 @@ public class ReflectionAiTools {
             + "(e.g. started later, took longer, was renamed). Identify each task by its id from the reflection state. "
             + "Only send the fields that change.")
     public String updateReflectionTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The date in yyyy-MM-dd format") String date,
             @ToolParam(description = "Task updates") List<ReflectionTaskUpdate> updates) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
             User user = user(userId);
             LocalDate day = LocalDate.parse(date);
@@ -121,9 +130,13 @@ public class ReflectionAiTools {
 
     @Tool(description = "Remove tasks from the user's reflection for a date, e.g. things they skipped. Use task ids from the reflection state.")
     public String deleteReflectionTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The date in yyyy-MM-dd format") String date,
             @ToolParam(description = "Task ids to remove") List<String> taskIds) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
             List<UUID> ids = taskIds.stream().map(UUID::fromString).toList();
             reflectionService.deleteTasks(user(userId), LocalDate.parse(date), ids);
@@ -135,7 +148,7 @@ public class ReflectionAiTools {
         }
     }
 
-    private User user(String userId) {
-        return userService.getUserById(UUID.fromString(userId));
+    private User user(UUID userId) {
+        return userService.getUserById(userId);
     }
 }
