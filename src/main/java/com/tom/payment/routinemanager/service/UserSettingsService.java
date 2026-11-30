@@ -61,6 +61,17 @@ public class UserSettingsService {
         return BuddyTone.fromStored(String.valueOf(registry.effectiveValue(UserSettingsRegistry.BUDDY_TONE, stored)));
     }
 
+    /** Whether the user gets a morning check-in (F023); on unless switched off. */
+    @Transactional(readOnly = true)
+    public boolean morningCheckIn(UUID userId) {
+        String stored = repository.findByUserId(userId).stream()
+                .filter(row -> UserSettingsRegistry.MORNING_CHECK_IN.equals(row.getSettingKey()))
+                .map(UserSetting::getSettingValue)
+                .findFirst()
+                .orElse(null);
+        return (Boolean) registry.effectiveValue(UserSettingsRegistry.MORNING_CHECK_IN, stored);
+    }
+
     /**
      * Saves the given keys only. Every entry is validated before anything is written, so a bad
      * request changes nothing (400). The last write to a key wins.

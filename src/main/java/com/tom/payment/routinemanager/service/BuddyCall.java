@@ -11,7 +11,9 @@ public enum BuddyCall {
     /** The one Buddy chat (F022): its reply length follows the page in view ({@link BuddyPage#replyKind()}). */
     CHAT(true, ChatKind.DEEP),
     /** Buddy's reflection note: no tools. */
-    REFLECTION_FEEDBACK(false, ChatKind.DEEP);
+    REFLECTION_FEEDBACK(false, ChatKind.DEEP),
+    /** Buddy's morning check-in (F023): no tools, a short day-to-day message. */
+    CHECK_IN(false, ChatKind.DAY_TO_DAY);
 
     private final boolean inChat;
     private final ChatKind kind;

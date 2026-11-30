@@ -32,8 +32,9 @@ class BuddyToolSchemaTest {
                 ToolCallbacks.from(new ReflectionAiTools(null, null, null)),
                 ToolCallbacks.from(new BuddyReadTools(null, null, null, null)),
                 ToolCallbacks.from(new GoalProposalTool(UUID.randomUUID(), null)));
-        assertEquals(13, all.length);
-        assertEquals(13, java.util.Arrays.stream(all).map(t -> t.getToolDefinition().name()).distinct().count());
+        assertEquals(14, all.length);
+        assertEquals(14, java.util.Arrays.stream(all).map(t -> t.getToolDefinition().name()).distinct().count());
+        assertTrue(java.util.Arrays.stream(all).anyMatch(t -> t.getToolDefinition().name().equals("copyRoutineToDay")));
         for (ToolCallback tool : all) {
             String schema = tool.getToolDefinition().inputSchema();
             assertFalse(schema.toLowerCase().contains("userid"), tool.getToolDefinition().name());

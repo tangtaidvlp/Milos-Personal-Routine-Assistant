@@ -23,6 +23,10 @@ app:
       history-days: 7
       reflection-notes: 3
       buddy-changes: 15
+    # F023: morning check-in. A claim older than claim-timeout can be taken over; max-attempts AI tries per user per day.
+    check-in:
+      claim-timeout: 2m
+      max-attempts: 3
   # F021: the daily pattern check ("What Buddy noticed") and its thresholds.
   noticed:
     cron: "0 */15 * * * *"

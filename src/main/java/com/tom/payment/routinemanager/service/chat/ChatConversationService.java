@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.service.chat;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.tom.payment.routinemanager.config.ChatHistoryProperties;
 import com.tom.payment.routinemanager.dto.ChatHistoryPage;
 import com.tom.payment.routinemanager.dto.ChatMessageDto;
+import com.tom.payment.routinemanager.funcs.ChatReplayRules;
 import com.tom.payment.routinemanager.model.ChatConversation;
 import com.tom.payment.routinemanager.model.ChatMessage;
 import com.tom.payment.routinemanager.model.ChatRole;
@@ -44,6 +46,7 @@ public class ChatConversationService {
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transactionTemplate;
     private final EntityManager entityManager;
+    private final Clock clock;
 
     // ---------- lookup ----------
 
@@ -77,7 +80,7 @@ public class ChatConversationService {
                     ? new UserMessage(m.getPage() == null ? m.getContent() : "[" + m.getPage() + "] " + m.getContent())
                     : new AssistantMessage(m.getContent()));
         }
-        return new ChatContext(c.getSummaryText(), recent);
+        return new ChatContext(c.getSummaryText(), ChatReplayRules.join(recent));
     }
 
     // ---------- writes ----------
@@ -100,6 +103,21 @@ public class ChatConversationService {
         messageRepository.save(new ChatMessage(c, seq + 2, ChatRole.ASSISTANT, assistantText, now, null));
         c.setLastMessageSeq(seq + 2);
         events.publishEvent(new ConversationAppendedEvent(conversationId));
+    }
+
+    /**
+     * Stores one assistant message that answers nothing (the morning check-in, F023). Joins the caller's
+     * transaction, so the caller can store its own state with it.
+     */
+    @Transactional
+    public ChatMessageDto appendAssistant(UUID conversationId, String text) {
+        ChatConversation c = conversationRepository.findByIdForUpdate(conversationId).orElseThrow();
+        entityManager.refresh(c); // see appendExchange
+        long seq = c.getLastMessageSeq() + 1;
+        ChatMessage message = messageRepository.save(new ChatMessage(c, seq, ChatRole.ASSISTANT, text, clock.instant(), null));
+        c.setLastMessageSeq(seq);
+        events.publishEvent(new ConversationAppendedEvent(conversationId));
+        return ChatMessageDto.from(message);
     }
 
     // ---------- history ----------

@@ -89,6 +89,32 @@ public class DailyRoutineAiTools {
         }
     }
 
+    @Tool(description = "Copy the user's default routine into a day that has no tasks yet. " +
+            "Use it only when the user agrees to it. A day that already has tasks is refused; today and future days only.")
+    public String copyRoutineToDay(
+            ToolContext toolContext,
+            @ToolParam(description = "The date in yyyy-MM-dd format") String date) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
+        BuddyToolContext.countToolCall(toolContext);
+        try {
+            User user = userService.getUserById(userId);
+            LocalDate targetDate = LocalDate.parse(date);
+            if (DayRules.isPast(targetDate, userTimeService.today(user))) {
+                return "Cannot copy the routine into a past day (" + date + ") — that day has already passed.";
+            }
+            if (!dailyRoutineService.copyRoutineIfEmpty(user, targetDate, ActivityActor.BUDDY)) {
+                return "Not done: " + date + " already has tasks.";
+            }
+            BuddyToolContext.record(toolContext, BuddyChange.day(targetDate, "Copied the routine into the plan for " + date));
+            return "Copied the routine into the plan for " + date + ".";
+        } catch (Exception e) {
+            return "Failed to copy the routine: " + e.getMessage();
+        }
+    }
+
     @Tool(description = "Update one or more tasks in the user's daily routine for a specific date. " +
             "Identify each task by its taskId. Can change name, time, duration, completed status, or color (palette id).")
     public String updateDailyTasks(

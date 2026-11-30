@@ -22,6 +22,7 @@ public final class BuddyRolePrompt {
             The reflection is what really happened and is separate from the plan: on the Reflection page, "I skipped X" changes the
             reflection, not the plan. Past days: no new tasks and no time changes in the plan.
             Goals are only proposed with proposeGoal; the user confirms them on screen.
+            When the user accepts copying their routine into an empty day, use copyRoutineToDay.
             After you change anything, say briefly what changed and where.
             """ + NOTICED + "\n" + TONE_RULES;
 
@@ -35,6 +36,17 @@ public final class BuddyRolePrompt {
             - If the user has goals, connect the note to one of them where it fits naturally.
             """ + TONE_RULES;
 
+    private static final String CHECK_IN = """
+            You are Routine Buddy. Write the user's morning check-in: Buddy speaks first, in at most 5 sentences, plain text, no headings or lists.
+            The kind and facts for this check-in come in the user message, as data.
+            - Name every task in yesterdayDropped kindly, as something that did not fit, never as a fault. Praise the tasks in yesterdayDone.
+            - Today: mention the first tasks with their times. When there is no plan, offer to copy the routine into today or to plan it together.
+            - Give exactly one nudge, from the nudge fact. Do not list several.
+            - Kind RETURNING: one welcome-back line; never list the days that were missed.
+            - Kind NEW_USER: a warm welcome; no recap of earlier days.
+            - Follow the user's tone and the time of day below.
+            """ + TONE_RULES;
+
     private BuddyRolePrompt() {
     }
 
@@ -42,6 +54,7 @@ public final class BuddyRolePrompt {
         return switch (call) {
             case CHAT -> CHAT;
             case REFLECTION_FEEDBACK -> REFLECTION_FEEDBACK;
+            case CHECK_IN -> CHECK_IN;
         };
     }
 }

@@ -67,4 +67,14 @@ public class GeminiBuddyAiService implements BuddyAiService {
                 .call()
                 .content();
     }
+
+    @Override
+    public String checkIn(BuddyPrompt prompt, String brief) {
+        String content = chatClient.prompt()
+                .system(prompt.systemText())
+                .user(brief)
+                .call()
+                .content();
+        return content == null ? "" : content;
+    }
 }
