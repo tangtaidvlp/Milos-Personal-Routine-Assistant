@@ -13,7 +13,6 @@ spring:
     hibernate:
       # validate, never update: Flyway migrations own the schema.
       ddl-auto: validate
-    open-in-view: false
 
   h2:
     console:

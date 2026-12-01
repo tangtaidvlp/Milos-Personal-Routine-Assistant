@@ -102,6 +102,8 @@ spring:
       # Flyway (db/migration) owns the schema; Hibernate only checks it.
       # Only 'fast' and the H2 tests let Hibernate build it.
       ddl-auto: validate
+    # Off in every profile: controllers return DTOs built inside the transaction (bug-0006).
+    open-in-view: false
 
   ai:
     active: true
