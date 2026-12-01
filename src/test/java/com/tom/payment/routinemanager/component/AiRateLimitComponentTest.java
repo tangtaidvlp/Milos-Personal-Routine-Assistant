@@ -41,7 +41,7 @@ class AiRateLimitComponentTest extends BaseComponentTest {
         chat(user, "one too many").andExpect(error(HttpStatus.TOO_MANY_REQUESTS))
                 .andExpect(jsonPath("$.message").value(AiRateLimiter.TOO_FAST));
 
-        verify(personalTargetAi, never()).chat(any(), any(), any(), any());
+        verify(personalTargetAi, never()).chat(any(), any(), any());
         JsonNode messages = history(user).get("messages"); // newest page
         assertEquals("m" + PER_MINUTE, messages.get(messages.size() - 2).get("content").asText());
     }

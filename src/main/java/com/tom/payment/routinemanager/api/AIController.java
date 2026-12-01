@@ -38,6 +38,9 @@ import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
 import com.tom.payment.routinemanager.service.AiChatService;
 import com.tom.payment.routinemanager.service.AiRateLimiter;
+import com.tom.payment.routinemanager.service.BuddyCall;
+import com.tom.payment.routinemanager.service.BuddyContextService;
+import com.tom.payment.routinemanager.service.BuddyPage;
 import com.tom.payment.routinemanager.service.BuddyReply;
 import com.tom.payment.routinemanager.service.PersonalTargetAiService;
 import com.tom.payment.routinemanager.service.UserTimeService;
@@ -63,6 +66,7 @@ public class AIController {
     private final PersonalTargetAiService personalTargetAi;
     private final UserTimeService userTimeService;
     private final AiRateLimiter rateLimiter;
+    private final BuddyContextService buddyContext;
 
     public AIController(AiChatService aiChatService,
                         ChatConversationService conversations,
@@ -72,7 +76,8 @@ public class AIController {
                         ReflectionAiService reflectionAi,
                         PersonalTargetAiService personalTargetAi,
                         UserTimeService userTimeService,
-                        AiRateLimiter rateLimiter) {
+                        AiRateLimiter rateLimiter,
+                        BuddyContextService buddyContext) {
         this.aiChatService = aiChatService;
         this.conversations = conversations;
         this.userGuard = userGuard;
@@ -82,6 +87,7 @@ public class AIController {
         this.personalTargetAi = personalTargetAi;
         this.userTimeService = userTimeService;
         this.rateLimiter = rateLimiter;
+        this.buddyContext = buddyContext;
     }
 
     @PostMapping("/chat/default-routine/{userId}")
@@ -89,17 +95,20 @@ public class AIController {
             @PathVariable UUID userId,
             @RequestBody ChatRequest request) {
         User user = userGuard.requireUser(userId);
-        String message = requireMessage(request.getMessage());
-        if (request.getDefaultRoutine() == null || request.getDefaultRoutine().getId() == null) {
+        String message = requireMessage(request.message());
+        if (request.defaultRoutine() == null || request.defaultRoutine().id() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "defaultRoutine.id is required");
         }
-        requireOwnedRoutine(userId, request.getDefaultRoutine().getId());
+        UUID routineId = request.defaultRoutine().id();
+        requireOwnedRoutine(userId, routineId);
 
         logger.debug("AI chat request for user {}: {}", userId, message);
-        ChatConversation conversation = conversations.getOrCreateDefaultRoutineConversation(user, request.getDefaultRoutine().getId());
+        ChatConversation conversation = conversations.getOrCreateDefaultRoutineConversation(user, routineId);
         ChatContext context = conversations.buildContext(conversation.getId());
-        BuddyReply aiReply = callAi(userId, () -> aiChatService.defaultRoutineChat(userId, request.getDefaultRoutine(),
-                context, message, localTime(request.getLocalTime())));
+        BuddyReply aiReply = callAi(userId, () -> aiChatService.chat(
+                buddyContext.build(user, BuddyCall.DEFAULT_ROUTINE_CHAT, new BuddyPage.DefaultRoutine(routineId),
+                        localTime(request.localTime()), context),
+                context, message));
         conversations.appendExchange(conversation.getId(), message, aiReply.text());
         logger.debug("AI chat response for user {}: {}", userId, aiReply.text());
         return ResponseEntity.ok(reply(aiReply));
@@ -110,16 +119,19 @@ public class AIController {
             @PathVariable UUID userId,
             @RequestBody DailyRoutineChatRequest request) {
         User user = userGuard.requireUser(userId);
-        String message = requireMessage(request.getMessage());
-        if (request.getDate() == null) {
+        String message = requireMessage(request.message());
+        LocalDate date = request.date();
+        if (date == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "date is required");
         }
 
-        logger.debug("AI daily routine chat request for user {} on {}: {}", userId, request.getDate(), message);
-        ChatConversation conversation = conversations.getOrCreateDailyConversation(user, request.getDate());
+        logger.debug("AI daily routine chat request for user {} on {}: {}", userId, date, message);
+        ChatConversation conversation = conversations.getOrCreateDailyConversation(user, date);
         ChatContext context = conversations.buildContext(conversation.getId());
-        BuddyReply aiReply = callAi(userId, () -> aiChatService.dailyRoutineChat(userId, request.getDailyRoutine(),
-                request.getDate(), context, message, localTime(request.getLocalTime())));
+        BuddyReply aiReply = callAi(userId, () -> aiChatService.chat(
+                buddyContext.build(user, BuddyCall.DAILY_CHAT, new BuddyPage.Today(date),
+                        localTime(request.localTime()), context),
+                context, message));
         conversations.appendExchange(conversation.getId(), message, aiReply.text());
         logger.debug("AI daily routine chat response for user {}: {}", userId, aiReply.text());
         return ResponseEntity.ok(reply(aiReply));
@@ -178,8 +190,10 @@ public class AIController {
         logger.debug("AI reflection chat request for user {} on {}: {}", userId, date, message);
         ChatConversation conversation = conversations.getOrCreateReflectionConversation(user, date);
         ChatContext context = conversations.buildContext(conversation.getId());
-        BuddyReply aiReply = callAi(userId, () -> reflectionAi.chat(userId, date, view, context, message,
-                localTime(request.localTime())));
+        BuddyReply aiReply = callAi(userId, () -> reflectionAi.chat(
+                buddyContext.build(user, BuddyCall.REFLECTION_CHAT, new BuddyPage.Reflection(date, view),
+                        localTime(request.localTime()), context),
+                context, message));
         conversations.appendExchange(conversation.getId(), message, aiReply.text());
         logger.debug("AI reflection chat response for user {}: {}", userId, aiReply.text());
         return ResponseEntity.ok(reply(aiReply));
@@ -208,8 +222,10 @@ public class AIController {
         logger.debug("AI personal target chat request for user {}: {}", userId, message);
         ChatConversation conversation = conversations.getOrCreatePersonalTargetConversation(user);
         ChatContext context = conversations.buildContext(conversation.getId());
-        BuddyReply aiReply = callAi(userId, () -> personalTargetAi.chat(userId, context, message,
-                localTime(request.localTime())));
+        BuddyReply aiReply = callAi(userId, () -> personalTargetAi.chat(
+                buddyContext.build(user, BuddyCall.PERSONAL_TARGET_CHAT, new BuddyPage.PersonalTarget(),
+                        localTime(request.localTime()), context),
+                context, message));
         conversations.appendExchange(conversation.getId(), message, aiReply.text());
         logger.debug("AI personal target chat response for user {}: {}", userId, aiReply.text());
         return ResponseEntity.ok(reply(aiReply));

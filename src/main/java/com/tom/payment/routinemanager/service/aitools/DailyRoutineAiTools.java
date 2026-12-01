@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -44,11 +45,15 @@ public class DailyRoutineAiTools {
             "Leave color empty unless the user asks for one; the app assigns colors. " +
             "A task may cross midnight: create ONE task with its startTime and full durationMinutes (e.g. sleep 22:00 with 480 minutes ends 06:00). Never split it.")
     public String addDailyTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The date in yyyy-MM-dd format") String date,
             @ToolParam(description = "List of daily tasks to add") List<DailyTaskInput> tasks) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
-            User user = userService.getUserById(UUID.fromString(userId));
+            User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
             if (DayRules.isPast(targetDate, userTimeService.today(user))) {
                 return "Cannot add new scheduled tasks to a past daily routine (" + date + ") — that day has already passed.";
@@ -83,11 +88,15 @@ public class DailyRoutineAiTools {
     @Tool(description = "Update one or more tasks in the user's daily routine for a specific date. " +
             "Identify each task by its taskId. Can change name, time, duration, completed status, or color (palette id).")
     public String updateDailyTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The date in yyyy-MM-dd format") String date,
             @ToolParam(description = "List of daily task updates") List<DailyTaskUpdateInput> updates) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
-            User user = userService.getUserById(UUID.fromString(userId));
+            User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
             boolean isPastDate = DayRules.isPast(targetDate, userTimeService.today(user));
             DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, targetDate)
@@ -131,11 +140,15 @@ public class DailyRoutineAiTools {
 
     @Tool(description = "Delete one or more tasks from the user's daily routine for a specific date by their task IDs.")
     public String deleteDailyTasks(
-            @ToolParam(description = "The UUID of the user") String userId,
+            ToolContext toolContext,
             @ToolParam(description = "The date in yyyy-MM-dd format") String date,
             @ToolParam(description = "List of task IDs to delete") List<String> taskIds) {
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
         try {
-            User user = userService.getUserById(UUID.fromString(userId));
+            User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
             DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, targetDate)
                     .orElseThrow(() -> new RuntimeException("Daily routine not found for date: " + date));

@@ -47,6 +47,13 @@ public final class PersonalGoalPrompt {
      * @param canPropose true for chats that have the {@code proposeGoal} tool
      */
     public static String format(List<PersonalGoal> goals, boolean canPropose) {
+        return format(goals, canPropose, false);
+    }
+
+    /**
+     * @param brief true leaves out each goal's {@code howToHelp} (the context budget, F021)
+     */
+    public static String format(List<PersonalGoal> goals, boolean canPropose, boolean brief) {
         StringBuilder block = new StringBuilder("\n\n## The user's personal goals\n");
         if (goals == null || goals.isEmpty()) {
             block.append(NO_GOALS);
@@ -56,7 +63,7 @@ public final class PersonalGoalPrompt {
             return block.toString();
         }
         block.append(DATA_INTRO).append('\n')
-                .append("Goals (JSON): ").append(toJson(goals)).append('\n')
+                .append("Goals (JSON): ").append(toJson(goals, brief)).append('\n')
                 .append(USE_RULES);
         if (canPropose) {
             block.append('\n').append(PROPOSE_RULE);
@@ -64,12 +71,14 @@ public final class PersonalGoalPrompt {
         return block.toString();
     }
 
-    private static String toJson(List<PersonalGoal> goals) {
+    private static String toJson(List<PersonalGoal> goals, boolean brief) {
         List<Map<String, Object>> items = goals.stream().map(goal -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", String.valueOf(goal.getId()));
             item.put("goal", goal.getGoal());
-            item.put("howToHelp", goal.getHowToHelp());
+            if (!brief) {
+                item.put("howToHelp", goal.getHowToHelp());
+            }
             return item;
         }).toList();
         try {

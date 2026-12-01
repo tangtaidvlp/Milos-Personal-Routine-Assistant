@@ -1,14 +1,21 @@
 package com.tom.payment.routinemanager.support;
 
+import com.tom.payment.routinemanager.service.aitools.BuddyToolContext;
+import org.springframework.ai.chat.model.ToolContext;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -75,6 +82,47 @@ public abstract class BaseComponentTest {
 
     @MockitoSpyBean
     protected GoalReviewer goalReviewer;
+
+    /** The context Buddy's tools get from the server for this user. */
+    protected static ToolContext tools(TestUser user) {
+        return new ToolContext(BuddyToolContext.of(user.id()));
+    }
+
+    /** The user's weekday default routine (the template Today is copied from). */
+    protected String routineId(TestUser user) throws Exception {
+        return read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk()))
+                .get("id").asText();
+    }
+
+    /** Adds tasks (name, start "HH:mm") to the default routine; returns the routine's tasks as stored. */
+    protected JsonNode addRoutineTasks(TestUser user, String routineId, String... nameAndStart) throws Exception {
+        List<Map<String, Object>> tasks = new ArrayList<>();
+        for (int i = 0; i < nameAndStart.length; i += 2) {
+            tasks.add(Map.of("name", nameAndStart[i], "startTime", nameAndStart[i + 1], "durationMinutes", 30));
+        }
+        return read(mvc.perform(as(user, post("/api/v1/default-routine/" + routineId + "/tasks"), tasks))
+                .andExpect(status().isOk()));
+    }
+
+    /** Opens the day, which creates its plan from the template when there is none. */
+    protected JsonNode openDay(TestUser user, LocalDate date) throws Exception {
+        return read(mvc.perform(as(user, get("/api/routine-manager/daily-routine/" + user.id()).param("date", date.toString())))
+                .andExpect(status().isOk()));
+    }
+
+    /** Marks the day's task with this name done. */
+    protected void completeTask(TestUser user, LocalDate date, String name) throws Exception {
+        for (JsonNode task : openDay(user, date).get("tasks")) {
+            if (name.equals(task.get("name").asText())) {
+                mvc.perform(as(user, put("/api/routine-manager/daily-routine/tasks"), List.of(Map.of(
+                                "id", task.get("id").asText(), "name", name, "startTime", task.get("startTime").asText(),
+                                "durationMinutes", task.get("durationMinutes").asInt(), "completed", true))))
+                        .andExpect(status().isOk());
+                return;
+            }
+        }
+        throw new AssertionError("no task " + name + " on " + date);
+    }
 
     protected final ObjectMapper json = new ObjectMapper();
 

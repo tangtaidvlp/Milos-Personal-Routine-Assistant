@@ -27,6 +27,14 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             + "(select 1 from DailyRoutine r where r.user = u and r.date = :date)")
     List<User> findWithoutRoutineAndZone(@Param("date") LocalDate date);
 
+    /** Users in this zone whose pattern check (F021) hasn't run for local {@code today}. */
+    @Query("select u from User u where u.timeZone = :zone and (u.noticedCheckedOn is null or u.noticedCheckedOn < :today)")
+    List<User> findToCheckInZone(@Param("zone") String zone, @Param("today") LocalDate today);
+
+    /** Same for users whose zone was never received (server zone). */
+    @Query("select u from User u where u.timeZone is null and (u.noticedCheckedOn is null or u.noticedCheckedOn < :today)")
+    List<User> findToCheckWithoutZone(@Param("today") LocalDate today);
+
     /** Row lock that serialises per-user limits, e.g. at most 3 personal goals (F013 research R2). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")

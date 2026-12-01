@@ -25,10 +25,11 @@ class UserSettingsRegistryTest {
 
     @Test
     void builtInKeysAndDefaults() {
-        assertEquals(List.of("theme", "boardZoom", "buddyTone"), registry.keys());
+        assertEquals(List.of("theme", "boardZoom", "buddyTone", "showBuddyNoticed"), registry.keys());
         assertEquals("SYSTEM", registry.effectiveValue("theme", null));
         assertEquals(1.0, registry.effectiveValue("boardZoom", null));
         assertEquals("BALANCED", registry.effectiveValue("buddyTone", null));
+        assertEquals(true, registry.effectiveValue("showBuddyNoticed", null));
     }
 
     @Test
@@ -60,6 +61,9 @@ class UserSettingsRegistryTest {
                 new Object[] {"buddyTone", "ROBOT"},
                 new Object[] {"buddyTone", 2},
                 new Object[] {"buddyTone", null},
+                new Object[] {"showBuddyNoticed", "true"},
+                new Object[] {"showBuddyNoticed", 1},
+                new Object[] {"showBuddyNoticed", null},
                 new Object[] {"fontSize", 14});
     }
 
@@ -67,6 +71,16 @@ class UserSettingsRegistryTest {
     @MethodSource("invalidValues")
     void invalidValuesAreRefused(String key, Object value) {
         assertThrows(IllegalArgumentException.class, () -> registry.parse(key, value));
+    }
+
+    @Test
+    void showBuddyNoticedTakesBooleansOnly() {
+        assertEquals("true", registry.parse("showBuddyNoticed", true));
+        assertEquals("false", registry.parse("showBuddyNoticed", false));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> registry.parse("showBuddyNoticed", "yes"));
+        assertEquals("showBuddyNoticed must be true or false", e.getMessage());
+        assertEquals(false, registry.effectiveValue("showBuddyNoticed", "false"));
+        assertEquals(true, registry.effectiveValue("showBuddyNoticed", "banana"));
     }
 
     @Test
@@ -90,7 +104,7 @@ class UserSettingsRegistryTest {
         }, Boolean::parseBoolean));
         UserSettingsRegistry extended = new UserSettingsRegistry(definitions);
 
-        assertEquals(List.of("theme", "boardZoom", "buddyTone", "compactMode"), extended.keys());
+        assertEquals(List.of("theme", "boardZoom", "buddyTone", "showBuddyNoticed", "compactMode"), extended.keys());
         assertEquals(false, extended.effectiveValue("compactMode", null));
         assertEquals("true", extended.parse("compactMode", true));
         assertThrows(IllegalArgumentException.class, () -> extended.parse("compactMode", "yes"));

@@ -2,17 +2,12 @@ package com.tom.payment.routinemanager.dto;
 
 import java.time.LocalDate;
 
-import com.tom.payment.routinemanager.model.DailyRoutine;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@NoArgsConstructor
-public class DailyRoutineChatRequest {
-    private DailyRoutine dailyRoutine;
-    private LocalDate date;
-    private String message;
-    /** The user's local time "HH:mm" (F015); optional. */
-    private String localTime;
+/**
+ * Today chat. Only the date is read: Buddy loads the day's saved tasks itself (F021), so a
+ * {@code dailyRoutine} sent by the UI is ignored. {@code localTime} is the user's "HH:mm" (F015); optional.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+public record DailyRoutineChatRequest(LocalDate date, String message, String localTime) {
 }

@@ -1,8 +1,5 @@
 package com.tom.payment.routinemanager.service;
 
-import java.time.LocalTime;
-import java.util.UUID;
-
 import com.tom.payment.routinemanager.service.chat.ChatContext;
 
 /**
@@ -12,5 +9,5 @@ import com.tom.payment.routinemanager.service.chat.ChatContext;
 public interface PersonalTargetAiService {
 
     /** One chat turn; may propose a goal change (never writes). */
-    BuddyReply chat(UUID userId, ChatContext context, String userMessage, LocalTime localTime);
+    BuddyReply chat(BuddyPrompt prompt, ChatContext context, String userMessage);
 }

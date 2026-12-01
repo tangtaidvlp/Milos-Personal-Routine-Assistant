@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.tom.payment.routinemanager.service.cronjobs.ActivityRetentionJob;
 import com.tom.payment.routinemanager.service.cronjobs.DailyTaskSpawningJob;
+import com.tom.payment.routinemanager.service.cronjobs.NoticedItemsJob;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,6 +25,7 @@ public class CronSupportController {
 
     private final DailyTaskSpawningJob dailyTaskSpawningJob;
     private final ActivityRetentionJob activityRetentionJob;
+    private final NoticedItemsJob noticedItemsJob;
     private final Clock clock;
 
     @PostMapping("/spawn-daily-task")
@@ -45,6 +47,17 @@ public class CronSupportController {
         response.put("ok", true);
         response.put("triggeredAt", LocalDateTime.now(clock).toString());
         response.put("message", "Activity retention job triggered successfully.");
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/noticed-check")
+    public ResponseEntity<Map<String, Object>> triggerNoticedCheck() {
+        noticedItemsJob.checkUsers();
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("ok", true);
+        response.put("triggeredAt", LocalDateTime.now(clock).toString());
+        response.put("message", "Noticed-items check triggered successfully.");
         return ResponseEntity.ok(response);
     }
 }

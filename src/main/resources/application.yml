@@ -16,6 +16,21 @@ app:
   activity:
     retention-days: 90
     retention-cron: "0 30 3 * * *"
+  # F021: what goes into Buddy's context on every call (max-chars is a budget for the system text).
+  buddy:
+    context:
+      max-chars: 12000
+      history-days: 7
+      reflection-notes: 3
+      buddy-changes: 15
+  # F021: the daily pattern check ("What Buddy noticed") and its thresholds.
+  noticed:
+    cron: "0 */15 * * * *"
+    drop-days: 3
+    no-plan-days: 2
+    completion-change-points: 20
+    completion-min-tasks: 5
+    always-done-days: 5
   # Limits on AI calls (B010). Rate limits are per user, in memory.
   ai:
     timeout: 30s        # HTTP timeout of one Gemini call

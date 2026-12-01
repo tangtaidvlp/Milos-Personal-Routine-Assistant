@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.component;
 
+import org.springframework.ai.chat.model.ToolContext;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -167,7 +168,7 @@ class TaskColorComponentTest extends BaseComponentTest {
         TestUser user = newUser("color");
         String routineId = weekday(user).get("id").asText();
         String taskId = addTemplateTasks(user, routineId, List.of(task("Reading", "21:00", null))).get(0).get("id").asText();
-        String uid = user.id().toString();
+        ToolContext uid = tools(user);
 
         // Tool calls run in a transaction like Buddy's open session in local/fast. Without one, the
         // update/delete tools fail with LazyInitializationException (bug filed by F008, T058).
@@ -195,7 +196,7 @@ class TaskColorComponentTest extends BaseComponentTest {
         TestUser user = newUser("color");
         LocalDate date = clock.today().plusDays(5);
         ensureDay(user, date);
-        String uid = user.id().toString();
+        ToolContext uid = tools(user);
 
         String ok = tx.execute(s -> dailyTools.addDailyTasks(uid, date.toString(),
                 List.of(new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, "pink"))));

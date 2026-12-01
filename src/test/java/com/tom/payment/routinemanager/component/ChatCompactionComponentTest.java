@@ -63,12 +63,12 @@ class ChatCompactionComponentTest extends BaseComponentTest {
 
         send(user, "next");
         ArgumentCaptor<ChatContext> captor = ArgumentCaptor.forClass(ChatContext.class);
-        verify(aiChatService).dailyRoutineChat(eq(user.id()), any(), eq(DAY), captor.capture(), eq("next"), any());
+        verify(aiChatService).chat(any(), captor.capture(), eq("next"));
         assertNotNull(captor.getValue().summary());
         assertEquals(0, captor.getValue().recentMessages().size(), "everything up to seq 20 is in the summary");
 
         send(user, "after that");
-        verify(aiChatService).dailyRoutineChat(eq(user.id()), any(), eq(DAY), captor.capture(), eq("after that"), any());
+        verify(aiChatService).chat(any(), captor.capture(), eq("after that"));
         assertEquals(2, captor.getValue().recentMessages().size());
     }
 
