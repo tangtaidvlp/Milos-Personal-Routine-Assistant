@@ -1,0 +1,11 @@
+{$API_DOMAIN:api.milosbytomm.site} {
+	encode zstd gzip
+
+	# Actuator is internal only (includes bare /actuator, which lists endpoints).
+	respond /actuator* 404
+
+	reverse_proxy app:8080
+
+	# Spring Security already sends HSTS and nosniff; no CORS headers here either.
+	header Referrer-Policy "strict-origin-when-cross-origin"
+}

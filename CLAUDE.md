@@ -173,6 +173,8 @@ Packages live under `com.tom.payment.routinemanager` (`api`, `config`, `dto`, `f
 - **Docker**: `Dockerfile` uses `eclipse-temurin:25` base. `docker-compose.yml` runs PostgreSQL 17 (`trixie` tag) on port 5469.
 - CI runs `./gradlew clean build -PtestDb=postgres`: every test on Testcontainers Postgres. A failing test stops the job before the image is built, pushed or deployed, and the test report is uploaded as an artifact.
 - **Schema**: Flyway migrations in `src/main/resources/db/migration` (`V1__baseline.sql` = the schema as of 2026-12-01) run on startup; Hibernate only validates (`ddl-auto: validate`) except in `fast` and the H2 tests (Flyway off, `create-drop`, since the migrations are PostgreSQL-only). Postgres tests and CI build the schema with the migrations. A schema change = a new `V<n>__<what>.sql`; never edit an applied migration. An existing local DB built by Hibernate must be reset once (`docker compose down -v`).
+- **Run the prod stack** (Caddy + app + Postgres; only Caddy publishes 80/443, `/actuator*` is 404): `cp .env.example .env`, fill it, then `docker compose -f docker-compose.prod.yml up -d`. Set `API_DOMAIN=localhost` to test locally. CI/CD and EC2 setup are not done yet (see `AWS_DEPLOYMENT.md`).
+- **Run it locally**: `./gradlew bootJar -q && docker-compose -f docker-compose.prod.yml -f docker-compose.dev.yml up -d --build` (builds the image, `https://localhost` with Caddy's local CA, no `.env`).
 
 ## Conventions
 
