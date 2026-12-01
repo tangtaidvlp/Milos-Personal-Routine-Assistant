@@ -40,8 +40,9 @@ class GeminiBuddyPageTagTest {
         GeminiBuddyAiService service = new GeminiBuddyAiService(ChatClient.builder(fake),
                 new DailyRoutineAiTools(null, null, null, null, null),
                 new DefaultRoutineAiTools(null, null, null, null),
-                new ReflectionAiTools(null, null, null),
-                new BuddyReadTools(null, null, null, null));
+                new ReflectionAiTools(null, null, null, null),
+                new BuddyReadTools(null),
+                new com.tom.payment.routinemanager.config.ReflectionProperties(true));
         UUID userId = UUID.randomUUID();
 
         service.chat(new BuddyPrompt(userId, "sys"),

@@ -1,10 +1,14 @@
 package com.tom.payment.routinemanager.service;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
+import com.tom.payment.routinemanager.config.ReflectionProperties;
 import com.tom.payment.routinemanager.dto.ReflectionView;
 import com.tom.payment.routinemanager.funcs.BuddyPageLabel;
 import com.tom.payment.routinemanager.service.aitools.BuddyReadTools;
@@ -33,27 +37,35 @@ public class GeminiBuddyAiService implements BuddyAiService {
     private final DefaultRoutineAiTools defaultRoutineAiTools;
     private final ReflectionAiTools reflectionAiTools;
     private final BuddyReadTools buddyReadTools;
+    private final ReflectionProperties reflectionProperties;
 
     public GeminiBuddyAiService(ChatClient.Builder chatClientBuilder,
                                 DailyRoutineAiTools dailyRoutineAiTools,
                                 DefaultRoutineAiTools defaultRoutineAiTools,
                                 ReflectionAiTools reflectionAiTools,
-                                BuddyReadTools buddyReadTools) {
+                                BuddyReadTools buddyReadTools,
+                                ReflectionProperties reflectionProperties) {
         log.info("Initializing GeminiBuddyAiService with Gemini ChatClient.");
         this.chatClient = chatClientBuilder.build();
         this.dailyRoutineAiTools = dailyRoutineAiTools;
         this.defaultRoutineAiTools = defaultRoutineAiTools;
         this.reflectionAiTools = reflectionAiTools;
         this.buddyReadTools = buddyReadTools;
+        this.reflectionProperties = reflectionProperties;
     }
 
     @Override
     public BuddyReply chat(BuddyPrompt prompt, ChatContext context, String userMessage, BuddyTurn turn) {
+        // F024: while Reflection is off Buddy gets no reflection tool at all.
+        List<Object> tools = new ArrayList<>(List.of(dailyRoutineAiTools, defaultRoutineAiTools, buddyReadTools, turn.goalTool()));
+        if (reflectionProperties.enabled()) {
+            tools.add(reflectionAiTools);
+        }
         String content = chatClient.prompt()
                 .system(prompt.systemText())
                 .messages(context.recentMessages())
                 .user(BuddyPageLabel.tag(turn.pageLabel(), userMessage))
-                .tools(dailyRoutineAiTools, defaultRoutineAiTools, reflectionAiTools, buddyReadTools, turn.goalTool())
+                .tools(tools.toArray())
                 .toolContext(BuddyToolContext.of(turn))
                 .call()
                 .content();

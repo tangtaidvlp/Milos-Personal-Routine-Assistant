@@ -1,6 +1,7 @@
 package com.tom.payment.routinemanager.component;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doReturn;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -118,6 +119,21 @@ class SharedContextComponentTest extends BaseComponentTest {
         assertEquals(1, data.get("noticed").size());
         assertEquals("active item", data.at("/noticed/0/text").asText());
         assertFalse(prompt.systemText().contains("cleared item"));
+    }
+
+    @Test
+    void reflectionNotesAreLeftOutWhileReflectionIsOff() throws Exception {
+        doReturn(false).when(reflectionProps).enabled();
+        TestUser user = newUser("shared");
+        LocalDate today = clock.today();
+        note(user, today.minusDays(1), "secret note");
+
+        sendBuddy(user, "hi", todayPage(today)).andExpect(status().isOk());
+        BuddyPrompt prompt = chatPrompt();
+
+        assertEquals(0, data(prompt).get("reflectionNotes").size());
+        assertFalse(prompt.systemText().contains("secret note"));
+        assertTrue(prompt.systemText().contains("Reflections are turned off"));
     }
 
     @Test

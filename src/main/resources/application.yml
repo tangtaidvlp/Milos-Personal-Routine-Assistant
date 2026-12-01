@@ -1,4 +1,7 @@
 app:
+  # F024: Reflection on/off for everyone; env APP_REFLECTION_ENABLED
+  reflection:
+    enabled: false
   cors:
     # Exact origins, comma-separated. Overridden per profile, and at deploy time
     # by APP_CORS_ALLOWED_ORIGINS with no rebuild.

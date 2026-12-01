@@ -39,6 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tom.payment.routinemanager.config.ReflectionProperties;
 import com.tom.payment.routinemanager.model.BuddyCheckIn;
 import com.tom.payment.routinemanager.model.CheckInStatus;
 import com.tom.payment.routinemanager.repository.BuddyCheckInRepository;
@@ -80,6 +81,10 @@ public abstract class BaseComponentTest {
 
     @MockitoSpyBean
     protected GoalReviewer goalReviewer;
+
+    /** Spied so a test can switch Reflection off (F024): {@code doReturn(false).when(reflectionProps).enabled()}. */
+    @MockitoSpyBean
+    protected ReflectionProperties reflectionProps;
 
     /** The context Buddy's tools get from the server for this user. */
     protected static ToolContext tools(TestUser user) {

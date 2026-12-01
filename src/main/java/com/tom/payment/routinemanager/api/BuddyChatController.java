@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.tom.payment.routinemanager.config.AiCallProperties;
 import com.tom.payment.routinemanager.config.CurrentUserGuard;
+import com.tom.payment.routinemanager.config.ReflectionProperties;
 import com.tom.payment.routinemanager.dto.BuddyChangeView;
 import com.tom.payment.routinemanager.dto.BuddyMessageRequest;
 import com.tom.payment.routinemanager.dto.BuddyMessageResponse;
@@ -69,6 +70,7 @@ public class BuddyChatController {
     private final AiRateLimiter rateLimiter;
     private final BuddyContextService buddyContext;
     private final AiCallProperties aiProperties;
+    private final ReflectionProperties reflectionProperties;
 
     public BuddyChatController(BuddyAiService buddyAi,
                                ChatConversationService conversations,
@@ -79,7 +81,8 @@ public class BuddyChatController {
                                UserTimeService userTimeService,
                                AiRateLimiter rateLimiter,
                                BuddyContextService buddyContext,
-                               AiCallProperties aiProperties) {
+                               AiCallProperties aiProperties,
+                               ReflectionProperties reflectionProperties) {
         this.buddyAi = buddyAi;
         this.conversations = conversations;
         this.userGuard = userGuard;
@@ -90,13 +93,14 @@ public class BuddyChatController {
         this.rateLimiter = rateLimiter;
         this.buddyContext = buddyContext;
         this.aiProperties = aiProperties;
+        this.reflectionProperties = reflectionProperties;
     }
 
     @PostMapping
     public ResponseEntity<BuddyMessageResponse> send(@PathVariable UUID userId, @RequestBody BuddyMessageRequest request) {
         User user = userGuard.requireUser(userId);
         String message = requireMessage(request.message());
-        BuddyPageRef ref = BuddyPageRules.parse(request.page(), userTimeService.today(user));
+        BuddyPageRef ref = BuddyPageRules.parse(request.page(), userTimeService.today(user), reflectionProperties.enabled());
         ResolvedPage page = resolve(user, ref);
         rateLimiter.acquire(userId); // outside the AI try: a 429 must not become a 503
 

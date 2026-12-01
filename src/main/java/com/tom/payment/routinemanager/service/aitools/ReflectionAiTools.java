@@ -3,6 +3,7 @@ package com.tom.payment.routinemanager.service.aitools;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.tom.payment.routinemanager.dto.ReflectionTaskInput;
 import com.tom.payment.routinemanager.dto.ReflectionView;
+import com.tom.payment.routinemanager.funcs.JsonFunc;
 import com.tom.payment.routinemanager.model.ReflectionTask;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.service.TaskColorService;
@@ -36,6 +38,7 @@ public class ReflectionAiTools {
     private final ReflectionService reflectionService;
     private final UserService userService;
     private final TaskColorService taskColorService;
+    private final JsonFunc jsonFunc;
 
     public record ReflectionTaskAdd(String name, String description, String startTime, int durationMinutes,
             @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color) {}
@@ -46,6 +49,32 @@ public class ReflectionAiTools {
             @ToolParam(required = false, description = "HH:mm") String startTime,
             @ToolParam(required = false) Integer durationMinutes,
             @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Never use hex codes.") String color) {}
+
+    @Tool(description = "Read the user's reflection for a date (what really happened, and the plan it is compared with). "
+            + "Use it before changing a reflection that is not the page in view.")
+    public String getReflection(ToolContext toolContext, @ToolParam(description = "The date in yyyy-MM-dd format") String date) {
+        BuddyToolContext.countToolCall(toolContext);
+        UUID userId = BuddyToolContext.userIdOrNull(toolContext);
+        if (userId == null) {
+            return BuddyToolContext.NO_USER;
+        }
+        try {
+            LocalDate day = LocalDate.parse(date);
+            ReflectionView view = reflectionService.getView(userService.getUserById(userId), day);
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("date", day.toString());
+            result.put("exists", view.exists());
+            if (view.exists()) {
+                result.put("tasks", BuddyReadService.sorted(view.tasks().stream()
+                        .map(t -> new BuddyReadService.TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
+                                t.getDurationMinutes(), null, t.getColor())).toList()));
+                result.put("plannedTasks", view.plannedTasks());
+            }
+            return jsonFunc.parseToJson(result);
+        } catch (Exception e) {
+            return "Not done: " + e.getMessage() + ".";
+        }
+    }
 
     @Tool(description = "Add things the user actually did (but had not planned) to their reflection for a date. "
             + "Each task needs name, startTime (HH:mm) and durationMinutes (1-1440); description is optional. "

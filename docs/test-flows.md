@@ -55,6 +55,8 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 | What Buddy noticed (F021) | `NoticedItemsComponentTest` | 7 | `POST /api/support/cron/noticed-check`: drop item once per local day (second run changes nothing), gone when the habit returns, no-plan days, own local day per zone, new user none; list newest first, clear one / all hides it from the view and Buddy; cleared item stays gone for a week and returns after 3 new drops | another user's item 404 `Noticed item not found`; bad id 400; other user 403, unknown user 404, no token 401 |
 | Buddy calls carry the user's local time (F015) | `LocalTimeComponentTest` | 4 | `localTime` "HH:mm" in the chat body and on `/feedback?localTime=` reaches the AI layer | missing or malformed time → ignored (null), the chat still works |
 | Daily reflection | `ReflectionComponentTest` | 15 | plan copied once; reading creates nothing; reality and plan are independent; Buddy's note and staleness | future date → 400; validation → 400; edits before creation → 404; another user's task → 404; unknown user 404; AI note failure → 503 keeping the old note; no token → 401 |
+| Reflection switched off (F024) | `ReflectionDisabledComponentTest` | 2 | every reflection endpoint → 404 and saved reflection kept; a REFLECTION page is read as Today | |
+| App config (F024) | `AppConfigComponentTest` | 3 | `reflectionEnabled` on and off | no token → 401 |
 
 Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `clock.setToday(...)` or `clock.advance(...)`.
 
@@ -82,7 +84,8 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Goals block in Buddy's prompt: JSON data, rules, no-goals text, proposal rule, brief variant | `funcs/PersonalGoalPrompt` | `PersonalGoalPromptTest` | 5 |
 | Buddy's system text: section order, JSON-escaped data, budget cuts in order (F021) | `funcs/BuddyContextPrompt` | `BuddyContextPromptTest` | 6 |
 | Tools have no `userId` input; the user comes only from the tool context and fails closed (F021) | `service/aitools/*`, `BuddyToolContext` | `BuddyToolSchemaTest` | 2 |
-| Which pages a Buddy message may name and which fields each needs (F022) | `funcs/BuddyPageRules` | `BuddyPageRulesTest` | 5 |
+| Which pages a Buddy message may name and which fields each needs (F022) | `funcs/BuddyPageRules` | `BuddyPageRulesTest` | 6 |
+| Buddy role text and tools while Reflection is off (F024) | `funcs/BuddyRolePrompt`, `service/GeminiBuddyAiService` | `BuddyRolePromptTest`, `GeminiBuddyToolsTest` | 4 |
 | Page label stored with a message (F022) | `funcs/BuddyPageLabel` | `BuddyPageLabelTest` | 2 |
 | A turn records changes, dedupes scopes, caps tool calls (F022) | `service/aitools/BuddyTurn` | `BuddyTurnTest` | 3 |
 | Check-in kind, yesterday's names, today's first tasks, nudge (F023) | `funcs/CheckInRules` | `CheckInRulesTest` | 5 |
