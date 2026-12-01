@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
@@ -12,14 +13,17 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
+@Table(indexes = @Index(name = "ix_daily_task_routine", columnList = "daily_routine_id"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -41,6 +45,11 @@ public class DailyTask {
     /** Task may overlap other tasks (F017). Never null in responses. */
     @Column(nullable = false, columnDefinition = "boolean not null default false")
     private Boolean overlay;
+
+    /** Routine item (template task) this task was copied from (F020); not an API field, no FK. */
+    @JsonIgnore
+    @Column(name = "routine_item_id")
+    private UUID routineItemId;
 
     @PrePersist
     void defaultOverlay() {

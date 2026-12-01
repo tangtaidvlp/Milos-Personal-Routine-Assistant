@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.service.reflection;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
@@ -15,6 +14,7 @@ import com.tom.payment.routinemanager.service.BuddyCall;
 import com.tom.payment.routinemanager.service.BuddyContextService;
 import com.tom.payment.routinemanager.service.BuddyReply;
 import com.tom.payment.routinemanager.service.PersonalGoalService;
+import com.tom.payment.routinemanager.service.UserTimeService;
 import com.tom.payment.routinemanager.service.aitools.GoalProposalTool;
 import com.tom.payment.routinemanager.service.aitools.ReflectionAiTools;
 import com.tom.payment.routinemanager.service.chat.ChatContext;
@@ -60,7 +60,7 @@ public class GeminiReflectionAiService implements ReflectionAiService {
     private final ChatClient chatClient;
     private final ChatClient feedbackClient;
     private final JsonFunc jsonFunc;
-    private final Clock clock;
+    private final UserTimeService userTimeService;
     private final PersonalGoalService goalService;
     private final BuddyContextService buddyContext;
 
@@ -68,7 +68,7 @@ public class GeminiReflectionAiService implements ReflectionAiService {
                                      ChatClient.Builder feedbackBuilder,
                                      ReflectionAiTools reflectionAiTools,
                                      JsonFunc jsonFunc,
-                                     Clock clock,
+                                     UserTimeService userTimeService,
                                      PersonalGoalService goalService,
                                      BuddyContextService buddyContext) {
         // ChatClient.Builder is a prototype bean: each parameter is a fresh builder, so these
@@ -76,7 +76,7 @@ public class GeminiReflectionAiService implements ReflectionAiService {
         this.chatClient = chatBuilder.defaultSystem(CHAT_SYSTEM).defaultTools(reflectionAiTools).build();
         this.feedbackClient = feedbackBuilder.defaultSystem(FEEDBACK_SYSTEM).build();
         this.jsonFunc = jsonFunc;
-        this.clock = clock;
+        this.userTimeService = userTimeService;
         this.goalService = goalService;
         this.buddyContext = buddyContext;
     }
@@ -102,7 +102,7 @@ public class GeminiReflectionAiService implements ReflectionAiService {
                         + "\nThe reflection is for date: " + date + " (use this exact date in tool calls)."
                         + "\nCurrent reflection state (tasks = what really happened; plannedTasks = the plan, read only): "
                         + jsonFunc.parseToJson(view)
-                        + "\nToday's date is: " + LocalDate.now(clock) + "."
+                        + "\nToday's date is: " + userTimeService.today(userId) + "."
                         + buddyContext.promptBlock(userId, BuddyCall.REFLECTION_CHAT, localTime)
                         + summaryBlock(context))
                 .messages(context.recentMessages())

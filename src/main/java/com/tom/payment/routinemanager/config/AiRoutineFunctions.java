@@ -158,7 +158,7 @@ public class AiRoutineFunctions {
                     return task;
                 }).collect(Collectors.toList());
 
-                dailyRoutineService.addDailyTasks(routine.getId(), tasks);
+                dailyRoutineService.addDailyTasks(routine.getId(), tasks, ActivityActor.BUDDY);
                 return new ToolResponse(true, "Successfully added " + tasks.size() + " task(s) to daily routine for " + request.date() + ".");
             } catch (Exception e) {
                 return new ToolResponse(false, "Failed to add tasks to daily routine: " + e.getMessage());
@@ -199,7 +199,7 @@ public class AiRoutineFunctions {
                     tasksToUpdate.add(updatedDetails);
                 }
 
-                dailyRoutineService.updateDailyTasks(tasksToUpdate);
+                dailyRoutineService.updateDailyTasks(tasksToUpdate, ActivityActor.BUDDY);
                 return new ToolResponse(true, "Successfully updated " + tasksToUpdate.size() + " task(s) in daily routine for " + request.date() + ".");
             } catch (Exception e) {
                 return new ToolResponse(false, "Failed to update daily routine tasks: " + e.getMessage());
@@ -227,7 +227,7 @@ public class AiRoutineFunctions {
                     return new ToolResponse(false, "No matching tasks found to delete.");
                 }
 
-                dailyRoutineService.deleteDailyTasks(idsToDelete);
+                dailyRoutineService.deleteDailyTasks(idsToDelete, ActivityActor.BUDDY);
                 return new ToolResponse(true, "Successfully deleted " + idsToDelete.size() + " task(s) from daily routine for " + request.date() + ".");
             } catch (Exception e) {
                 return new ToolResponse(false, "Failed to delete daily routine tasks: " + e.getMessage());

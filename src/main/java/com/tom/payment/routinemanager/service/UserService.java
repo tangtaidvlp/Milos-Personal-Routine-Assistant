@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.service;
 
+import java.time.Clock;
 import java.util.List;
 
 import com.tom.payment.routinemanager.model.DefaultRoutine;
@@ -19,14 +20,17 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final DefaultRoutineService routineService;
+    private final Clock clock;
 
-    public UserService(UserRepository userRepository, @Lazy DefaultRoutineService routineService) {
+    public UserService(UserRepository userRepository, @Lazy DefaultRoutineService routineService, Clock clock) {
         this.userRepository = userRepository;
         this.routineService = routineService;
+        this.clock = clock;
     }
 
     @Transactional
     public User createUserAndDefaultRoutine(User user) {
+        user.setCreatedAt(clock.instant());
         User savedUser = userRepository.save(user);
         
         // One empty default routine per type: weekday (DAILY) and weekend (specs/.done.002-onboarding-instruction).

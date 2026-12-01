@@ -1,11 +1,24 @@
 package com.tom.payment.routinemanager.repository;
 
 import com.tom.payment.routinemanager.model.DailyTask;
+import com.tom.payment.routinemanager.funcs.DayTaskRow;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface DailyTaskRepository extends JpaRepository<DailyTask, UUID> {
+
+    /** The user's tasks on days in the range, for day outcomes (F020). A date with no row has no plan. */
+    @Query("select new com.tom.payment.routinemanager.funcs.DayTaskRow(r.date, t.name, t.completed, t.routineItemId) "
+            + "from DailyTask t join t.dailyRoutine r "
+            + "where r.user.id = :userId and r.date between :from and :to "
+            + "order by r.date, t.startTime, t.name")
+    List<DayTaskRow> findDayTaskRows(@Param("userId") UUID userId, @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
 }

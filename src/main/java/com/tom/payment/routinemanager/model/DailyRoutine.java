@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@Table(indexes = @Index(name = "ix_daily_routine_user_date", columnList = "user_id, date"))
 @Getter
 @Setter
 @NoArgsConstructor

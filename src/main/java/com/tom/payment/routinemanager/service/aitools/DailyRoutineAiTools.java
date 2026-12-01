@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.service.aitools;
 
-import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -12,6 +11,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
+import com.tom.payment.routinemanager.model.ActivityActor;
 import com.tom.payment.routinemanager.model.DailyRoutine;
 import com.tom.payment.routinemanager.model.DailyTask;
 import com.tom.payment.routinemanager.model.User;
@@ -19,6 +19,7 @@ import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.service.DailyRoutineService;
 import com.tom.payment.routinemanager.service.TaskColorService;
 import com.tom.payment.routinemanager.service.UserService;
+import com.tom.payment.routinemanager.service.UserTimeService;
 import com.tom.payment.routinemanager.funcs.DayRules;
 
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class DailyRoutineAiTools {
     private final UserService userService;
     private final DailyRoutineRepository dailyRoutineRepository;
     private final TaskColorService taskColorService;
-    private final Clock clock;
+    private final UserTimeService userTimeService;
 
     public record DailyTaskInput(String name, String description, String startTime, int durationMinutes, boolean completed,
             @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color) {}
@@ -49,7 +50,7 @@ public class DailyRoutineAiTools {
         try {
             User user = userService.getUserById(UUID.fromString(userId));
             LocalDate targetDate = LocalDate.parse(date);
-            if (DayRules.isPast(targetDate, LocalDate.now(clock))) {
+            if (DayRules.isPast(targetDate, userTimeService.today(user))) {
                 return "Cannot add new scheduled tasks to a past daily routine (" + date + ") — that day has already passed.";
             }
             DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, targetDate)
@@ -72,7 +73,7 @@ public class DailyRoutineAiTools {
                 return t;
             }).collect(Collectors.toList());
 
-            dailyRoutineService.addDailyTasks(routine.getId(), entities);
+            dailyRoutineService.addDailyTasks(routine.getId(), entities, ActivityActor.BUDDY);
             return "Successfully added " + entities.size() + " task(s) to daily routine for " + date + ".";
         } catch (Exception e) {
             return "Failed to add daily tasks: " + e.getMessage();
@@ -88,7 +89,7 @@ public class DailyRoutineAiTools {
         try {
             User user = userService.getUserById(UUID.fromString(userId));
             LocalDate targetDate = LocalDate.parse(date);
-            boolean isPastDate = DayRules.isPast(targetDate, LocalDate.now(clock));
+            boolean isPastDate = DayRules.isPast(targetDate, userTimeService.today(user));
             DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, targetDate)
                     .orElseThrow(() -> new RuntimeException("Daily routine not found for date: " + date));
 
@@ -121,7 +122,7 @@ public class DailyRoutineAiTools {
                 toUpdate.add(details);
             }
 
-            dailyRoutineService.updateDailyTasks(toUpdate);
+            dailyRoutineService.updateDailyTasks(toUpdate, ActivityActor.BUDDY);
             return "Successfully updated " + toUpdate.size() + " task(s) in daily routine for " + date + ".";
         } catch (Exception e) {
             return "Failed to update daily tasks: " + e.getMessage();
@@ -150,7 +151,7 @@ public class DailyRoutineAiTools {
 
             if (ids.isEmpty()) return "No matching tasks found to delete.";
 
-            dailyRoutineService.deleteDailyTasks(ids);
+            dailyRoutineService.deleteDailyTasks(ids, ActivityActor.BUDDY);
             return "Successfully deleted " + ids.size() + " task(s) from daily routine for " + date + ".";
         } catch (Exception e) {
             return "Failed to delete daily tasks: " + e.getMessage();

@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.service;
 
-import java.time.Clock;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -36,7 +35,7 @@ public class GeminiAiChatService implements AiChatService {
 
     private final ChatClient chatClient;
     private final JsonFunc jsonFunc;
-    private final Clock clock;
+    private final UserTimeService userTimeService;
     private final PersonalGoalService goalService;
     private final BuddyContextService buddyContext;
 
@@ -45,7 +44,7 @@ public class GeminiAiChatService implements AiChatService {
             JsonFunc jsonFunc,
             DefaultRoutineAiTools defaultRoutineAiTools,
             DailyRoutineAiTools dailyRoutineAiTools,
-            Clock clock,
+            UserTimeService userTimeService,
             PersonalGoalService goalService,
             BuddyContextService buddyContext) {
         log.info("Initializing GeminiAiChatService with Gemini ChatClient and AI tools.");
@@ -61,7 +60,7 @@ public class GeminiAiChatService implements AiChatService {
                 .defaultTools(defaultRoutineAiTools, dailyRoutineAiTools)
                 .build();
         this.jsonFunc = jsonFunc;
-        this.clock = clock;
+        this.userTimeService = userTimeService;
         this.goalService = goalService;
         this.buddyContext = buddyContext;
     }
@@ -76,7 +75,7 @@ public class GeminiAiChatService implements AiChatService {
                         + "User is asking to interact on this default routine: " + jsonFunc.parseToJson(defaultRoutine) + ". "
                         + "ID is ID. "
                         + "tasks are the routine tasks item, you need to identify which tasks user are mention base on their prompt and perform the request. "
-                        + "Today's date is: " + java.time.LocalDate.now(clock) + "."
+                        + "Today's date is: " + userTimeService.today(userId) + "."
                         + buddyContext.promptBlock(userId, BuddyCall.DEFAULT_ROUTINE_CHAT, localTime)
                         + summaryBlock(context))
                 .messages(context.recentMessages())
@@ -89,7 +88,7 @@ public class GeminiAiChatService implements AiChatService {
 
     @Override
     public BuddyReply dailyRoutineChat(UUID userId, DailyRoutine dailyRoutine, java.time.LocalDate date, ChatContext context, String userMessage, LocalTime localTime) {
-        boolean isPastDate = DayRules.isPast(date, java.time.LocalDate.now(clock));
+        boolean isPastDate = DayRules.isPast(date, userTimeService.today(userId));
         GoalProposalTool proposals = new GoalProposalTool(userId, goalService);
         String content = chatClient.prompt()
                 .system("Current user's ID is: " + userId
@@ -102,7 +101,7 @@ public class GeminiAiChatService implements AiChatService {
                                 ? "This date is in the past. Do NOT add new tasks or change any task's time schedule (startTime/durationMinutes) for this date. "
                                         + "Only completed status, name, or description may be changed. Politely explain this limitation if the user asks to reschedule. "
                                 : "")
-                        + "Today's date is: " + java.time.LocalDate.now(clock) + "."
+                        + "Today's date is: " + userTimeService.today(userId) + "."
                         + buddyContext.promptBlock(userId, BuddyCall.DAILY_CHAT, localTime)
                         + summaryBlock(context))
                 .messages(context.recentMessages())
