@@ -160,6 +160,12 @@ public class DailyRoutineService {
         });
         target.setColorCursor(template.getColorCursor());
     }
+    /** A day's tasks read without the lazy list, so Buddy's tools need no open session (bug-0005). */
+    @Transactional(readOnly = true)
+    public List<DailyTask> tasksOf(DailyRoutine routine) {
+        return dailyTaskRepository.findByDailyRoutine(routine);
+    }
+
     @Transactional
     public List<DailyTask> addDailyTasks(UUID dailyRoutineId, List<DailyTask> tasks, ActivityActor actor) {
         DailyRoutine routine = dailyRoutineRepository.findById(dailyRoutineId)

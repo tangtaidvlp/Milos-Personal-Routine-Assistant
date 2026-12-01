@@ -15,21 +15,27 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.tom.payment.routinemanager.config.CurrentUserGuard;
+import com.tom.payment.routinemanager.dto.DefaultRoutineView;
+import com.tom.payment.routinemanager.dto.RoutineTaskView;
 import com.tom.payment.routinemanager.dto.TaskChangesRequest;
 import com.tom.payment.routinemanager.dto.TaskChangesResult;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.RoutineTaskTemplate;
 import com.tom.payment.routinemanager.service.DefaultRoutineService;
+import com.tom.payment.routinemanager.service.RoutineViewService;
 
 @RestController
 @RequestMapping("/api/v1/default-routine")
 public class DefaultRoutineController {
 
     private final DefaultRoutineService routineService;
+    private final RoutineViewService views;
     private final CurrentUserGuard userGuard;
 
-    public DefaultRoutineController(DefaultRoutineService routineService, CurrentUserGuard userGuard) {
+    public DefaultRoutineController(DefaultRoutineService routineService, RoutineViewService views,
+            CurrentUserGuard userGuard) {
         this.routineService = routineService;
+        this.views = views;
         this.userGuard = userGuard;
     }
 
@@ -51,18 +57,16 @@ public class DefaultRoutineController {
     }
 
     @PostMapping("/{routineId}/tasks")
-    public ResponseEntity<List<RoutineTaskTemplate>> addDefaultTasks(
+    public ResponseEntity<List<RoutineTaskView>> addDefaultTasks(
             @PathVariable UUID routineId,
             @RequestBody List<RoutineTaskTemplate> tasks) {
-        List<RoutineTaskTemplate> createdTasks = routineService.addDefaultTasks(routineId, tasks);
-        return ResponseEntity.ok(createdTasks);
+        return ResponseEntity.ok(views.addDefaultTasks(routineId, tasks));
     }
 
     @PutMapping("/tasks")
-    public ResponseEntity<List<RoutineTaskTemplate>> updateDefaultTasks(
+    public ResponseEntity<List<RoutineTaskView>> updateDefaultTasks(
             @RequestBody List<RoutineTaskTemplate> tasksDetails) {
-        List<RoutineTaskTemplate> updatedTasks = routineService.updateDefaultTasks(tasksDetails);
-        return ResponseEntity.ok(updatedTasks);
+        return ResponseEntity.ok(views.updateDefaultTasks(tasksDetails));
     }
 
     @DeleteMapping("/tasks")
@@ -72,27 +76,24 @@ public class DefaultRoutineController {
     }
 
     @GetMapping("/users/{userId}")
-    public ResponseEntity<DefaultRoutine> getDefaultRoutineForUser(
+    public ResponseEntity<DefaultRoutineView> getDefaultRoutineForUser(
             @PathVariable UUID userId,
             @RequestParam(name = "type", defaultValue = "DAILY") DefaultRoutine.RoutineTypeEnum type) {
         // type=WEEKEND creates an empty weekend routine if missing (contracts/default-routine-api.md).
-        DefaultRoutine routine = routineService.getOrCreateDefaultRoutine(userId, type);
-        return ResponseEntity.ok(routine);
+        return ResponseEntity.ok(views.getOrCreateDefaultRoutine(userId, type));
     }
 
     @PostMapping("/users/{userId}")
-    public ResponseEntity<DefaultRoutine> createDefaultRoutine(
+    public ResponseEntity<DefaultRoutineView> createDefaultRoutine(
             @PathVariable UUID userId,
             @RequestBody DefaultRoutine defaultRoutine) {
-        DefaultRoutine createdRoutine = routineService.createDefaultRoutine(userId, defaultRoutine);
-        return ResponseEntity.ok(createdRoutine);
+        return ResponseEntity.ok(views.createDefaultRoutine(userId, defaultRoutine));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<DefaultRoutine> updateDefaultRoutine(
+    public ResponseEntity<DefaultRoutineView> updateDefaultRoutine(
             @PathVariable UUID id,
             @RequestBody DefaultRoutine defaultRoutine) {
-        DefaultRoutine updatedRoutine = routineService.updateDefaultRoutine(id, defaultRoutine);
-        return ResponseEntity.ok(updatedRoutine);
+        return ResponseEntity.ok(views.updateDefaultRoutine(id, defaultRoutine));
     }
 }
