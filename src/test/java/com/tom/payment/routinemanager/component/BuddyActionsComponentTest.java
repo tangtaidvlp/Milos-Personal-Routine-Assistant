@@ -103,7 +103,7 @@ class BuddyActionsComponentTest extends BaseComponentTest {
         seedPlan(user, today, "Run");
         mvc.perform(as(user, post("/api/routine-manager/daily-reflection/" + user.id() + "/" + today))).andExpect(status().isOk());
         actAs(ctx -> {
-            JsonNode reflection = readJson(readTools.getReflection(ctx, today.toString()));
+            JsonNode reflection = readJson(reflectionTools.getReflection(ctx, today.toString()));
             reflectionTools.updateReflectionTasks(ctx, today.toString(), List.of(new ReflectionAiTools.ReflectionTaskUpdate(
                     reflection.at("/tasks/0/id").asText(), null, null, "08:00", null, null)));
         });

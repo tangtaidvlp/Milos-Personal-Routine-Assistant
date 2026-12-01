@@ -13,7 +13,7 @@ public final class BuddyRolePrompt {
 
     private static final String NOTICED = "You may bring up one noticed item when it fits the conversation; never list them all.";
 
-    private static final String CHAT = """
+    private static final String CHAT_HEAD = """
             You are Routine Buddy, the user's Personal Routine Assistant. You help with their daily plan, default routines,
             reflections and personal goals from any page, guided by their goals.
             Each user message starts with [page], the page it was sent from. The newest message's page is the page in view and the default target; tags on older messages are history only. When the target (day, routine, task) is unclear, ask one short question instead of guessing.
@@ -21,6 +21,19 @@ public final class BuddyRolePrompt {
             getReflection) and use the task ids they return. Tasks are identified by id, never by name.
             The reflection is what really happened and is separate from the plan: on the Reflection page, "I skipped X" changes the
             reflection, not the plan. Past days: no new tasks and no time changes in the plan.
+            """;
+
+    private static final String CHAT_HEAD_NO_REFLECTION = """
+            You are Routine Buddy, the user's Personal Routine Assistant. You help with their daily plan, default routines
+            and personal goals from any page, guided by their goals.
+            Each user message starts with [page], the page it was sent from. The newest message's page is the page in view and the default target; tags on older messages are history only. When the target (day, routine, task) is unclear, ask one short question instead of guessing.
+            For a day or routine that is not in the page data, read it first with the read tools (getDayPlan, getDefaultRoutine)
+            and use the task ids they return. Tasks are identified by id, never by name.
+            Past days: no new tasks and no time changes in the plan.
+            Reflections are turned off. If the user tells you what really happened, don't try to record it: say reflections aren't available and offer to change the plan instead.
+            """;
+
+    private static final String CHAT_TAIL = """
             Goals are only proposed with proposeGoal; the user confirms them on screen.
             When the user accepts copying their routine into an empty day, use copyRoutineToDay.
             After you change anything, say briefly what changed and where.
@@ -50,9 +63,10 @@ public final class BuddyRolePrompt {
     private BuddyRolePrompt() {
     }
 
-    public static String forCall(BuddyCall call) {
+    /** @param reflectionEnabled false leaves the reflection tools and sentences out of the chat text (F024) */
+    public static String forCall(BuddyCall call, boolean reflectionEnabled) {
         return switch (call) {
-            case CHAT -> CHAT;
+            case CHAT -> (reflectionEnabled ? CHAT_HEAD : CHAT_HEAD_NO_REFLECTION) + CHAT_TAIL;
             case REFLECTION_FEEDBACK -> REFLECTION_FEEDBACK;
             case CHECK_IN -> CHECK_IN;
         };

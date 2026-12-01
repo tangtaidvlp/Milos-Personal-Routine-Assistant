@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.tom.payment.routinemanager.config.BuddyContextProperties;
+import com.tom.payment.routinemanager.config.ReflectionProperties;
 import com.tom.payment.routinemanager.dto.DayOutcomesView;
 import com.tom.payment.routinemanager.funcs.BuddyBaseRules;
 import com.tom.payment.routinemanager.funcs.BuddyContextPrompt;
@@ -72,6 +73,7 @@ public class BuddyContextService {
     private final DefaultRoutineRepository defaultRoutineRepository;
     private final JsonFunc jsonFunc;
     private final BuddyContextProperties props;
+    private final ReflectionProperties reflectionProperties;
     private final Clock clock;
 
     /** @param localTime the user's local time, or null when the client didn't send a valid one */
@@ -82,7 +84,7 @@ public class BuddyContextService {
         List<PersonalGoal> goals = goalService.list(userId);
         BuddyContextPrompt.Parts parts = new BuddyContextPrompt.Parts(
                 BuddyBaseRules.TEXT,
-                BuddyRolePrompt.forCall(call),
+                BuddyRolePrompt.forCall(call, reflectionProperties.enabled()),
                 PersonalGoalPrompt.format(goals, call.inChat(), false),
                 PersonalGoalPrompt.format(goals, call.inChat(), true),
                 false,
@@ -108,7 +110,7 @@ public class BuddyContextService {
                         d.done().stream().map(DayOutcomesView.TaskRef::name).toList(),
                         d.dropped().stream().map(DayOutcomesView.TaskRef::name).toList()))
                 .toList();
-        List<Note> notes = props.reflectionNotes() == 0 ? List.of()
+        List<Note> notes = !reflectionProperties.enabled() || props.reflectionNotes() == 0 ? List.of()
                 : reflectionRepository.findByUser_IdAndFeedbackTextIsNotNullOrderByReflectionDateDesc(
                         userId, Limit.of(props.reflectionNotes())).stream()
                         .map(r -> new Note(r.getReflectionDate().toString(), r.getFeedbackText()))

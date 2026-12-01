@@ -1,6 +1,8 @@
 # Always active in tests (with test-h2 or test-postgres), see support/TestDatabaseProfiles.
 # Not in SecurityConfig's allow-all list, so the real JWT filter runs.
 app:
+  reflection:
+    enabled: true   # F024: existing reflection tests run with it on
   scheduling:
     enabled: false          # no midnight job during a run
   cors:
