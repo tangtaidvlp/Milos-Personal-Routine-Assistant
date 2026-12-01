@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status (as of 2026-11-24)
 
-- **Phase:** pre-production. Production phase 1 (Flyway baseline, `prod` profile) hasn't started; the backend runs only locally; CI/CD hardening is deferred for cost.
+- **Phase:** pre-production. Production phase 1 schema rules apply: Flyway owns the schema (2026-12-01); the backend runs only locally; CI/CD hardening is deferred for cost.
 - **Done:** F004 chat history, F005 task colours, F006 user settings, F007 reflection, F008 test structure, F011 overnight tasks, F012 reset day (`specs/.done.*`).
 - **Open bugs** (`AI-project-docs/bugs/`; remove a row when its bug is closed):
 
@@ -172,7 +172,7 @@ Packages live under `com.tom.payment.routinemanager` (`api`, `config`, `dto`, `f
 - **GitHub Actions** (`.github/workflows/gradle-publish.yml`): builds with Gradle, builds Docker image, pushes to AWS ECR (`milos` repo), deploys to EC2 via SSH.
 - **Docker**: `Dockerfile` uses `eclipse-temurin:25` base. `docker-compose.yml` runs PostgreSQL 17 (`trixie` tag) on port 5469.
 - CI runs `./gradlew clean build -PtestDb=postgres`: every test on Testcontainers Postgres. A failing test stops the job before the image is built, pushed or deployed, and the test report is uploaded as an artifact.
-- **Schema**: until production phase 1, Hibernate `ddl-auto` builds the schema (`update` by default, `create-drop` in tests); Flyway comes with the first stable schema at phase 1 (constitution Principle III). Prod is `ddl-auto: validate`. New tables or columns need a DDL script under `db/` applied to the prod DB *before* the new image starts. F004: `db/F004-chat-history.sql`. F005: `db/F005-task-color.sql`. F006: `db/F006-user-settings.sql`. F007: `db/F007-daily-reflection.sql`. F013: `db/F013-personal-goals.sql`. F020: `db/F020-activity-history.sql`. F021: `db/F021-buddy-shared-context.sql`. F022: `db/F022-unified-buddy-chat.sql` (run once; it empties the chat). F023: `db/F023-morning-check-in.sql`. B017: `db/B017-unique-day-plans.sql`. B018: `db/B018-schema-integrity.sql`.
+- **Schema**: Flyway migrations in `src/main/resources/db/migration` (`V1__baseline.sql` = the schema as of 2026-12-01) run on startup; Hibernate only validates (`ddl-auto: validate`) except in `fast` and the H2 tests (Flyway off, `create-drop`, since the migrations are PostgreSQL-only). Postgres tests and CI build the schema with the migrations. A schema change = a new `V<n>__<what>.sql`; never edit an applied migration. An existing local DB built by Hibernate must be reset once (`docker compose down -v`).
 
 ## Conventions
 
@@ -192,7 +192,7 @@ Existing code doesn't follow all of these yet; new and substantially changed cod
 - **Errors:** every error returns the one `ApiError` body (`status`, `error`, `message`, `timestamp`), via `GlobalExceptionHandler` or, for the security 401, the entry point in `SecurityConfig`. No second format (no RFC 9457 Problem Details). Never put stack traces, SQL or class names in the body.
 - **Ownership:** look up every user-owned entity by (user, id); 404 when it isn't the user's.
 - **Tests:** follow "Testing strategy" above: a component test for every new flow or flow fix, unit tests for new rules. Inject `java.time.Clock` instead of calling `LocalDate.now()`.
-- **Schema:** changes are additive and backward compatible (expand → migrate → contract). Don't rename/drop a column, enum value, palette id or setting key in one release. Until production phase 1, `ddl-auto` builds the schema and `db/<feature>.sql` scripts (idempotent) cover the prod database; Flyway is adopted at phase 1 with the first stable schema, and then tests build the schema from the migrations.
+- **Schema:** changes are additive and backward compatible (expand → migrate → contract). Don't rename/drop a column, enum value, palette id or setting key in one release. Every schema change is a new Flyway migration; Postgres tests build the schema from the migrations.
 - **Security:** secrets come only from env vars. Never log tokens, prompts or chat content at INFO or above. The JWT key must come from a secret, not be generated at startup.
 - **AI tools:** register only the tools a chat context needs; take the user id from the security context, never from model output; validate tool arguments like user input; destructive bulk actions need user confirmation in the UI.
 - **Logging:** SLF4J only (no `System.out`); log an error once, where it's handled.

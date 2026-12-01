@@ -11,6 +11,11 @@ spring:
     # application.yml pins the PostgreSQL dialect; H2 needs its own (e.g. row
     # locks: Postgres emits FOR NO KEY UPDATE, which H2 rejects).
     database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop   # the Flyway migrations are PostgreSQL-only
+
+  flyway:
+    enabled: false
 
   h2:
     console:

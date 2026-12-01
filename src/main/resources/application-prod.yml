@@ -11,8 +11,7 @@ spring:
 
   jpa:
     hibernate:
-      # validate, never update: Hibernate must not mutate the production schema
-      # on startup. Schema changes belong in migrations.
+      # validate, never update: Flyway migrations own the schema.
       ddl-auto: validate
     open-in-view: false
 
