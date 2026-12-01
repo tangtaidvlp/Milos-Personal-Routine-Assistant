@@ -95,7 +95,9 @@ spring:
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
-      ddl-auto: update
+      # Flyway (db/migration) owns the schema; Hibernate only checks it.
+      # Only 'fast' and the H2 tests let Hibernate build it.
+      ddl-auto: validate
 
   ai:
     active: true
