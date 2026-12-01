@@ -33,6 +33,9 @@ public class UserSettingsRegistry {
     /** Whether the UI shows "What Buddy noticed" (F021): a JSON boolean. */
     public static final String SHOW_BUDDY_NOTICED = "showBuddyNoticed";
 
+    /** Whether Buddy posts a check-in on the first visit of the day (F023): a JSON boolean. */
+    public static final String MORNING_CHECK_IN = "morningCheckIn";
+
     private static final Set<String> THEMES = Set.of("LIGHT", "DARK", "SYSTEM");
     private static final double ZOOM_MIN = 0.5;
     private static final double ZOOM_MAX = 3.0;
@@ -73,6 +76,7 @@ public class UserSettingsRegistry {
         list.add(new SettingDefinition(BOARD_ZOOM, "1.0", UserSettingsRegistry::parseZoom, Double::parseDouble));
         list.add(new SettingDefinition(BUDDY_TONE, BuddyTone.DEFAULT.name(), UserSettingsRegistry::parseBuddyTone, stored -> stored));
         list.add(new SettingDefinition(SHOW_BUDDY_NOTICED, "true", UserSettingsRegistry::parseShowBuddyNoticed, UserSettingsRegistry::storedBoolean));
+        list.add(new SettingDefinition(MORNING_CHECK_IN, "true", UserSettingsRegistry::parseMorningCheckIn, UserSettingsRegistry::storedBoolean));
         return list;
     }
 
@@ -147,6 +151,13 @@ public class UserSettingsRegistry {
     private static String parseShowBuddyNoticed(Object raw) {
         if (!(raw instanceof Boolean flag)) {
             throw new IllegalArgumentException("showBuddyNoticed must be true or false");
+        }
+        return flag.toString();
+    }
+
+    private static String parseMorningCheckIn(Object raw) {
+        if (!(raw instanceof Boolean flag)) {
+            throw new IllegalArgumentException("morningCheckIn must be true or false");
         }
         return flag.toString();
     }

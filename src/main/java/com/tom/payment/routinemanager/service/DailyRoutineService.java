@@ -100,6 +100,11 @@ public class DailyRoutineService {
     // in one transaction. Today and future days only; the day's reflection is not touched.
     @Transactional
     public void resetToDefault(User user, LocalDate date) {
+        resetToDefault(user, date, ActivityActor.USER);
+    }
+
+    @Transactional
+    public void resetToDefault(User user, LocalDate date, ActivityActor actor) {
         if (DayRules.isPast(date, userTimeService.today(user))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Past days can't be reset");
         }
@@ -114,7 +119,18 @@ public class DailyRoutineService {
             copyTemplateTasks(defaultRoutineService.resolveTemplateFor(user, date), routine);
             dailyRoutineRepository.save(routine);
         }
-        activityRecorder.dayReset(user, date, ActivityActor.USER);
+        activityRecorder.dayReset(user, date, actor);
+    }
+
+    /** Copies the routine into the day only when the day has no tasks (F023); false when it has some. */
+    @Transactional
+    public boolean copyRoutineIfEmpty(User user, LocalDate date, ActivityActor actor) {
+        DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, date).orElse(null);
+        if (routine != null && !routine.getTasks().isEmpty()) {
+            return false;
+        }
+        resetToDefault(user, date, actor);
+        return true;
     }
 
     // Copies the template's tasks into the day (not done) and continues its colour sequence (F005 FR-003).

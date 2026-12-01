@@ -105,7 +105,7 @@ public class BuddyChatController {
         ChatContext context = conversations.buildContext(conversation);
         BuddyPrompt prompt = buddyContext.build(user, BuddyCall.CHAT, page.page(),
                 TimeOfDay.parse(request.localTime()).orElse(null), context);
-        BuddyTurn turn = new BuddyTurn(userId, page.page(), goalService, aiProperties.maxToolCalls());
+        BuddyTurn turn = new BuddyTurn(userId, page.page(), page.label(), goalService, aiProperties.maxToolCalls());
 
         BuddyReply reply = null;
         try {

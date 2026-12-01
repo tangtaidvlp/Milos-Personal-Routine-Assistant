@@ -114,6 +114,20 @@ class UserSettingsComponentTest extends BaseComponentTest {
     }
 
     @Test
+    void morningCheckInDefaultsToTrueAndTakesBooleansOnly() throws Exception {
+        TestUser user = newUser("settings");
+        assertTrue(getSettings(user, user.id()).at("/settings/morningCheckIn").asBoolean());
+
+        JsonNode patched = read(patchSettings(user, user.id(), "{\"morningCheckIn\":false}").andExpect(status().isOk()));
+        assertFalse(patched.at("/settings/morningCheckIn").asBoolean());
+        assertTrue(customized(patched).contains("morningCheckIn"));
+
+        JsonNode refused = read(patchSettings(user, user.id(), "{\"morningCheckIn\":\"no\"}").andExpect(error(HttpStatus.BAD_REQUEST)));
+        assertEquals("morningCheckIn must be true or false", refused.get("message").asText());
+        assertFalse(getSettings(user, user.id()).at("/settings/morningCheckIn").asBoolean(), "nothing was written");
+    }
+
+    @Test
     void unknownUserIsNotFound() throws Exception {
         TestUser user = newUser("settings");
         UUID missing = UUID.randomUUID();

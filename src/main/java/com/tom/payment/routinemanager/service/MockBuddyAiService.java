@@ -47,6 +47,11 @@ public class MockBuddyAiService implements BuddyAiService {
     }
 
     @Override
+    public String checkIn(BuddyPrompt prompt, String brief) {
+        return "";
+    }
+
+    @Override
     public String feedback(BuddyPrompt prompt, ReflectionView view) {
         ReflectionComparison c = view.comparison();
         ReflectionComparison.Counts n = c.counts();

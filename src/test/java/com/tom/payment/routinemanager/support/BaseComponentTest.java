@@ -39,6 +39,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tom.payment.routinemanager.model.BuddyCheckIn;
+import com.tom.payment.routinemanager.model.CheckInStatus;
+import com.tom.payment.routinemanager.repository.BuddyCheckInRepository;
 import com.tom.payment.routinemanager.service.BuddyAiService;
 import com.tom.payment.routinemanager.service.GoalReviewer;
 import com.tom.payment.routinemanager.service.chat.ChatSummarizer;
@@ -65,6 +68,9 @@ public abstract class BaseComponentTest {
 
     @Autowired
     protected MutableClock clock;
+
+    @Autowired
+    protected BuddyCheckInRepository checkIns;
 
     @MockitoSpyBean
     protected BuddyAiService buddyAi;
@@ -111,6 +117,27 @@ public abstract class BaseComponentTest {
     /** The newest page of the user's Buddy history. */
     protected JsonNode buddyHistory(TestUser user) throws Exception {
         return read(mvc.perform(as(user, get("/api/v1/users/" + user.id() + "/buddy/messages"))).andExpect(status().isOk()));
+    }
+
+    /** The first-visit check-in call (F023); returns the response body. */
+    protected JsonNode checkIn(TestUser user) throws Exception {
+        return read(mvc.perform(as(user, post("/api/v1/users/" + user.id() + "/buddy/check-in"))).andExpect(status().isOk()));
+    }
+
+    /** Same, with the user's local time. */
+    protected JsonNode checkIn(TestUser user, String localTime) throws Exception {
+        return read(mvc.perform(as(user, post("/api/v1/users/" + user.id() + "/buddy/check-in"), Map.of("localTime", localTime)))
+                .andExpect(status().isOk()));
+    }
+
+    /** The user's check-in row of a day, if any. */
+    protected java.util.Optional<BuddyCheckIn> checkInRow(TestUser user, LocalDate day) {
+        return checkIns.findByUserIdAndDay(user.id(), day);
+    }
+
+    /** Stores a check-in row as if an earlier request had left it. */
+    protected void seedCheckIn(TestUser user, LocalDate day, CheckInStatus status, int attempts, Instant claimedAt) {
+        checkIns.saveAndFlush(new BuddyCheckIn(user.id(), day, status, attempts, claimedAt));
     }
 
     /** The user's weekday default routine (the template Today is copied from). */

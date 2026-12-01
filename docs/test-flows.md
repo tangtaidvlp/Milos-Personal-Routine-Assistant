@@ -2,7 +2,7 @@
 
 This map shows which test covers each user flow, business rule and external connection. The rules for writing tests are in `CLAUDE.md` → "Testing strategy" and constitution Principle II.
 
-- **Last verified:** 2026-11-30, branch `feat/F021-buddy-shared-context` (F021). 334 tests on Postgres (`-PtestDb=postgres`), all passing. Before: 2026-11-30, branch `feat/F020-activity-history` (F020). 295 tests on Postgres (`-PtestDb=postgres`), all passing; on H2 the 2 Postgres-only tests are skipped. Earlier: 2026-11-29, `feat/F018-undo-action` (F018), 263 tests; 2026-11-24, `feat/E001-personal-target` (F013), 178 tests; 2026-11-23, `feat/F008-backend-testing-structure`, 136 tests: 76 component, 53 unit, 7 integration. One Spring context per run. About 24 s on H2 and 26 s on Postgres (full `./gradlew test`).
+- **Last verified:** 2026-11-30, branch `feat/F023-morning-check-in` (F023). 400 tests on Postgres (`-PtestDb=postgres`), all passing. Before: 2026-11-30, branch `feat/F021-buddy-shared-context` (F021), 334 tests. Before: 2026-11-30, branch `feat/F020-activity-history` (F020). 295 tests on Postgres (`-PtestDb=postgres`), all passing; on H2 the 2 Postgres-only tests are skipped. Earlier: 2026-11-29, `feat/F018-undo-action` (F018), 263 tests; 2026-11-24, `feat/E001-personal-target` (F013), 178 tests; 2026-11-23, `feat/F008-backend-testing-structure`, 136 tests: 76 component, 53 unit, 7 integration. One Spring context per run. About 24 s on H2 and 26 s on Postgres (full `./gradlew test`).
 - **Keep it current:** update this file when you add, remove or change a test class.
 
 ## 1. How a component test runs
@@ -42,6 +42,8 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 | Account settings and profile | `UserSettingsComponentTest` | 12 | defaults; PATCH stored and marked customized; partial PATCH; profile without secrets; corrupt or unknown stored rows ignored; Buddy tone (F014) defaults to `BALANCED` and is stored upper-case | invalid PATCH → 400 with nothing written; unknown user 404; another user 403; no token 401 |
 | One Buddy chat from any page (F022) | `BuddyChatComponentTest` | 8 | messages from Today, Personal Target and Other share one conversation and page back with no gaps; GET creates nothing; the prompt holds the saved data of the page in view and the replayed history names each message's page | blank / over 2000 chars / missing page, date or routine id / future reflection → 400; another user's routine 404; other user 403; unknown user 404; no token 401; AI failure → 503 with nothing stored |
 | Buddy acts from any page (F022) | `BuddyActionsComponentTest` | 8 | routine, day (F020 actor `BUDDY`) and reflection changes from another page return `changes`; read tools create nothing; the mock adds `add <name> at HH:mm` | past-day add refused, no change; 9th tool call refused |
+| Buddy's morning check-in (F023) | `MorningCheckInComponentTest` | 16 | first visit posts one message naming every dropped task, praising the done one and giving today's first tasks; second call posts nothing and makes no AI call; an accepted AI text is stored as is, a refused one (blame word, 6 sentences, missing name) is replaced by the template; tone and evening time reach the prompt; the user can reply and Buddy remembers it; the day is the user's local day; 8 parallel calls → one post, one AI call (H2 and Postgres); AI failure is silent and the next call retries, 3 failures stop the AI calls; fresh claim blocks, stale claim is taken over; not counted in the message limits; setting off → `SKIPPED`, no AI call; back after 4 days → welcome back without missed days; skipped day counts as a visit; new user → welcome | no token 401, other user 403, unknown user 404 |
+| Copy the routine into an empty day (F023) | `CopyRoutineComponentTest` | 4 | no plan → the check-in offers copying; `copyRoutineToDay` fills the day, `changes` DAY, F020 record `DAY_RESET` actor `BUDDY`, counts toward the tool cap | a day with tasks → `Not done: <date> already has tasks.`; a past day refused; nothing changes |
 | Buddy fails after a change (F022) | `BuddyPartialFailureComponentTest` | 3 | AI throws or returns blank after a change → 200 listing the changes, stored and remembered in the next prompt | no change → 503, nothing stored |
 | Chat compaction | `ChatCompactionComponentTest` | 2 | at 20 messages the context is summarised; visible history unchanged; summary never returned | summariser failure: chat keeps working and compaction retries |
 | Buddy checks a goal before it is saved (F013 US5) | `GoalReviewComponentTest` | 4 | a refused create returns `review` (reason, suggestion) and stores nothing; the suggestion is then saved; a refused update leaves the goal as it was; an unchanged update isn't reviewed | reviewer failure → 503, nothing stored; invalid text (400) and a full list (409) never reach the reviewer |
@@ -71,7 +73,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | History page size; compaction due | `config/ChatHistoryProperties` | `ChatHistoryPropertiesTest` | 4 |
 | AI calls per minute and per day, per user (B010) | `service/AiRateLimiter` | `AiRateLimiterTest` | 4 |
 | Plan-vs-reality grouping | `service/reflection/ReflectionComparisonService` | `ReflectionComparisonServiceTest` | 6 |
-| Settings values, defaults, adding a preference (incl. `buddyTone`, F014; `showBuddyNoticed`, F021) | `service/UserSettingsRegistry` | `UserSettingsRegistryTest` | 19 |
+| Settings values, defaults, adding a preference (incl. `buddyTone`, F014; `showBuddyNoticed`, F021; `morningCheckIn`, F023) | `service/UserSettingsRegistry` | `UserSettingsRegistryTest` | 23 |
 | Tone block in Buddy's prompt: style line per tone, rules every tone keeps (F014) | `funcs/BuddyTonePrompt`, `funcs/BuddyTone` | `BuddyTonePromptTest` | 8 |
 | Goal text: required, trimmed, 150 / 500 characters | `funcs/GoalRules` | `GoalRulesTest` | 5 |
 | Buddy's goal review is cleaned: short, never-empty reason; only a valid suggestion is kept | `funcs/GoalReviewRules` | `GoalReviewRulesTest` | 4 |
@@ -83,6 +85,11 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Which pages a Buddy message may name and which fields each needs (F022) | `funcs/BuddyPageRules` | `BuddyPageRulesTest` | 5 |
 | Page label stored with a message (F022) | `funcs/BuddyPageLabel` | `BuddyPageLabelTest` | 2 |
 | A turn records changes, dedupes scopes, caps tool calls (F022) | `service/aitools/BuddyTurn` | `BuddyTurnTest` | 3 |
+| Check-in kind, yesterday's names, today's first tasks, nudge (F023) | `funcs/CheckInRules` | `CheckInRulesTest` | 5 |
+| Check-in text: ≤ 5 sentences, no blame words, dropped tasks named (F023) | `funcs/CheckInTextCheck` | `CheckInTextCheckTest` | 7 |
+| Fixed check-in always passes the text check (F023) | `funcs/CheckInTemplate` | `CheckInTemplateTest` | 7 |
+| Check-in brief: kind, facts as escaped JSON data (F023) | `funcs/CheckInBrief` | `CheckInBriefTest` | 4 |
+| Replayed turns alternate: same-role neighbours joined (F023) | `funcs/ChatReplayRules` | `ChatReplayRulesTest` | 3 |
 | Fallback reply lists each change, no blame words (F022) | `funcs/BuddyFallbackReply` | `BuddyFallbackReplyTest` | 2 |
 | Noticed patterns: drop, no plan, completion change, always done (F021) | `funcs/NoticedPatternRules` | `NoticedPatternRulesTest` | 6 |
 | Noticed item lifecycle: insert, refresh, delete, clear and return (F021) | `funcs/NoticedItemRules` | `NoticedItemRulesTest` | 6 |
@@ -113,6 +120,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | `POST /api/routine-manager/daily-routine/{userId}/{date}/task-changes` | TaskChanges ✅ |
 | `POST /api/v1/default-routine/users/{userId}/task-changes` | TaskChanges ✅ |
 | `/api/routine-manager/daily-reflection/{userId}/{date}` (all) | Reflection ✅ |
+| `POST /api/v1/users/{userId}/buddy/check-in` | MorningCheckIn ✅ |
 | `POST` / `GET /api/v1/users/{userId}/buddy/messages` | BuddyChat, BuddyActions, BuddyPartialFailure, ChatCompaction, AiRateLimit ✅ |
 | `GET` / `PATCH /api/v1/users/{userId}/settings`, `GET …/profile` | UserSettings ✅ |
 | `GET` / `POST /api/v1/users/{userId}/goals`, `PUT` / `DELETE …/goals/{goalId}` | PersonalGoal, GoalProposal ✅ |

@@ -16,4 +16,7 @@ public interface BuddyAiService {
 
     /** A short, encouraging note about the day's plan vs reality; may relate it to the user's goals (F013). No tools. */
     String feedback(BuddyPrompt prompt, ReflectionView view);
+
+    /** The morning check-in (F023) from the server-made {@code brief}. No tools. Empty text means "use the template". */
+    String checkIn(BuddyPrompt prompt, String brief);
 }
