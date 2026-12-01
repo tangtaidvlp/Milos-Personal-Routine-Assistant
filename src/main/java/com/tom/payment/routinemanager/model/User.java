@@ -16,7 +16,7 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import java.util.ArrayList;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "ux_users_email", columnNames = "email"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -26,6 +26,7 @@ public class User {
     private UUID id;
 
     private String username;
+    @Column(nullable = false)
     private String email;
     private boolean onboardCompleted = false;
 

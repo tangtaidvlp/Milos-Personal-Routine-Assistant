@@ -48,7 +48,7 @@ public class RoutineTaskTemplate {
 
     @JsonBackReference
     @ManyToOne
-    @JoinColumn(name = "default_routine_id")
+    @JoinColumn(name = "default_routine_id", nullable = false)
     private DefaultRoutine defaultRoutine;
 
     @JsonFormat(pattern = "HH:mm")

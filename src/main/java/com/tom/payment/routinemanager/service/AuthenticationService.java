@@ -11,6 +11,7 @@ import java.util.UUID;
 import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -71,7 +72,13 @@ public class AuthenticationService {
         user.setEmail(request.getEmail());
         user.setUsername(request.getUsername());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        User savedUser = userService.createUserAndDefaultRoutine(user);
+        User savedUser;
+        try {
+            savedUser = userService.createUserAndDefaultRoutine(user);
+        } catch (DataIntegrityViolationException e) {
+            // Two sign-ups with one email passed the check above; the unique index (B018) refused the second.
+            throw new ResponseStatusException(HttpStatus.CONFLICT, EMAIL_TAKEN);
+        }
 
         return new RegisterResponse(
                 savedUser.getId(),

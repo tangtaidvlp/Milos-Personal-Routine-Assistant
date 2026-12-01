@@ -60,7 +60,7 @@ public class DailyTask {
 
     @JsonBackReference
     @ManyToOne
-    @JoinColumn(name = "daily_routine_id")
+    @JoinColumn(name = "daily_routine_id", nullable = false)
     private DailyRoutine dailyRoutine;
 
     @JsonFormat(pattern = "HH:mm")

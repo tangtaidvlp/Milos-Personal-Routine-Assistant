@@ -29,7 +29,7 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 
 | Flow | Test class | Tests | Success path | Refusals covered |
 |---|---|---|---|---|
-| Sign up, sign in, keep the session, sign out | `SignInComponentTest` | 12 | register 201; login 200 with token and HttpOnly refresh cookie; refresh 200; logout clears the cookie | wrong email/password → 401 (same body); duplicate email → 409; refresh with no, unknown, revoked, expired or orphan token → 401 |
+| Sign up, sign in, keep the session, sign out | `SignInComponentTest` | 11 | register 201; login 200 with token and HttpOnly refresh cookie; refresh 200; logout clears the cookie | wrong email/password → 401 (same body); duplicate email → 409; refresh with no, unknown, revoked, or expired token → 401 |
 | Onboarding: empty weekday and weekend routines | `OnboardingComponentTest` | 5 | registration creates both; a legacy user gets a weekend routine once; `type` defaults to DAILY | `type=FOO` → 400; no token → 401 |
 | Edit the weekday template | `DefaultRoutineComponentTest` | 13 | add tasks (end times computed); overlapping tasks keep their times; rename; delete; replace routine; overnight task stays one task; copy Weekday to Weekend replaces the Weekend tasks (empty Weekday empties it) | unknown colour → 400 with nothing stored; 4th task at one moment → 409 with nothing stored; duration outside 1–1440 → 400; another user's copy → 403; no token → 401 |
 | A day from the template, and daily tasks | `DailyRoutineComponentTest` | 17 | today copied and stored; other days read without being created; Saturday from the weekend template; add / complete / rename / delete; a batch update valid only as a whole is stored; overnight task stays one task, also when copied from the template; Reset day replaces the day with the template (weekend fallback, missing future day created, reflection kept) | Buddy can't add to or reschedule a past day; reset of a past day → 400 with the day unchanged; batch leaving 4 tasks at one moment → 409 and no task changed; another user's reset → 403; duration outside 1–1440 → 400; no token → 401 |
@@ -108,6 +108,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | PostgreSQL row lock on a conversation: concurrent chat messages get unique, gap-free sequence numbers | `ChatSequenceLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
 | PostgreSQL row lock on the user for the 3-goal limit: concurrent goal saves never make a 4th goal (F013) | `GoalLimitLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
 | PostgreSQL row lock + unique constraints for day plans: parallel loads of today (or of the weekend routine) create one row, all 200 (B017) | `DayPlanCreateLockingIntegrationTest` (2) | Postgres only (`@RequiresPostgres`) |
+| Schema integrity (B018): parallel sign-ups with one email give one 201, the rest 409 with the `ApiError` body, one `users` row; a row with an unknown `user_id` and a task without a routine are refused | `SchemaIntegrityIntegrationTest` (3) | Postgres only (`@RequiresPostgres`) |
 
 ## 5. Endpoint coverage
 

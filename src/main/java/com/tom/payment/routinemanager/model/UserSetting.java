@@ -5,9 +5,14 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,6 +33,13 @@ public class UserSetting {
     @Id
     @Column(name = "user_id", nullable = false)
     private UUID userId;
+
+    /** B018: makes the database enforce the foreign key; never read. The id above is what writes. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", insertable = false, updatable = false,
+            foreignKey = @ForeignKey(name = "fk_user_setting_user"))
+    @JsonIgnore
+    private User user;
 
     @Id
     @Column(name = "setting_key", length = 64, nullable = false)

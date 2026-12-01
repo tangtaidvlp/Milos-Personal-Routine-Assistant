@@ -59,7 +59,7 @@ SPRING_PROFILES_ACTIVE=fast ./gradlew bootRun
 
 ### Domain model
 
-- **User** — `UUID` id, email, username, `onboardCompleted` flag. Has `@OneToMany` default routines. On registration, `UserService.createUserAndDefaultRoutine()` creates the user + two empty default routines: "Weekday Routine" (DAILY) and "Weekend Routine" (WEEKEND).
+- **User** — `UUID` id, email (unique in the DB, B018), username, `onboardCompleted` flag. Has `@OneToMany` default routines. On registration, `UserService.createUserAndDefaultRoutine()` creates the user + two empty default routines: "Weekday Routine" (DAILY) and "Weekend Routine" (WEEKEND).
 - **DefaultRoutine** — template with `RoutineTypeEnum` (DAILY = weekday, WEEKEND). Owned by a User; **at most one per type per user** — always look up with `findByUserAndRoutineType` (there is deliberately no `findByUser`). Contains `RoutineTaskTemplate` tasks. Unique in the DB (B017). Used as the blueprint for cloning into daily routines.
 - **DailyRoutine** — a specific date's routine for a user. Auto-created from the default routine template. One per (user, date), unique in the DB; creation locks the user row (B017). Contains `DailyTask` instances.
 - **DailyTask** / **RoutineTaskTemplate** — both have `startTime` (LocalTime), `durationMinutes`, name, description, `color`. DailyTask adds `completed` boolean. Both compute `endTime` as a read-only JSON property.
@@ -172,7 +172,7 @@ Packages live under `com.tom.payment.routinemanager` (`api`, `config`, `dto`, `f
 - **GitHub Actions** (`.github/workflows/gradle-publish.yml`): builds with Gradle, builds Docker image, pushes to AWS ECR (`milos` repo), deploys to EC2 via SSH.
 - **Docker**: `Dockerfile` uses `eclipse-temurin:25` base. `docker-compose.yml` runs PostgreSQL 17 (`trixie` tag) on port 5469.
 - CI runs `./gradlew clean build -PtestDb=postgres`: every test on Testcontainers Postgres. A failing test stops the job before the image is built, pushed or deployed, and the test report is uploaded as an artifact.
-- **Schema**: until production phase 1, Hibernate `ddl-auto` builds the schema (`update` by default, `create-drop` in tests); Flyway comes with the first stable schema at phase 1 (constitution Principle III). Prod is `ddl-auto: validate`. New tables or columns need a DDL script under `db/` applied to the prod DB *before* the new image starts. F004: `db/F004-chat-history.sql`. F005: `db/F005-task-color.sql`. F006: `db/F006-user-settings.sql`. F007: `db/F007-daily-reflection.sql`. F013: `db/F013-personal-goals.sql`. F020: `db/F020-activity-history.sql`. F021: `db/F021-buddy-shared-context.sql`. F022: `db/F022-unified-buddy-chat.sql` (run once; it empties the chat). F023: `db/F023-morning-check-in.sql`. B017: `db/B017-unique-day-plans.sql`.
+- **Schema**: until production phase 1, Hibernate `ddl-auto` builds the schema (`update` by default, `create-drop` in tests); Flyway comes with the first stable schema at phase 1 (constitution Principle III). Prod is `ddl-auto: validate`. New tables or columns need a DDL script under `db/` applied to the prod DB *before* the new image starts. F004: `db/F004-chat-history.sql`. F005: `db/F005-task-color.sql`. F006: `db/F006-user-settings.sql`. F007: `db/F007-daily-reflection.sql`. F013: `db/F013-personal-goals.sql`. F020: `db/F020-activity-history.sql`. F021: `db/F021-buddy-shared-context.sql`. F022: `db/F022-unified-buddy-chat.sql` (run once; it empties the chat). F023: `db/F023-morning-check-in.sql`. B017: `db/B017-unique-day-plans.sql`. B018: `db/B018-schema-integrity.sql`.
 
 ## Conventions
 
