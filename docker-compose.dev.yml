@@ -1,0 +1,24 @@
+# Local run of the prod stack (Caddy + app + Postgres), no .env needed.
+# Overrides docker-compose.prod.yml; build the jar first:
+#   ./gradlew bootJar -q
+#   docker-compose -f docker-compose.prod.yml -f docker-compose.dev.yml up -d --build
+#   curl -k https://localhost/api/v1/app-config      # 401 = working
+# Caddy uses its own local CA for https://localhost (curl -k / accept the browser warning).
+name: routinemanager-dev
+
+services:
+  caddy:
+    environment:
+      API_DOMAIN: localhost
+
+  app:
+    build: .
+    image: routinemanager:local
+    environment:
+      SPRING_DATASOURCE_PASSWORD: localtest
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-dummy}   # real key from your shell if set
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:4173
+
+  database:
+    environment:
+      POSTGRES_PASSWORD: localtest
