@@ -1,8 +1,12 @@
 package com.tom.payment.routinemanager.config;
 
 import java.time.Duration;
+import java.util.List;
 
 import org.springframework.ai.retry.TransientAiException;
+import org.springframework.ai.tool.execution.DefaultToolExecutionExceptionProcessor;
+import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
+import com.tom.payment.routinemanager.service.aitools.BuddyTurnLimitException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -35,6 +39,14 @@ public class AiClientConfig {
                         // the SDK retries on its own (5 attempts, backoff) unless told otherwise; 1 attempt = no SDK retry
                         .retryOptions(HttpRetryOptions.builder().attempts(1))
                         .build())
+                .build();
+    }
+
+    /** A message past its tool-call cap ends the tool loop (F022); other tool errors still go back to the model as text. */
+    @Bean
+    public static ToolExecutionExceptionProcessor toolExecutionExceptionProcessor() {
+        return DefaultToolExecutionExceptionProcessor.builder()
+                .rethrowExceptions(List.of(BuddyTurnLimitException.class))
                 .build();
     }
 

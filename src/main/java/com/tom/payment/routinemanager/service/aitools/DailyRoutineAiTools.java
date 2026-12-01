@@ -52,6 +52,7 @@ public class DailyRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
@@ -79,6 +80,9 @@ public class DailyRoutineAiTools {
             }).collect(Collectors.toList());
 
             dailyRoutineService.addDailyTasks(routine.getId(), entities, ActivityActor.BUDDY);
+            BuddyToolContext.record(toolContext, BuddyChange.day(targetDate, "Added "
+                    + String.join(", ", entities.stream().map(t -> BuddyChange.quotedAt(t.getName(), t.getStartTime())).toList())
+                    + " to the plan for " + date));
             return "Successfully added " + entities.size() + " task(s) to daily routine for " + date + ".";
         } catch (Exception e) {
             return "Failed to add daily tasks: " + e.getMessage();
@@ -95,6 +99,7 @@ public class DailyRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
@@ -132,6 +137,8 @@ public class DailyRoutineAiTools {
             }
 
             dailyRoutineService.updateDailyTasks(toUpdate, ActivityActor.BUDDY);
+            BuddyToolContext.record(toolContext, BuddyChange.day(targetDate, "Changed "
+                    + BuddyChange.quoted(toUpdate.stream().map(DailyTask::getName).toList()) + " in the plan for " + date));
             return "Successfully updated " + toUpdate.size() + " task(s) in daily routine for " + date + ".";
         } catch (Exception e) {
             return "Failed to update daily tasks: " + e.getMessage();
@@ -147,6 +154,7 @@ public class DailyRoutineAiTools {
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
+        BuddyToolContext.countToolCall(toolContext);
         try {
             User user = userService.getUserById(userId);
             LocalDate targetDate = LocalDate.parse(date);
@@ -157,14 +165,16 @@ public class DailyRoutineAiTools {
                     .map(UUID::fromString)
                     .collect(Collectors.toList());
 
-            List<UUID> ids = routine.getTasks().stream()
+            List<DailyTask> matching = routine.getTasks().stream()
                     .filter(t -> requestedIds.contains(t.getId()))
-                    .map(t -> t.getId())
-                    .collect(Collectors.toList());
+                    .toList();
+            List<UUID> ids = matching.stream().map(DailyTask::getId).collect(Collectors.toList());
 
             if (ids.isEmpty()) return "No matching tasks found to delete.";
 
+            String names = BuddyChange.quoted(matching.stream().map(DailyTask::getName).toList());
             dailyRoutineService.deleteDailyTasks(ids, ActivityActor.BUDDY);
+            BuddyToolContext.record(toolContext, BuddyChange.day(targetDate, "Removed " + names + " from the plan for " + date));
             return "Successfully deleted " + ids.size() + " task(s) from daily routine for " + date + ".";
         } catch (Exception e) {
             return "Failed to delete daily tasks: " + e.getMessage();

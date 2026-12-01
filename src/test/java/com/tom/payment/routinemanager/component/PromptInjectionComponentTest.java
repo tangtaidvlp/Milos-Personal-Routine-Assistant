@@ -224,18 +224,17 @@ class PromptInjectionComponentTest extends BaseComponentTest {
     // ---------- prompts ----------
 
     private BuddyPrompt planPromptAfterChat(Account who, LocalDate today, String message) throws Exception {
-        mvc.perform(as(who.user, post("/api/ai/chat/daily-routine/" + who.user.id()),
-                Map.of("date", today.toString(), "message", message))).andExpect(status().isOk());
-        ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(aiChatService, atLeastOnce()).chat(captor.capture(), any(), anyString());
-        return captor.getAllValues().get(captor.getAllValues().size() - 1);
+        return chatPrompt(who, todayPage(today), message);
     }
 
     private BuddyPrompt reflectionChatPrompt(Account who, LocalDate today, String message) throws Exception {
-        mvc.perform(as(who.user, post("/api/ai/chat/daily-reflection/" + who.user.id()),
-                Map.of("date", today.toString(), "message", message))).andExpect(status().isOk());
+        return chatPrompt(who, reflectionPage(today), message);
+    }
+
+    private BuddyPrompt chatPrompt(Account who, Map<String, Object> page, String message) throws Exception {
+        sendBuddy(who.user, message, page).andExpect(status().isOk());
         ArgumentCaptor<BuddyPrompt> captor = ArgumentCaptor.forClass(BuddyPrompt.class);
-        verify(reflectionAi, atLeastOnce()).chat(captor.capture(), any(), anyString());
+        verify(buddyAi, atLeastOnce()).chat(captor.capture(), any(), anyString(), any());
         return captor.getAllValues().get(captor.getAllValues().size() - 1);
     }
 }

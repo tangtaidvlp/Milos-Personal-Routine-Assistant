@@ -8,13 +8,8 @@ import com.tom.payment.routinemanager.funcs.ChatKind;
  */
 public enum BuddyCall {
 
-    /** Default routine chat, including onboarding: planning. */
-    DEFAULT_ROUTINE_CHAT(true, ChatKind.DEEP),
-    /** The Today chat: quick day-to-day help. */
-    DAILY_CHAT(true, ChatKind.DAY_TO_DAY),
-    REFLECTION_CHAT(true, ChatKind.DEEP),
-    /** The Personal Target chat (F013 US4): coaching on goals; it can only propose goals. */
-    PERSONAL_TARGET_CHAT(true, ChatKind.DEEP),
+    /** The one Buddy chat (F022): its reply length follows the page in view ({@link BuddyPage#replyKind()}). */
+    CHAT(true, ChatKind.DEEP),
     /** Buddy's reflection note: no tools. */
     REFLECTION_FEEDBACK(false, ChatKind.DEEP);
 

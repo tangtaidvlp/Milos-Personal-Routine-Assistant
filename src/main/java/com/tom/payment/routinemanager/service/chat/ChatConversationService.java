@@ -1,13 +1,11 @@
 package com.tom.payment.routinemanager.service.chat;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 import jakarta.persistence.EntityManager;
 
@@ -25,7 +23,6 @@ import com.tom.payment.routinemanager.config.ChatHistoryProperties;
 import com.tom.payment.routinemanager.dto.ChatHistoryPage;
 import com.tom.payment.routinemanager.dto.ChatMessageDto;
 import com.tom.payment.routinemanager.model.ChatConversation;
-import com.tom.payment.routinemanager.model.ChatConversationType;
 import com.tom.payment.routinemanager.model.ChatMessage;
 import com.tom.payment.routinemanager.model.ChatRole;
 import com.tom.payment.routinemanager.model.User;
@@ -35,11 +32,7 @@ import com.tom.payment.routinemanager.repository.ChatMessageRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/**
- * Stores Buddy conversations and builds Buddy's context from them.
- * One conversation per (user, default routine), per (user, date), per (user, date) reflection (F007)
- * and one Personal Target chat per user (F013 US4).
- */
+/** Stores the user's one Buddy conversation (F022) and builds Buddy's context from it. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -55,78 +48,33 @@ public class ChatConversationService {
     // ---------- lookup ----------
 
     @Transactional(readOnly = true)
-    public Optional<ChatConversation> findDefaultRoutineConversation(UUID userId, UUID defaultRoutineId) {
-        return conversationRepository.findByUser_IdAndTypeAndDefaultRoutineId(
-                userId, ChatConversationType.DEFAULT_ROUTINE, defaultRoutineId);
+    public Optional<ChatConversation> find(UUID userId) {
+        return conversationRepository.findByUser_Id(userId);
     }
 
-    @Transactional(readOnly = true)
-    public Optional<ChatConversation> findDailyConversation(UUID userId, LocalDate date) {
-        return conversationRepository.findByUser_IdAndTypeAndRoutineDate(
-                userId, ChatConversationType.DAILY_ROUTINE, date);
-    }
-
-    /** The reflection chat for a day (F007): separate from that day's planning chat. */
-    @Transactional(readOnly = true)
-    public Optional<ChatConversation> findReflectionConversation(UUID userId, LocalDate date) {
-        return conversationRepository.findByUser_IdAndTypeAndRoutineDate(
-                userId, ChatConversationType.DAILY_REFLECTION, date);
-    }
-
-    /** The Personal Target chat (F013 US4): one per user. */
-    @Transactional(readOnly = true)
-    public Optional<ChatConversation> findPersonalTargetConversation(UUID userId) {
-        return conversationRepository.findByUser_IdAndType(userId, ChatConversationType.PERSONAL_TARGET);
-    }
-
-    public ChatConversation getOrCreatePersonalTargetConversation(User user) {
-        return getOrCreate(
-                () -> findPersonalTargetConversation(user.getId()),
-                () -> ChatConversation.forPersonalTarget(user));
-    }
-
-    public ChatConversation getOrCreateReflectionConversation(User user, LocalDate date) {
-        return getOrCreate(
-                () -> findReflectionConversation(user.getId(), date),
-                () -> ChatConversation.forDailyReflection(user, date));
-    }
-
-    public ChatConversation getOrCreateDefaultRoutineConversation(User user, UUID defaultRoutineId) {
-        return getOrCreate(
-                () -> findDefaultRoutineConversation(user.getId(), defaultRoutineId),
-                () -> ChatConversation.forDefaultRoutine(user, defaultRoutineId));
-    }
-
-    public ChatConversation getOrCreateDailyConversation(User user, LocalDate date) {
-        return getOrCreate(
-                () -> findDailyConversation(user.getId(), date),
-                () -> ChatConversation.forDailyRoutine(user, date));
-    }
-
-    private ChatConversation getOrCreate(Supplier<Optional<ChatConversation>> find, Supplier<ChatConversation> create) {
-        Optional<ChatConversation> existing = find.get();
+    public ChatConversation getOrCreate(User user) {
+        Optional<ChatConversation> existing = find(user.getId());
         if (existing.isPresent()) {
             return existing.get();
         }
         try {
-            return transactionTemplate.execute(status -> conversationRepository.saveAndFlush(create.get()));
+            return transactionTemplate.execute(status -> conversationRepository.saveAndFlush(ChatConversation.of(user)));
         } catch (DataIntegrityViolationException race) {
-            // Another request created it first (unique index on the subject).
-            return find.get().orElseThrow(() -> race);
+            // Another request created it first (unique index on the user).
+            return find(user.getId()).orElseThrow(() -> race);
         }
     }
 
     // ---------- Buddy context ----------
 
-    /** Summary + every message after it, oldest first. */
+    /** Summary + every message after it, oldest first. A user message is prefixed with the page it was sent from. */
     @Transactional(readOnly = true)
-    public ChatContext buildContext(UUID conversationId) {
-        ChatConversation c = conversationRepository.findById(conversationId).orElseThrow();
+    public ChatContext buildContext(ChatConversation c) {
         List<Message> recent = new ArrayList<>();
         for (ChatMessage m : messageRepository.findByConversation_IdAndSeqGreaterThanOrderBySeqAsc(
-                conversationId, c.getSummarizedThroughSeq())) {
+                c.getId(), c.getSummarizedThroughSeq())) {
             recent.add(m.getRole() == ChatRole.USER
-                    ? new UserMessage(m.getContent())
+                    ? new UserMessage(m.getPage() == null ? m.getContent() : "[" + m.getPage() + "] " + m.getContent())
                     : new AssistantMessage(m.getContent()));
         }
         return new ChatContext(c.getSummaryText(), recent);
@@ -135,11 +83,11 @@ public class ChatConversationService {
     // ---------- writes ----------
 
     /**
-     * Stores one user message and Buddy's reply. Called only after the AI
-     * replied, so a failed call stores nothing.
+     * Stores one user message (with the label of the page it was sent from) and Buddy's reply.
+     * Called only after the reply is ready, so a failed call that changed nothing stores nothing.
      */
     @Transactional
-    public void appendExchange(UUID conversationId, String userText, String assistantText) {
+    public void appendExchange(UUID conversationId, String userText, String pageLabel, String assistantText) {
         ChatConversation c = conversationRepository.findByIdForUpdate(conversationId).orElseThrow();
         // With open-in-view the conversation is usually already in this request's persistence
         // context, and the locking query hands back that cached copy. Re-read it now that we
@@ -148,8 +96,8 @@ public class ChatConversationService {
         entityManager.refresh(c);
         long seq = c.getLastMessageSeq();
         Instant now = Instant.now();
-        messageRepository.save(new ChatMessage(c, seq + 1, ChatRole.USER, userText, now));
-        messageRepository.save(new ChatMessage(c, seq + 2, ChatRole.ASSISTANT, assistantText, now));
+        messageRepository.save(new ChatMessage(c, seq + 1, ChatRole.USER, userText, now, pageLabel));
+        messageRepository.save(new ChatMessage(c, seq + 2, ChatRole.ASSISTANT, assistantText, now, null));
         c.setLastMessageSeq(seq + 2);
         events.publishEvent(new ConversationAppendedEvent(conversationId));
     }

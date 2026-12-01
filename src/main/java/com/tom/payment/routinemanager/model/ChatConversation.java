@@ -1,13 +1,10 @@
 package com.tom.payment.routinemanager.model;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -17,17 +14,18 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * One Buddy chat thread for a user: either about a default routine
- * ({@link #defaultRoutineId}) or about one day ({@link #routineDate}).
- * Prod schema: {@code db/F004-chat-history.sql}.
+ * The user's one Buddy chat thread (F022). Prod schema: {@code db/F004-chat-history.sql}
+ * then {@code db/F022-unified-buddy-chat.sql}.
  */
 @Entity
-@Table(name = "chat_conversation")
+@Table(name = "chat_conversation",
+        uniqueConstraints = @UniqueConstraint(name = "ux_chat_conversation_user", columnNames = "user_id"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -40,18 +38,6 @@ public class ChatConversation {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "type", nullable = false, length = 32)
-    private ChatConversationType type;
-
-    /** Set only for DEFAULT_ROUTINE. Plain column, not a FK, so deleting a routine never touches history. */
-    @Column(name = "default_routine_id")
-    private UUID defaultRoutineId;
-
-    /** Set only for DAILY_ROUTINE and DAILY_REFLECTION. */
-    @Column(name = "routine_date")
-    private LocalDate routineDate;
 
     /** Highest message seq assigned in this conversation. */
     @Column(name = "last_message_seq", nullable = false)
@@ -86,34 +72,9 @@ public class ChatConversation {
         updatedAt = Instant.now();
     }
 
-    public static ChatConversation forDefaultRoutine(User user, UUID defaultRoutineId) {
+    public static ChatConversation of(User user) {
         ChatConversation c = new ChatConversation();
         c.user = user;
-        c.type = ChatConversationType.DEFAULT_ROUTINE;
-        c.defaultRoutineId = defaultRoutineId;
-        return c;
-    }
-
-    public static ChatConversation forDailyRoutine(User user, LocalDate date) {
-        ChatConversation c = new ChatConversation();
-        c.user = user;
-        c.type = ChatConversationType.DAILY_ROUTINE;
-        c.routineDate = date;
-        return c;
-    }
-
-    public static ChatConversation forPersonalTarget(User user) {
-        ChatConversation c = new ChatConversation();
-        c.user = user;
-        c.type = ChatConversationType.PERSONAL_TARGET;
-        return c;
-    }
-
-    public static ChatConversation forDailyReflection(User user, LocalDate date) {
-        ChatConversation c = new ChatConversation();
-        c.user = user;
-        c.type = ChatConversationType.DAILY_REFLECTION;
-        c.routineDate = date;
         return c;
     }
 }

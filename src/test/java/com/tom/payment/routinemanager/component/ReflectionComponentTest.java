@@ -36,7 +36,7 @@ import com.tom.payment.routinemanager.support.TestUser;
 
 /**
  * Flow: a user records what really happened on a day next to the plan, gets Buddy's
- * note, and chats about the day (F007). Today is Wednesday 2026-11-18 (test clock).
+ * note, and chats about the day (F007; the chat is in BuddyChatComponentTest). Today is Wednesday 2026-11-18 (test clock).
  * Plan-vs-reality grouping rules are in unit/ReflectionComparisonServiceTest.
  */
 class ReflectionComponentTest extends BaseComponentTest {
@@ -146,7 +146,7 @@ class ReflectionComponentTest extends BaseComponentTest {
         mvc.perform(as(user, post(base(user, tomorrow) + "/tasks"),
                         List.of(Map.of("name", "X", "startTime", "10:00", "durationMinutes", 10))))
                 .andExpect(error(HttpStatus.BAD_REQUEST));
-        sendChat(user, tomorrow, "hi").andExpect(error(HttpStatus.BAD_REQUEST));
+        sendBuddy(user, "hi", reflectionPage(tomorrow)).andExpect(error(HttpStatus.BAD_REQUEST));
     }
 
     @Test
@@ -248,54 +248,9 @@ class ReflectionComponentTest extends BaseComponentTest {
         ok(as(user, post(base(user, today))));
         String first = ok(as(user, post(base(user, today) + "/feedback"))).at("/feedback/text").asText();
 
-        doThrow(new RuntimeException("AI down")).when(reflectionAi).feedback(any(), any());
+        doThrow(new RuntimeException("AI down")).when(buddyAi).feedback(any(), any());
         mvc.perform(as(user, post(base(user, today) + "/feedback"))).andExpect(error(HttpStatus.SERVICE_UNAVAILABLE));
         assertEquals(first, ok(as(user, get(base(user, today)))).at("/feedback/text").asText());
-    }
-
-    // ---------- US3: reflection chat ----------
-
-    @Test
-    void reflectionChatHasItsOwnThread() throws Exception {
-        TestUser user = newUser("reflect");
-        LocalDate today = clock.today();
-        ok(as(user, post(base(user, today))));
-        sendChat(user, today, "I skipped the gym").andExpect(status().isOk());
-        sendChat(user, today, "and read for 30 minutes").andExpect(status().isOk());
-
-        String reflectionHistory = "/api/ai/chat/daily-reflection/" + user.id() + "/" + today + "/messages";
-        JsonNode history = ok(as(user, get(reflectionHistory)));
-        assertEquals(4, history.get("messages").size());
-        assertEquals("I skipped the gym", history.get("messages").get(0).get("content").asText());
-
-        JsonNode daily = ok(as(user, get("/api/ai/chat/daily-routine/" + user.id() + "/" + today + "/messages")));
-        assertEquals(0, daily.get("messages").size());
-
-        JsonNode page = ok(as(user, get(reflectionHistory).param("limit", "2")));
-        assertEquals(2, page.get("messages").size());
-        assertTrue(page.get("hasMore").asBoolean());
-    }
-
-    @Test
-    void chatNeedsAnExistingReflectionAndAMessage() throws Exception {
-        TestUser user = newUser("reflect");
-        LocalDate today = clock.today();
-        sendChat(user, today, "hello").andExpect(error(HttpStatus.NOT_FOUND));
-        ok(as(user, post(base(user, today))));
-        sendChat(user, today, "  ").andExpect(error(HttpStatus.BAD_REQUEST));
-    }
-
-    @Test
-    void chatAiFailureIs503AndNothingIsStored() throws Exception {
-        TestUser user = newUser("reflect");
-        LocalDate today = clock.today();
-        ok(as(user, post(base(user, today))));
-        doThrow(new RuntimeException("provider down"))
-                .when(reflectionAi).chat(any(), any(), any());
-
-        sendChat(user, today, "hello").andExpect(error(HttpStatus.SERVICE_UNAVAILABLE));
-        JsonNode history = ok(as(user, get("/api/ai/chat/daily-reflection/" + user.id() + "/" + today + "/messages")));
-        assertEquals(0, history.get("messages").size());
     }
 
     // ---------- helpers ----------
@@ -341,10 +296,5 @@ class ReflectionComponentTest extends BaseComponentTest {
 
     private JsonNode ok(MockHttpServletRequestBuilder request) throws Exception {
         return read(mvc.perform(request).andExpect(status().isOk()));
-    }
-
-    private ResultActions sendChat(TestUser user, LocalDate date, String message) throws Exception {
-        return mvc.perform(as(user, post("/api/ai/chat/daily-reflection/" + user.id()),
-                Map.of("date", date.toString(), "message", message)));
     }
 }

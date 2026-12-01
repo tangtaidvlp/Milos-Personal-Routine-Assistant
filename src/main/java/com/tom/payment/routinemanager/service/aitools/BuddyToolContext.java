@@ -1,6 +1,7 @@
 package com.tom.payment.routinemanager.service.aitools;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.ai.chat.model.ToolContext;
@@ -12,6 +13,7 @@ import org.springframework.ai.chat.model.ToolContext;
 public final class BuddyToolContext {
 
     public static final String USER_ID = "userId";
+    public static final String TURN = "turn";
     /** What a tool replies when it has no signed-in user: nothing is changed. */
     public static final String NO_USER = "Not done: no signed-in user.";
 
@@ -20,6 +22,27 @@ public final class BuddyToolContext {
 
     public static Map<String, Object> of(UUID userId) {
         return Map.of(USER_ID, userId);
+    }
+
+    public static Map<String, Object> of(BuddyTurn turn) {
+        return Map.of(USER_ID, turn.userId(), TURN, turn);
+    }
+
+    public static Optional<BuddyTurn> turn(ToolContext context) {
+        Object value = context == null || context.getContext() == null ? null : context.getContext().get(TURN);
+        return value instanceof BuddyTurn turn ? Optional.of(turn) : Optional.empty();
+    }
+
+    /** Counts one tool call of the message's turn (none for a direct call). @throws BuddyTurnLimitException past the cap */
+    public static void countToolCall(ToolContext context) {
+        if (!turn(context).map(BuddyTurn::allowToolCall).orElse(true)) {
+            throw new BuddyTurnLimitException();
+        }
+    }
+
+    /** Records a change on the message's turn, if the call came from a chat message. */
+    public static void record(ToolContext context, BuddyChange change) {
+        turn(context).ifPresent(t -> t.record(change));
     }
 
     /** @throws IllegalStateException when the context has no valid user id (the tool then refuses) */

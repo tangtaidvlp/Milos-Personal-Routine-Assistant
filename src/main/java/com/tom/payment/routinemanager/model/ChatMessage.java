@@ -50,7 +50,11 @@ public class ChatMessage {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    public ChatMessage(ChatConversation conversation, long seq, ChatRole role, String content, Instant createdAt) {
+    /** User messages only: label of the page in view when sent (F022). Never returned by the API. */
+    @Column(name = "page", length = 64)
+    private String page;
+
+    public ChatMessage(ChatConversation conversation, long seq, ChatRole role, String content, Instant createdAt, String page) {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("Chat message content must not be blank");
         }
@@ -59,5 +63,6 @@ public class ChatMessage {
         this.role = role;
         this.content = content;
         this.createdAt = createdAt;
+        this.page = page;
     }
 }

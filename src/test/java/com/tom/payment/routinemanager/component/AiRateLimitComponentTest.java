@@ -5,7 +5,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,12 +35,12 @@ class AiRateLimitComponentTest extends BaseComponentTest {
         for (int i = 1; i <= PER_MINUTE; i++) {
             chat(user, "m" + i).andExpect(status().isOk());
         }
-        clearInvocations(personalTargetAi);
+        clearInvocations(buddyAi);
 
         chat(user, "one too many").andExpect(error(HttpStatus.TOO_MANY_REQUESTS))
                 .andExpect(jsonPath("$.message").value(AiRateLimiter.TOO_FAST));
 
-        verify(personalTargetAi, never()).chat(any(), any(), any());
+        verify(buddyAi, never()).chat(any(), any(), any(), any());
         JsonNode messages = history(user).get("messages"); // newest page
         assertEquals("m" + PER_MINUTE, messages.get(messages.size() - 2).get("content").asText());
     }
@@ -60,11 +59,10 @@ class AiRateLimitComponentTest extends BaseComponentTest {
     }
 
     private ResultActions chat(TestUser user, String message) throws Exception {
-        return mvc.perform(as(user, post("/api/ai/chat/personal-target/" + user.id()), Map.of("message", message)));
+        return sendBuddy(user, message, OTHER_PAGE);
     }
 
     private JsonNode history(TestUser user) throws Exception {
-        return read(mvc.perform(as(user, get("/api/ai/chat/personal-target/" + user.id() + "/messages")))
-                .andExpect(status().isOk()));
+        return buddyHistory(user);
     }
 }

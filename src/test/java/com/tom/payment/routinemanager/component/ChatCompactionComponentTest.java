@@ -13,11 +13,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -63,12 +61,12 @@ class ChatCompactionComponentTest extends BaseComponentTest {
 
         send(user, "next");
         ArgumentCaptor<ChatContext> captor = ArgumentCaptor.forClass(ChatContext.class);
-        verify(aiChatService).chat(any(), captor.capture(), eq("next"));
+        verify(buddyAi).chat(any(), captor.capture(), eq("next"), any());
         assertNotNull(captor.getValue().summary());
         assertEquals(0, captor.getValue().recentMessages().size(), "everything up to seq 20 is in the summary");
 
         send(user, "after that");
-        verify(aiChatService).chat(any(), captor.capture(), eq("after that"));
+        verify(buddyAi).chat(any(), captor.capture(), eq("after that"), any());
         assertEquals(2, captor.getValue().recentMessages().size());
     }
 
@@ -95,16 +93,14 @@ class ChatCompactionComponentTest extends BaseComponentTest {
     }
 
     private void send(TestUser user, String message) throws Exception {
-        mvc.perform(as(user, post("/api/ai/chat/daily-routine/" + user.id()),
-                        Map.of("date", DAY.toString(), "message", message)))
-                .andExpect(status().isOk());
+        sendBuddy(user, message, todayPage(DAY)).andExpect(status().isOk());
     }
 
     private ChatConversation conversation(TestUser user) {
-        return conversations.findDailyConversation(user.id(), DAY).orElseThrow();
+        return conversations.find(user.id()).orElseThrow();
     }
 
     private String historyUrl(TestUser user) {
-        return "/api/ai/chat/daily-routine/" + user.id() + "/" + DAY + "/messages";
+        return "/api/v1/users/" + user.id() + "/buddy/messages";
     }
 }

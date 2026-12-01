@@ -11,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.tom.payment.routinemanager.dto.ReflectionView;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.service.AiRateLimiter;
+import com.tom.payment.routinemanager.service.BuddyAiService;
 import com.tom.payment.routinemanager.service.BuddyCall;
 import com.tom.payment.routinemanager.service.BuddyContextService;
 import com.tom.payment.routinemanager.service.BuddyPage;
@@ -32,7 +33,7 @@ public class ReflectionFeedbackService {
     public static final String AI_UNAVAILABLE = "Buddy is unavailable right now";
 
     private final ReflectionService reflectionService;
-    private final ReflectionAiService reflectionAi;
+    private final BuddyAiService buddyAi;
     private final AiRateLimiter rateLimiter;
     private final BuddyContextService buddyContext;
 
@@ -49,7 +50,7 @@ public class ReflectionFeedbackService {
         try {
             BuddyPrompt prompt = buddyContext.build(user, BuddyCall.REFLECTION_FEEDBACK,
                     new BuddyPage.Reflection(date, view), localTime, ChatContext.empty());
-            note = reflectionAi.feedback(prompt, view);
+            note = buddyAi.feedback(prompt, view);
         } catch (RuntimeException e) {
             log.warn("Reflection feedback failed for user {} on {}", user.getId(), date, e);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, AI_UNAVAILABLE);
