@@ -26,11 +26,12 @@ public class DefaultRoutine {
     private String name;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private RoutineTypeEnum routineType;
 
     @JsonBackReference
     @ManyToOne
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @JsonManagedReference

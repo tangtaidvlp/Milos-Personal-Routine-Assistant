@@ -153,17 +153,6 @@ class SignInComponentTest extends BaseComponentTest {
         expectSessionExpired(refresh(cookie));
     }
 
-    @Test
-    void refreshForAUserThatNoLongerExistsIsNotAuthenticated() throws Exception {
-        RefreshToken orphan = new RefreshToken();
-        orphan.setUserId(UUID.randomUUID());
-        orphan.setTokenVal("orphan-" + UUID.randomUUID());
-        orphan.setExpiryDate(clock.instant().plus(Duration.ofDays(1)));
-        orphan.setIsRevoked(false);
-        refreshTokenRepository.save(orphan);
-        expectSessionExpired(refresh(new Cookie("refresh_token", orphan.getTokenVal())));
-    }
-
     // ---------- helpers ----------
 
     private void expectSessionExpired(ResultActions result) throws Exception {

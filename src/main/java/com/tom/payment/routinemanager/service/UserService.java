@@ -31,7 +31,8 @@ public class UserService {
     @Transactional
     public User createUserAndDefaultRoutine(User user) {
         user.setCreatedAt(clock.instant());
-        User savedUser = userRepository.save(user);
+        // Flush now so a duplicate email (B018) fails here, inside AuthenticationService.register.
+        User savedUser = userRepository.saveAndFlush(user);
         
         // One empty default routine per type: weekday (DAILY) and weekend (specs/.done.002-onboarding-instruction).
         DefaultRoutine weekday = new DefaultRoutine();
