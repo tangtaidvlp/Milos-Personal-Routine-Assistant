@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -29,6 +30,7 @@ import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.repository.DailyTaskRepository;
+import com.tom.payment.routinemanager.repository.UserRepository;
 import com.tom.payment.routinemanager.service.activity.ActivityRecorder;
 
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 public class DailyRoutineService {
 
     private final UserService userService;
+    private final UserRepository userRepository;
     private final DefaultRoutineService defaultRoutineService;
     private final DailyRoutineRepository dailyRoutineRepository;
     private final DailyTaskRepository dailyTaskRepository;
@@ -85,6 +88,13 @@ public class DailyRoutineService {
     }
 
     private DailyRoutine createDailyRoutineFromDefault(User user, LocalDate date) {
+        // B017: one create at a time per user; a day made by a parallel request is returned as is.
+        userRepository.findLockedById(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        Optional<DailyRoutine> existing = dailyRoutineRepository.findByUserAndDate(user, date);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
         log.info("Creating daily routine for user {} on date {}", user.getId(), date);
         // Weekend dates copy the weekend routine when it has tasks, otherwise the weekday one.
         DefaultRoutine defaultRoutine = defaultRoutineService.resolveTemplateFor(user, date);

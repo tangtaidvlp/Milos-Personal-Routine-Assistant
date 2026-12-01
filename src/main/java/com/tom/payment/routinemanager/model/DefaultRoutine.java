@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(name = "ux_default_routine_user_type", columnNames = {"user_id", "routine_type"}))
 @Getter
 @Setter
 @NoArgsConstructor

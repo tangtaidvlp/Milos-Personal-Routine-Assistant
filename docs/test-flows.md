@@ -107,6 +107,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Spring Security + JWT filter: valid token accepted; missing, non-Bearer, garbage, tampered or foreign-signed token → 401 with the `ApiError` body | `JwtSecurityIntegrationTest` (6) | H2 and Postgres |
 | PostgreSQL row lock on a conversation: concurrent chat messages get unique, gap-free sequence numbers | `ChatSequenceLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
 | PostgreSQL row lock on the user for the 3-goal limit: concurrent goal saves never make a 4th goal (F013) | `GoalLimitLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
+| PostgreSQL row lock + unique constraints for day plans: parallel loads of today (or of the weekend routine) create one row, all 200 (B017) | `DayPlanCreateLockingIntegrationTest` (2) | Postgres only (`@RequiresPostgres`) |
 
 ## 5. Endpoint coverage
 
