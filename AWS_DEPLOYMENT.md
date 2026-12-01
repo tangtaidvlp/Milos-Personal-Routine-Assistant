@@ -3,9 +3,9 @@
 **Goal:** cheapest viable production hosting for the Spring Boot API on EC2, with the
 React SPA served free from GitHub Pages.
 
-**Target cost: ~$6.30/month, running ~1 week a month on-demand (~$21/month if it ran 24/7).**
+**Target cost: ~$17/month on-demand, ~$12/month with a 1-year Savings Plan.**
 
-> Prices are approximate, `ap-southeast-1` (Singapore), as of Nov 2026. Verify against the
+> Prices are approximate, `us-east-1`, as of early 2026. Verify against the
 > [AWS Pricing Calculator](https://calculator.aws) before committing.
 
 ---
@@ -28,7 +28,7 @@ no NAT gateway, no S3 website bucket, no CloudFront.
   │  app.example.com    │                   │   credentialed)
   │  CNAME → GitHub     │                   ▼
   │  Pages (React SPA)  │    ┌──────────────────────────────┐
-  │  free, CDN, TLS     │    │   EC2 t4g.small (Graviton)   │
+  │  free, CDN, TLS     │    │   EC2 t3.small   │
   └─────────────────────┘    │   api.example.com            │
                              │                              │
                              │  ┌────────────────────────┐  │
@@ -47,7 +47,10 @@ no NAT gateway, no S3 website bucket, no CloudFront.
                              │  │ Postgres :5432         │  │
                              │  │  volume: pgdata        │  │
                              │  └────────────────────────┘  │
-                             └──────────────────────────────┘
+                             └──────────────┬───────────────┘
+                                            │ nightly pg_dump
+                                            ▼
+                                    S3 (backups, ~$0.10/mo)
 
                              ── outbound ──> Google Gemini API
 ```
@@ -56,7 +59,7 @@ no NAT gateway, no S3 website bucket, no CloudFront.
 `example.com`.** They are different *origins* (different hostnames), so CORS
 applies and must be configured. But they are the same *site*, so the refresh
 cookie stays first-party and `SameSite=Strict` keeps working — in every browser,
-Safari included.su
+Safari included.
 
 Serving the SPA from the raw `<user>.github.io` hostname instead would make it
 cross-*site*, because `github.io` is on the Public Suffix List. The refresh cookie
@@ -76,7 +79,7 @@ These are the four things that silently turn a $12 project into a $90 one.
 | Tempting AWS service | Cost/month | Why we skip it |
 |---|---|---|
 | Application Load Balancer | ~$16–20 | More than the server. Caddy terminates TLS for free. |
-| RDS `db.t4g.micro` | ~$15 + storage | Postgres in a container on the same box is free. |
+| RDS `db.t3.micro` | ~$15 + storage | Postgres in a container on the same box is free. |
 | NAT Gateway | ~$32 + data | Only needed for private subnets. We use one public subnet. |
 | CloudFront + S3 for the SPA | ~$1–5 | GitHub Pages already hosts and CDN-serves the SPA, free. |
 
@@ -91,49 +94,40 @@ when you need more than one app instance. Neither is true on day one.
 
 ## 3. Cost breakdown
 
-| Item | Spec | ~1 week/month (168 h) | 24/7 (730 h) |
-|---|---:|---:|---:|
-| EC2 `t4g.small` on-demand | 2 vCPU, 2 GB, ARM, $0.0212/hr | $3.56 | $15.48 |
-| EBS `gp3` root volume | 20 GB, $0.096/GB-month (billed while stopped) | $1.92 | $1.92 |
-| Public IPv4 address (dynamic) | 1 address, $0.005/hr | $0.84 | $3.65 |
-| Data transfer out | first 100 GB free | $0.00 | $0.00 |
-| DNS — Namecheap (registrar) | — | $0.00 | $0.00 |
-| **Total (on-demand)** | | **~$6.32** | **~$21.05** |
-
-The plan is ~1 week of running a month; the 24/7 column is the ceiling.
+| Item | Spec | Monthly |
+|---|---:|---:|
+| EC2 `t3.small` on-demand | 2 vCPU, 2 GB, ARM | $12.26 |
+| EBS `gp3` root volume | 20 GB | $1.60 |
+| Public IPv4 address | 1 address | $3.65 |
+| Data transfer out | first 100 GB free | $0.00 |
+| S3 backups | ~1 GB, Standard-IA | $0.10 |
+| DNS — Cloudflare free tier | — | $0.00 |
+| **Total (on-demand)** | | **~$17.61** |
+| **Total (1-yr Savings Plan, no upfront)** | | **~$13.00** |
 
 **Notes on the line items:**
 
 - **Public IPv4 is no longer free.** Since February 2024 AWS charges $0.005/hour
   for *every* public IPv4 address, attached or not. It is unavoidable unless you
   go IPv6-only, which is not practical for a public web app.
-- **Dynamic IP, no Elastic IP.** The instance is stopped most of the time. A
-  dynamic IP is billed only while the instance runs; an Elastic IP is billed
-  while stopped too. The IP changes on each start, so update the `api.` A record
-  in Namecheap (TTL 1 min). While stopped, only EBS (~$1.92) is billed;
-  EC2 and IP cost scale with the hours it runs (~$0.026/hr together).
-- **No Savings Plan.** It is a 1-year commitment that can't be cancelled and is
-  billed every hour, even while the instance is stopped. It only pays off when
-  running more than ~70% of the time for the whole year, which this setup won't.
-- **Route 53** would add $0.50/month per hosted zone. Namecheap's own DNS is free
-  and enough here; its free Dynamic DNS can automate the A record update later.
-- **Graviton (`t4g`) is ~20% cheaper than `t3`** for the same specs. Your
-  `eclipse-temurin:25` base image publishes `arm64` variants, so this is free
-  money — see the build caveat in §9.
+- **Route 53** would add $0.50/month per hosted zone. Cloudflare's free tier does
+  the same job at zero, and gives you a free proxy/CDN in front. Use Cloudflare
+  unless you need Route 53's AWS integrations.
 - **A domain is now mandatory, not optional.** The SPA is served over HTTPS by
   Pages, so the API must also be HTTPS on a real hostname (§1). Registration runs
   ~$10–15/year — about $1/month, outside the AWS bill and not in the table above.
-- **Region.** `ap-southeast-1` (Singapore) is chosen for latency to users in Asia.
-  It runs ~20% above `us-east-1` (where the same build is ~$17.61/month).
+- **Region.** `us-east-1` is the cheapest. `ap-southeast-1` (Singapore) runs
+  ~15–20% higher but will cut a couple hundred ms of latency if your users are in
+  Asia. Pick based on where people actually are, not on the price alone.
 
 ### Cheaper alternative: Lightsail
 
 Being honest about this since the ask was "cheapest": **AWS Lightsail's $10/month
 plan** (2 GB RAM, 2 vCPU, 60 GB SSD, 3 TB transfer) bundles the instance, storage,
-and the public IP into one flat price — cheaper than the equivalent
+and the public IP into one flat price — roughly $7/month less than the equivalent
 EC2 build above, with simpler networking.
 
-Choose **EC2** if you want IAM roles, security groups, SSM, and a
+Choose **EC2** if you want IAM roles, security groups, SSM, Savings Plans, and a
 clean path to scaling. Choose **Lightsail** if you want the lowest number and
 don't need those. The container setup in this document is identical either way.
 
@@ -141,7 +135,7 @@ don't need those. The container setup in this document is identical either way.
 
 ## 4. Instance sizing
 
-`t4g.small` (2 GB) is the recommended floor. `t4g.micro` (1 GB) will save ~$7.70/month
+`t3.small` (2 GB) is the recommended floor. `t3.micro` (1 GB) will save $6/month
 and *can* work, but Java 25 + Postgres + Caddy in 1 GB leaves no headroom and you
 will meet the OOM killer.
 
@@ -164,7 +158,7 @@ sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
-**On burst credits:** `t4g` is a burstable instance. A Spring Boot cold start will
+**On burst credits:** `t3` is a burstable instance. A Spring Boot cold start will
 eat CPU credits, but steady-state traffic for an app this size stays well under
 the baseline. Keep `unlimited` mode **off** to avoid surprise charges, and watch
 the `CPUCreditBalance` CloudWatch metric for the first week.
@@ -228,7 +222,7 @@ Two deliberate changes from a same-origin setup:
   through untouched.
 
 Caddy obtains and renews a Let's Encrypt certificate automatically on first boot.
-Point the `api.example.com` A record at the instance's current public IP *before* starting it, or the
+Point the `api.example.com` A record at the Elastic IP *before* starting it, or the
 ACME challenge fails.
 
 ### `docker-compose.prod.yml`
@@ -453,7 +447,7 @@ with `.authenticated()`. Verified with a token-less `curl` returning 401.
 ## 8. Instance setup
 
 ```bash
-# Amazon Linux 2023, t4g.small, 20GB gp3
+# Amazon Linux 2023, t3.small, 20GB gp3
 sudo dnf update -y
 sudo dnf install -y docker git postgresql17
 sudo systemctl enable --now docker
@@ -520,11 +514,6 @@ Pages provisions the certificate, but only once the DNS record resolves.
 **Backend → EC2.** Cheapest workable flow, GitHub Actions builds and the box pulls:
 
 1. **Build the JAR** in CI (`./gradlew bootJar`).
-2. **Build the image for `linux/arm64`.** Your Dockerfile's
-   `eclipse-temurin:25` has arm64 variants, but a runner on x86 produces an x86
-   image that will not run on Graviton. Use
-   `docker buildx build --platform linux/arm64`, or simply build on the instance
-   itself.
 3. **Push to ECR.** The private registry's free tier covers 500 MB/month, which
    fits one image if you prune old tags. Docker Hub public is the free
    alternative — only if the image contains nothing sensitive.
@@ -556,11 +545,8 @@ instance and an ALB — roughly triple the cost.
 
 ## 10. Backups
 
-**S3 backups are disabled for now** (cost, and the instance is mostly stopped so a
-nightly cron would rarely run). Until they are turned on, the only copy of the data
-is the EBS volume: terminating the instance or losing the volume loses all data.
-
-To turn them on later, run this nightly cron job:
+Self-hosted Postgres means backups are entirely your responsibility. This is the
+real cost of skipping RDS, and it's a nightly cron job:
 
 ```bash
 #!/bin/bash
@@ -597,7 +583,7 @@ Free tier covers what a project this size needs:
 
 When one box is no longer enough, in the order the pressure usually arrives:
 
-1. **Vertical first.** `t4g.small` → `medium` → `large`. A single resize buys a
+1. **Vertical first.** `t3.small` → `medium` → `large`. A single resize buys a
    long time and costs one reboot.
 2. **Postgres → RDS.** The first thing to split out: managed backups,
    point-in-time recovery, and it takes the memory pressure off the app box.
@@ -627,7 +613,7 @@ something actually hurts.
 
 **Still to do at deploy time:**
 
-- [ ] DNS: `app.example.com` CNAME → `<user>.github.io`; `api.example.com` A → current public IP (update after each start)
+- [ ] DNS: `app.example.com` CNAME → `<user>.github.io`; `api.example.com` A → Elastic IP
 - [ ] Pages custom domain set, `CNAME` file committed, **Enforce HTTPS** ticked
 - [ ] `APP_CORS_ALLOWED_ORIGINS=https://app.example.com` set on the instance
 - [ ] `SPRING_PROFILES_ACTIVE=prod`; confirm it is not using H2
@@ -643,7 +629,7 @@ something actually hurts.
       currently useless without it
 - [ ] Log in, hard-refresh, confirm you stay logged in (Chrome *and* Safari — on
       this same-site setup both should pass)
-- [ ] Backups: S3 backups disabled for now (§10); turn on before the data matters
+- [ ] Nightly backup running **and a restore tested**
 - [ ] Billing alarm set
 
 ---
