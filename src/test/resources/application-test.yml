@@ -17,6 +17,6 @@ spring:
     google:
       genai:
         api-key: test-key-not-used   # lets the context start without GEMINI_API_KEY
-  # open-in-view stays at its default (on), as in the 'test' profile the EC2
-  # backend runs. The 'prod' profile turns it off; see AI-project-docs/bugs.
+  jpa:
+    open-in-view: false     # as in 'prod': entities can't be read lazily while the response is written (bug-0006)
   # Schema: Flyway on Postgres (like prod), Hibernate on H2 (test-h2.yml).

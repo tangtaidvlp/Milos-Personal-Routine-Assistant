@@ -92,6 +92,10 @@ spring:
   profiles:
     active: local
 
+  autoconfigure:
+    # No UserDetailsService is used (JWT only); this stops the "generated security password" log line.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
