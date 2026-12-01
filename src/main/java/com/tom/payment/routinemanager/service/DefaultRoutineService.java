@@ -27,6 +27,7 @@ import com.tom.payment.routinemanager.model.RoutineTaskTemplate;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
 import com.tom.payment.routinemanager.repository.RoutineTaskTemplateRepository;
+import com.tom.payment.routinemanager.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -38,6 +39,7 @@ public class DefaultRoutineService {
     public static final String WEEKEND_ROUTINE_NAME = "Weekend Routine";
 
     private final UserService userService;
+    private final UserRepository userRepository;
     private final DefaultRoutineRepository defaultRoutineRepository;
     private final RoutineTaskTemplateRepository routineTaskTemplateRepository;
     private final TaskColorService taskColorService;
@@ -115,6 +117,13 @@ public class DefaultRoutineService {
                 .orElseGet(() -> {
                     if (type != DefaultRoutine.RoutineTypeEnum.WEEKEND) {
                         throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Default routine not found for user");
+                    }
+                    // B017: one create at a time per user; a routine made by a parallel request is returned as is.
+                    userRepository.findLockedById(userId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                    Optional<DefaultRoutine> existing = defaultRoutineRepository.findByUserAndRoutineType(user, type);
+                    if (existing.isPresent()) {
+                        return existing.get();
                     }
                     DefaultRoutine weekend = new DefaultRoutine();
                     weekend.setName(WEEKEND_ROUTINE_NAME);
