@@ -23,7 +23,7 @@ class ToolLoopLimitTest {
 
     @Test
     void theCapThrowsAndOnlyThatExceptionEndsTheLoop() {
-        BuddyTurn turn = new BuddyTurn(UUID.randomUUID(), new BuddyPage.Other(), null, 2);
+        BuddyTurn turn = new BuddyTurn(UUID.randomUUID(), new BuddyPage.Other(), "Other", null, 2);
         ToolContext ctx = new ToolContext(BuddyToolContext.of(turn));
         BuddyToolContext.countToolCall(ctx);
         BuddyToolContext.countToolCall(ctx);

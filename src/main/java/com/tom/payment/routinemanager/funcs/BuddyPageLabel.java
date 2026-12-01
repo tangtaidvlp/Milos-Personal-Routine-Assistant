@@ -12,6 +12,11 @@ public final class BuddyPageLabel {
     private BuddyPageLabel() {
     }
 
+    /** The text with its page label in front, or the text alone when there is no label. */
+    public static String tag(String label, String text) {
+        return label == null ? text : "[" + label + "] " + text;
+    }
+
     /** @param routineType type of the default routine when the page is one (the page itself only has its id) */
     public static String of(BuddyPage page, RoutineTypeEnum routineType) {
         return switch (page) {

@@ -22,7 +22,7 @@ class BuddyTurnTest {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 4);
 
     private static BuddyTurn turn(int max) {
-        return new BuddyTurn(UUID.randomUUID(), new BuddyPage.Other(), null, max);
+        return new BuddyTurn(UUID.randomUUID(), new BuddyPage.Other(), "Other", null, max);
     }
 
     @Test

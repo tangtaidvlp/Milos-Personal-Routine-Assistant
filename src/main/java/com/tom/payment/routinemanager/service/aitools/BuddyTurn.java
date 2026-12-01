@@ -17,14 +17,16 @@ public class BuddyTurn {
 
     private final UUID userId;
     private final BuddyPage page;
+    private final String pageLabel;
     private final GoalProposalTool goalTool;
     private final int maxToolCalls;
     private final List<BuddyChange> changes = new ArrayList<>();
     private int toolCalls;
 
-    public BuddyTurn(UUID userId, BuddyPage page, PersonalGoalService goals, int maxToolCalls) {
+    public BuddyTurn(UUID userId, BuddyPage page, String pageLabel, PersonalGoalService goals, int maxToolCalls) {
         this.userId = userId;
         this.page = page;
+        this.pageLabel = pageLabel;
         this.goalTool = new GoalProposalTool(userId, goals);
         this.maxToolCalls = maxToolCalls;
     }
@@ -35,6 +37,10 @@ public class BuddyTurn {
 
     public BuddyPage page() {
         return page;
+    }
+
+    public String pageLabel() {
+        return pageLabel;
     }
 
     public GoalProposalTool goalTool() {

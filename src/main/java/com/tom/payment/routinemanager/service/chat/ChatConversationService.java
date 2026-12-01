@@ -23,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.tom.payment.routinemanager.config.ChatHistoryProperties;
 import com.tom.payment.routinemanager.dto.ChatHistoryPage;
 import com.tom.payment.routinemanager.dto.ChatMessageDto;
+import com.tom.payment.routinemanager.funcs.BuddyPageLabel;
 import com.tom.payment.routinemanager.funcs.ChatReplayRules;
 import com.tom.payment.routinemanager.model.ChatConversation;
 import com.tom.payment.routinemanager.model.ChatMessage;
@@ -77,7 +78,7 @@ public class ChatConversationService {
         for (ChatMessage m : messageRepository.findByConversation_IdAndSeqGreaterThanOrderBySeqAsc(
                 c.getId(), c.getSummarizedThroughSeq())) {
             recent.add(m.getRole() == ChatRole.USER
-                    ? new UserMessage(m.getPage() == null ? m.getContent() : "[" + m.getPage() + "] " + m.getContent())
+                    ? new UserMessage(BuddyPageLabel.tag(m.getPage(), m.getContent()))
                     : new AssistantMessage(m.getContent()));
         }
         return new ChatContext(c.getSummaryText(), ChatReplayRules.join(recent));

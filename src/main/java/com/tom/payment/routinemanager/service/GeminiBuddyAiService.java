@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
 import com.tom.payment.routinemanager.dto.ReflectionView;
+import com.tom.payment.routinemanager.funcs.BuddyPageLabel;
 import com.tom.payment.routinemanager.service.aitools.BuddyReadTools;
 import com.tom.payment.routinemanager.service.aitools.BuddyToolContext;
 import com.tom.payment.routinemanager.service.aitools.BuddyTurn;
@@ -51,7 +52,7 @@ public class GeminiBuddyAiService implements BuddyAiService {
         String content = chatClient.prompt()
                 .system(prompt.systemText())
                 .messages(context.recentMessages())
-                .user(userMessage)
+                .user(BuddyPageLabel.tag(turn.pageLabel(), userMessage))
                 .tools(dailyRoutineAiTools, defaultRoutineAiTools, reflectionAiTools, buddyReadTools, turn.goalTool())
                 .toolContext(BuddyToolContext.of(turn))
                 .call()
