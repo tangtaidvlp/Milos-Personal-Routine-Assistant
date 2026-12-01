@@ -62,7 +62,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                              HttpHeaders headers,
                                                              HttpStatusCode statusCode,
                                                              WebRequest request) {
-        ApiError error = ApiError.of(statusCode.value(), reasonFor(statusCode), ex.getMessage());
+        String message = ex.getMessage();
+        if (statusCode.is5xxServerError()) {
+            // The framework message can carry class names (bug-0006): log it, send a fixed text.
+            log.error("Framework exception", ex);
+            message = "Unexpected error";
+        }
+        ApiError error = ApiError.of(statusCode.value(), reasonFor(statusCode), message);
         return super.handleExceptionInternal(ex, error, headers, statusCode, request);
     }
 

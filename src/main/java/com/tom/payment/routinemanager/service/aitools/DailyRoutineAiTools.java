@@ -136,7 +136,7 @@ public class DailyRoutineAiTools {
             List<DailyTask> toUpdate = new ArrayList<>();
             for (DailyTaskUpdateInput u : updates) {
                 UUID taskId = UUID.fromString(u.taskId());
-                DailyTask existing = routine.getTasks().stream()
+                DailyTask existing = dailyRoutineService.tasksOf(routine).stream()
                         .filter(t -> t.getId().equals(taskId))
                         .findFirst()
                         .orElseThrow(() -> new RuntimeException("Task id '" + u.taskId() + "' not found in daily routine for " + date));
@@ -191,7 +191,7 @@ public class DailyRoutineAiTools {
                     .map(UUID::fromString)
                     .collect(Collectors.toList());
 
-            List<DailyTask> matching = routine.getTasks().stream()
+            List<DailyTask> matching = dailyRoutineService.tasksOf(routine).stream()
                     .filter(t -> requestedIds.contains(t.getId()))
                     .toList();
             List<UUID> ids = matching.stream().map(DailyTask::getId).collect(Collectors.toList());

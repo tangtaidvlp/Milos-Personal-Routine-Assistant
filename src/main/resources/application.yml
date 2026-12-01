@@ -92,12 +92,18 @@ spring:
   profiles:
     active: local
 
+  autoconfigure:
+    # No UserDetailsService is used (JWT only); this stops the "generated security password" log line.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       # Flyway (db/migration) owns the schema; Hibernate only checks it.
       # Only 'fast' and the H2 tests let Hibernate build it.
       ddl-auto: validate
+    # Off in every profile: controllers return DTOs built inside the transaction (bug-0006).
+    open-in-view: false
 
   ai:
     active: true

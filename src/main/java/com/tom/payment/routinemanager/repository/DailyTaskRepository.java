@@ -14,6 +14,9 @@ import java.util.UUID;
 @Repository
 public interface DailyTaskRepository extends JpaRepository<DailyTask, UUID> {
 
+    /** A day's tasks read without the lazy list, so callers need no open session (bug-0005). */
+    List<DailyTask> findByDailyRoutine(com.tom.payment.routinemanager.model.DailyRoutine routine);
+
     /** The user's tasks on days in the range, for day outcomes (F020). A date with no row has no plan. */
     @Query("select new com.tom.payment.routinemanager.funcs.DayTaskRow(r.date, t.name, t.completed, t.routineItemId) "
             + "from DailyTask t join t.dailyRoutine r "
