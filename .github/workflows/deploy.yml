@@ -1,0 +1,103 @@
+name: CD                                   # Name shown in the GitHub Actions tab
+
+# Manual deploy to the EC2 instance. Run it from Actions > CD > "Run workflow".
+# Image: GitHub Container Registry (free for public images).
+# AWS access: GitHub OIDC role (no static keys); EC2 access: SSM (no SSH).
+on:                                        # What starts this workflow
+  workflow_dispatch:                       # Only the "Run workflow" button (pick a branch there; use main)
+
+permissions:                               # Rights of the job's GitHub token
+  id-token: write                          # Allows requesting an OIDC token to log in to AWS
+  contents: read                           # Allows checking out the repo
+  packages: write                          # Allows pushing the image to ghcr.io
+
+concurrency:                               # Never run two deploys at once
+  group: deploy-prod                       # All deploys share this lock
+  cancel-in-progress: false                # A second deploy waits instead of killing the first
+
+jobs:                                      # Jobs in this workflow
+  deploy:                                  # The only job
+    runs-on: ubuntu-latest                 # x86_64 runner, so the image matches the t3.small instance
+    environment: CICD                      # Reads vars AWS_ROLE_ARN and EC2_INSTANCE_ID from this environment
+    env:                                   # Variables available to every step
+      AWS_REGION: ap-southeast-1           # Region of the instance
+      IMAGE: ghcr.io/tangtaidvlp/routinemanager   # Image name; must match docker-compose.prod.yml
+      SHA: ${{ github.sha }}               # Commit being deployed; used as an extra image tag for rollback
+
+    steps:                                 # Steps run top to bottom; any failure stops the job
+    - uses: actions/checkout@v4            # Check out the selected branch's code
+
+    - uses: actions/setup-java@v4          # Install Java
+      with:                                # Inputs for setup-java
+        java-version: '25'                 # Java 25, same as the project
+        distribution: 'temurin'            # Eclipse Temurin JDK
+        cache: 'gradle'                    # Cache Gradle downloads between runs
+
+    # Tests are CI's job; make sure CI is green on this commit before deploying.
+    - name: Build jar                      # Produce build/libs/routinemanager-<version>.jar
+      run: chmod +x gradlew && ./gradlew bootJar   # Make the wrapper executable, build the Spring Boot jar
+
+    - name: Build and push image           # Package the jar into a Docker image and upload it to ghcr.io
+      env:                                 # Variables for this step only
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # Built-in per-run token; no secret to create
+      run: |                               # Shell script
+        echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin   # Log Docker in to ghcr.io
+        docker build \
+          --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+          -t "$IMAGE:$SHA" -t "$IMAGE:latest" .   # Build from the Dockerfile; label links the package to this repo
+        docker push --all-tags "$IMAGE"    # Push both tags (commit sha and latest)
+
+    - uses: aws-actions/configure-aws-credentials@v4   # Log in to AWS (only needed for SSM)
+      with:                                # Inputs for the login
+        role-to-assume: ${{ vars.AWS_ROLE_ARN }}       # IAM role trusted for this repo via OIDC
+        aws-region: ${{ env.AWS_REGION }}  # Region for the AWS CLI calls below
+
+    # Ships the compose file and Caddyfile with each deploy so the instance never
+    # drifts from the repo. Secrets stay in /opt/app/.env on the instance.
+    - name: Deploy to EC2 via SSM          # Run the deploy commands on the instance
+      env:                                 # Variables for this step only
+        INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}   # Target EC2 instance id (i-...)
+      run: |                               # Shell script
+        # Build the SSM parameters as JSON; jq handles all quoting safely.
+        # Files are base64-encoded so they fit in one line inside the JSON.
+        params=$(jq -n \
+          --arg compose "$(base64 -w0 docker-compose.prod.yml)" \
+          --arg caddy "$(base64 -w0 Caddyfile)" \
+          '{commands: [
+            "set -eu",
+            "cd /opt/app",
+            "echo \($compose) | base64 -d > docker-compose.prod.yml",
+            "echo \($caddy) | base64 -d > Caddyfile",
+            "docker compose -f docker-compose.prod.yml pull app",
+            "docker compose -f docker-compose.prod.yml up -d --remove-orphans",
+            "docker image prune -f"
+          ]}')
+        # On the instance, the commands above do:
+        #   set -eu        stop at the first error / unset variable
+        #   cd /opt/app    app folder; .env with secrets lives here
+        #   echo|base64 -d write the repo's compose file and Caddyfile
+        #   pull app       download the new :latest app image (public, no login)
+        #   up -d          recreate only changed containers; drop removed ones
+        #   image prune    delete old images so the disk does not fill up
+        # Reboots (systemd unit) reuse the same local :latest, so they never roll back.
+
+        # Send the commands to the instance; returns a command id immediately.
+        cmd_id=$(aws ssm send-command \
+          --instance-ids "$INSTANCE_ID" \
+          --document-name AWS-RunShellScript \
+          --comment "deploy $SHA" \
+          --parameters "$params" \
+          --query Command.CommandId --output text)
+
+        # Poll every 10 s, up to 10 min (60 tries); the built-in waiter gives up after ~100 s.
+        for _ in $(seq 60); do
+          # Current status; "Pending" if SSM has not registered the invocation yet.
+          status=$(aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)
+          # Still running: wait; finished (Success/Failed/TimedOut/...): stop polling.
+          case "$status" in Pending|InProgress|Delayed) sleep 10 ;; *) break ;; esac
+        done
+        # Print the instance's stdout and stderr into the GitHub log.
+        aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$INSTANCE_ID" \
+          --query '[StandardOutputContent, StandardErrorContent]' --output text
+        echo "SSM status: $status"         # Final status
+        [ "$status" = "Success" ]          # Non-zero exit (red job) unless the deploy succeeded

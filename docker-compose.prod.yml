@@ -15,7 +15,7 @@ services:
       - app
 
   app:
-    image: ${APP_IMAGE}
+    image: ${APP_IMAGE:-ghcr.io/tangtaidvlp/routinemanager:latest}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
