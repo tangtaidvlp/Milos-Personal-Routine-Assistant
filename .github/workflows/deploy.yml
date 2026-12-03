@@ -5,6 +5,8 @@ name: CD                                   # Name shown in the GitHub Actions ta
 # AWS access: GitHub OIDC role (no static keys); EC2 access: SSM (no SSH).
 on:                                        # What starts this workflow
   workflow_dispatch:                       # Only the "Run workflow" button (pick a branch there; use main)
+  push:                                    # shortcut: test-only trigger, remove before merging to main
+    branches: [ chore/T006-deploy-backend ]
 
 permissions:                               # Rights of the job's GitHub token
   id-token: write                          # Allows requesting an OIDC token to log in to AWS
