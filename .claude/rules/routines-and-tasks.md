@@ -1,0 +1,68 @@
+---
+paths:
+  - "**/routinemanager/api/DailyRoutineController.java"
+  - "**/routinemanager/api/DefaultRoutineController.java"
+  - "**/routinemanager/api/TaskPaletteController.java"
+  - "**/routinemanager/service/DailyRoutineService.java"
+  - "**/routinemanager/service/DefaultRoutineService.java"
+  - "**/routinemanager/service/RoutineViewService.java"
+  - "**/routinemanager/service/TaskColorService.java"
+  - "**/routinemanager/service/UserService.java"
+  - "**/routinemanager/service/aitools/*RoutineAiTools.java"
+  - "**/routinemanager/funcs/TaskTimeFunctions.java"
+  - "**/routinemanager/funcs/TaskChangeRules.java"
+  - "**/routinemanager/funcs/RoutineTemplateRules.java"
+  - "**/routinemanager/funcs/DayRules.java"
+  - "**/routinemanager/config/TaskPaletteProperties.java"
+  - "**/routinemanager/model/*Routine.java"
+  - "**/routinemanager/model/DailyTask.java"
+  - "**/routinemanager/model/RoutineTaskTemplate.java"
+  - "**/routinemanager/model/User.java"
+  - "**/routinemanager/*/*Routine*Test.java"
+  - "**/routinemanager/*/Task*Test.java"
+---
+
+# Routines and tasks
+
+Specs: `../specs/.done.F005-i-want-color-to-be-persisted/`, `.done.F011-sleep-task/`, `.done.F012-make-reset-day-reset-to-default-routine/`, `.done.F018-undo-action/`, `.done.T002-improvement-for-ux-at-timeline-change/`.
+
+## Model
+- `User`: UUID id, email (unique in the DB, B018), username, `onboardCompleted`; `@OneToMany` default routines.
+- Registration (`UserService.createUserAndDefaultRoutine()`) creates two empty default routines: "Weekday Routine" (DAILY) and "Weekend Routine" (WEEKEND).
+- `DefaultRoutine`: the template (`RoutineTypeEnum`: DAILY = weekday, WEEKEND); holds `RoutineTaskTemplate`s. At most one per (user, type), unique in the DB (B017). Look it up with `findByUserAndRoutineType` (there is deliberately no `findByUser`).
+- `DailyRoutine`: one per (user, date), unique in the DB; creation locks the user row (B017). Holds `DailyTask`s.
+- `DailyTask` / `RoutineTaskTemplate`: `startTime` (LocalTime), `durationMinutes`, name, description, `color`; read-only JSON `endTime`. `DailyTask` adds `completed`.
+- `GET /api/v1/default-routine/users/{userId}?type=DAILY|WEEKEND` (default DAILY): `WEEKEND` creates an empty weekend routine if missing (idempotent; for users from before weekend routines). Invalid `type` → 400.
+
+## Creating days
+- `getOrCreateDailyRoutine()`: today only, clones from the template if missing. Other dates → a transient (unsaved) empty routine; no silent writes.
+- `ensureDailyRoutine()`: explicit create for any date; always persists and clones from the template.
+- `DefaultRoutineService.resolveTemplateFor(user, date)` picks the template for every new day (the two methods above, the plan sweep): Saturday/Sunday → WEEKEND if it has ≥ 1 task, else DAILY.
+- Past-date daily routines are frozen for Buddy: no time changes, only content/completion/colour edits (`funcs/DayRules`).
+
+## Time rules
+- Overlap (T002): no auto-push; overlapping tasks keep their times. `TaskTimeFunctions.requireOverlapCap()`: at most 3 tasks per moment (24h cycle) → 409 `A time slot can hold at most 3 tasks.` on add/update. Checked on the request's end result (changed tasks only), all or nothing.
+- Overnight (F011): one row (`startTime` + full `durationMinutes`; `endTime` may be earlier than `startTime`). Add/update reject `durationMinutes` outside 1–1440 → 400 (`TaskTimeFunctions.requireValidDuration`).
+
+## Colours (F005)
+- `color` = a palette id (e.g. `green`, follows the UI theme) or an exact `#RRGGBB`. Invalid → 400.
+- Palette: `app.task-palette.colors` in `application.yml` (`TaskPaletteProperties`, validated at startup). List order = round-robin order (`GET /api/v1/task-palette` returns it in that order). Never rename/remove an id.
+- `TaskColorService` assigns colours on every create path (`addDefaultTasks`, `addDailyTasks`, full replace of a default routine; AI tools go through these):
+  - no colour → `palette[colorCursor]`, the routine's cursor advances;
+  - the next id sent explicitly also advances;
+  - any other valid colour is kept, no advance;
+  - same-named tasks in one request share a colour.
+- Update changes the colour only when one is sent (null keeps it).
+- Routines expose a read-only `nextColor` (filled by the service); `colorCursor` is `@JsonIgnore`.
+- Cloning a template into a day copies each task's colour and the cursor.
+- Tasks from before F005 have `color = null`; deliberately no backfill or special handling.
+- Buddy's task tools take an optional palette id (case-insensitive); hex or unknown names are refused with a reply listing the palette. The tool descriptions use `TaskColorService.PALETTE_IDS_HINT`: keep it in sync with `application.yml`.
+
+## Bulk actions (F012, F018)
+- Reset day: `POST /api/routine-manager/daily-routine/{userId}/{date}/reset` → 204. One transaction replaces every task of the day with a fresh copy of `resolveTemplateFor(user, date)` (not done; cursor from the template), creating the day if missing. Past date → 400 `Past days can't be reset`. Reflection and chat are untouched.
+- Copy weekday → weekend: `POST /api/v1/default-routine/users/{userId}/copy-weekday-to-weekend` → 204. One transaction replaces the WEEKEND tasks (and cursor) with copies of the DAILY ones.
+- Task changes (undo/redo): `POST /api/routine-manager/daily-routine/{userId}/{date}/task-changes` and `POST /api/v1/default-routine/users/{userId}/task-changes?type=DAILY|WEEKEND` apply `{create, update, delete}` to one routine in one transaction (all or nothing) → `{createdIds}` in request order (the UI uses them only for undo/redo).
+  - Routine by (user, date | type), else 404 `Daily routine not found` / `Default routine not found`. Update/delete ids must be tasks of that routine, else 404 `Task not found`.
+  - Input rules, pure `funcs/TaskChangeRules` (400s before the 404): ≤ 500 changes, name required ≤ 255, description ≤ 255, start required, duration 1–1440, each id once across update + delete.
+  - Created tasks are stored exactly as sent (colour as sent, null stays null, no assignment, cursor untouched). `completed` applies to daily tasks only.
+  - The 3-task cap is checked once on the result (created + time-changed tasks) → 409.
