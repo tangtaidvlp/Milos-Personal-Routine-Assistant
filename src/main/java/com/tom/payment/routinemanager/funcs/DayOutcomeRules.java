@@ -16,7 +16,7 @@ import com.tom.payment.routinemanager.dto.DayOutcomesView.TaskRef;
 
 /**
  * Outcome of each finished day, computed from the plan (specs/F020-activity-history, data-model §5):
- * done = completed task, dropped = task left undone. A day without tasks has no plan.
+ * done = task not marked undone (untouched counts as done), dropped = task marked not done. A day without tasks has no plan.
  */
 public final class DayOutcomeRules {
 
@@ -53,8 +53,8 @@ public final class DayOutcomeRules {
         List<Day> days = new ArrayList<>();
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             List<DayTaskRow> tasks = byDate.getOrDefault(date, List.of());
-            List<TaskRef> done = tasks.stream().filter(DayTaskRow::completed).map(DayOutcomeRules::ref).toList();
-            List<TaskRef> dropped = tasks.stream().filter(r -> !r.completed()).map(DayOutcomeRules::ref).toList();
+            List<TaskRef> done = tasks.stream().filter(r -> TaskDoneRules.outcomeDone(r.completed())).map(DayOutcomeRules::ref).toList();
+            List<TaskRef> dropped = tasks.stream().filter(r -> !TaskDoneRules.outcomeDone(r.completed())).map(DayOutcomeRules::ref).toList();
             days.add(new Day(date, tasks.isEmpty() ? Status.NO_PLAN : Status.PLANNED, done, dropped));
         }
         return new DayOutcomesView(start, end, days, routineItems(byDate));
@@ -71,7 +71,7 @@ public final class DayOutcomeRules {
         byDate.values().forEach(tasks -> tasks.stream().filter(r -> r.routineItemId() != null).forEach(r -> {
             int[] c = counts.computeIfAbsent(r.routineItemId(), id -> new int[3]);
             c[0]++;
-            c[r.completed() ? 1 : 2]++;
+            c[TaskDoneRules.outcomeDone(r.completed()) ? 1 : 2]++;
             names.put(r.routineItemId(), r.name());
         }));
         return counts.entrySet().stream()

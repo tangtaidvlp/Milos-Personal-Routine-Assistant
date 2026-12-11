@@ -151,7 +151,7 @@ public class DailyRoutineService {
             task.setDescription(source.getDescription());
             task.setStartTime(source.getStartTime());
             task.setDurationMinutes(source.getDurationMinutes());
-            task.setCompleted(false);
+            task.setCompleted(null);
             task.setColor(source.getColor());
             task.setOverlay(source.getOverlay());
             task.setRoutineItemId(source.getId());
@@ -202,7 +202,7 @@ public class DailyRoutineService {
             existing.setDescription(details.getDescription());
             existing.setStartTime(details.getStartTime());
             existing.setDurationMinutes(details.getDurationMinutes());
-            existing.setCompleted(details.isCompleted());
+            existing.setCompleted(details.getCompleted());
             // A colour is only changed when one is sent; null keeps it (specs/F005 R4).
             if (details.getColor() != null) {
                 taskColorService.requireValid(details.getColor());
@@ -300,7 +300,7 @@ public class DailyRoutineService {
         task.setDescription(input.description());
         task.setStartTime(input.startTime());
         task.setDurationMinutes(input.durationMinutes());
-        task.setCompleted(Boolean.TRUE.equals(input.completed()));
+        task.setCompleted(input.completed());
         task.setColor(input.color());
         task.setOverlay(input.overlay());
         task.setDailyRoutine(routine);

@@ -53,7 +53,9 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 | AI rate limit (B010) | `AiRateLimitComponentTest` | 2 | the test profile allows 20 AI calls a minute per user | the 21st chat message → 429 with the AI not called and nothing stored; a goal save over the limit → 429; another user is unaffected |
 | Every Buddy call gets the same context (F021, E001) | `SharedContextComponentTest` | 5 | yesterday's drops in the prompt of all 5 calls with the base rules and today's date; only Buddy changes of the last 7 days, the newest 3 notes and active noticed items; forged `dailyRoutine` / stale routine body never used; new user has no days, Balanced tone, no goals; goals, tone, time of day, reply length and the proposal rule per call | — |
 | Prompt injection and tool binding (F021, SC-004) | `PromptInjectionComponentTest` | 3 | 10 injection texts in a goal, a note, a task name and a chat message stay inside JSON strings with no extra section; an obeying model calling every write tool with another user's ids is refused and that user's data is unchanged; today chat is told to stay on topic | tools with no signed-in user reply `Not done: no signed-in user.` and change nothing |
-| What Buddy noticed (F021) | `NoticedItemsComponentTest` | 7 | `POST /api/support/cron/noticed-check`: drop item once per local day (second run changes nothing), gone when the habit returns, no-plan days, own local day per zone, new user none; list newest first, clear one / all hides it from the view and Buddy; cleared item stays gone for a week and returns after 3 new drops | another user's item 404 `Noticed item not found`; bad id 400; other user 403, unknown user 404, no token 401 |
+| Usage events (F025) | `AppEventsComponentTest` | 5 | `POST /api/v1/users/{id}/events` → 204: each kind stored once with the user's local date and time; `APP_OPENED` within 30 min skipped (other kinds not), stored again after; the retention job removes events older than 90 days only | unknown or missing kind → 400; another user 403 |
+| Usage analytics: figures of the last 7 / 30 finished days (F025) | `AnalyticsComponentTest` | 4 | 7 days with 3 drops: done / dropped, rate 79, per-item drops and always-done, app-use days (distinct `APP_OPENED` local days in range); 30 days on a week-old account holds 7 | `days=14` → 400; another user 403 |
+| What Buddy noticed (F021) | `NoticedItemsComponentTest` | 8 | `POST /api/support/cron/noticed-check`: drop item once per local day (second run changes nothing), gone when the habit returns, no-plan days, own local day per zone, new user none; list newest first, clear one / all hides it from the view and Buddy; cleared item stays gone for a week and returns after 3 new drops; 3 `BUDDY_UNDONE` events in a week add the "I'll ask before changing your plan." item (2 do not) | another user's item 404 `Noticed item not found`; bad id 400; other user 403, unknown user 404, no token 401 |
 | Buddy calls carry the user's local time (F015) | `LocalTimeComponentTest` | 4 | `localTime` "HH:mm" in the chat body and on `/feedback?localTime=` reaches the AI layer | missing or malformed time → ignored (null), the chat still works |
 | Daily reflection | `ReflectionComponentTest` | 15 | plan copied once; reading creates nothing; reality and plan are independent; Buddy's note and staleness | future date → 400; validation → 400; edits before creation → 404; another user's task → 404; unknown user 404; AI note failure → 503 keeping the old note; no token → 401 |
 | Reflection switched off (F024) | `ReflectionDisabledComponentTest` | 2 | every reflection endpoint → 404 and saved reflection kept; a REFLECTION page is read as Today | |
@@ -69,8 +71,8 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | At most 3 tasks per moment on a 24h cycle, only changed tasks checked (template and daily) | `funcs/TaskTimeFunctions` | `TaskTimeFunctionsTest` | 8 |
 | Apply-task-changes input: ≤ 500 changes, name required ≤ 255, description ≤ 255, start required, duration 1–1440, ids on update/delete, each id once; 400s before the 404 for ids outside the routine | `funcs/TaskChangeRules` | `TaskChangeRulesTest` | 11 |
 | User zone: parse, fallback to server zone, local "today" (F020) | `funcs/UserZoneRules` | `UserZoneRulesTest` | 4 |
-| Which records an update produces: CHANGED detail, DONE / NOT_DONE, no change, 255 limit (F020) | `funcs/ActivityChangeRules` | `ActivityChangeRulesTest` | 7 |
-| Day outcome: done / dropped, no plan, range clipping, per-item counts and order (F020) | `funcs/DayOutcomeRules` | `DayOutcomeRulesTest` | 7 |
+| Which records an update produces: CHANGED detail, DONE / NOT_DONE, no change, 255 limit (F020; untouched writes none, F025) | `funcs/ActivityChangeRules` | `ActivityChangeRulesTest` | 8 |
+| Day outcome: done / dropped, no plan, range clipping, per-item counts and order (F020; untouched = done, F025) | `funcs/DayOutcomeRules` | `DayOutcomeRulesTest` | 8 |
 | Weekday vs weekend template | `funcs/RoutineTemplateRules` | `RoutineTemplateRulesTest` | 9 |
 | Past / future day | `funcs/DayRules` | `DayRulesTest` | 4 |
 | History page size; compaction due | `config/ChatHistoryProperties` | `ChatHistoryPropertiesTest` | 4 |
@@ -83,7 +85,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Part of the day (05/12/17 boundaries) and strict `HH:mm` parsing (F015) | `funcs/TimeOfDay` | `TimeOfDayTest` | 18 |
 | "Right now" block: window style, keep the tone, length rule per kind of chat (F015) | `funcs/TimeOfDayPrompt`, `funcs/ChatKind` | `TimeOfDayPromptTest` | 3 |
 | Goals block in Buddy's prompt: JSON data, rules, no-goals text, proposal rule, brief variant | `funcs/PersonalGoalPrompt` | `PersonalGoalPromptTest` | 5 |
-| Buddy's system text: section order, JSON-escaped data, budget cuts in order (F021) | `funcs/BuddyContextPrompt` | `BuddyContextPromptTest` | 6 |
+| Buddy's system text: section order, JSON-escaped data, budget cuts in order incl. habits (F021, F025) | `funcs/BuddyContextPrompt` | `BuddyContextPromptTest` | 7 |
 | Tools have no `userId` input; the user comes only from the tool context and fails closed (F021) | `service/aitools/*`, `BuddyToolContext` | `BuddyToolSchemaTest` | 2 |
 | Which pages a Buddy message may name and which fields each needs (F022) | `funcs/BuddyPageRules` | `BuddyPageRulesTest` | 6 |
 | Buddy role text and tools while Reflection is off (F024) | `funcs/BuddyRolePrompt`, `service/GeminiBuddyAiService` | `BuddyRolePromptTest`, `GeminiBuddyToolsTest` | 4 |
@@ -95,9 +97,12 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Check-in brief: kind, facts as escaped JSON data (F023) | `funcs/CheckInBrief` | `CheckInBriefTest` | 4 |
 | Replayed turns alternate: same-role neighbours joined (F023) | `funcs/ChatReplayRules` | `ChatReplayRulesTest` | 3 |
 | Fallback reply lists each change, no blame words (F022) | `funcs/BuddyFallbackReply` | `BuddyFallbackReplyTest` | 2 |
-| Noticed patterns: drop, no plan, completion change, always done (F021) | `funcs/NoticedPatternRules` | `NoticedPatternRulesTest` | 6 |
+| Noticed patterns: drop, no plan, completion change, always done (F021) | `funcs/NoticedPatternRules` | `NoticedPatternRulesTest` | 7 |
 | Noticed item lifecycle: insert, refresh, delete, clear and return (F021) | `funcs/NoticedItemRules` | `NoticedItemRulesTest` | 6 |
 | Noticed texts: no blame words, ≤ 300 chars (F021) | `funcs/NoticedItemText` | `NoticedItemTextTest` | 1 |
+| Task `completed` null / true / false: finished-day outcome and what is shown (F025) | `funcs/TaskDoneRules` | `TaskDoneRulesTest` | 4 |
+| Analytics figures: rates, most dropped, always done, weekday best / hardest, empty range (F025) | `funcs/AnalyticsRules` | `AnalyticsRulesTest` | 6 |
+| Habit summary for Buddy: usual open time, days used, reflection days, messages, undos, low use (F025) | `funcs/HabitSummaryRules` | `HabitSummaryRulesTest` | 4 |
 | Palette contrast (WCAG AA, both themes) | `application.yml` palette | `TaskPaletteContrastTest` | 1 |
 | Test-suite shape (packages, names, one context; refusals checked with `error(..)`) | test classes | `TestStructureRulesTest` | 2 |
 
@@ -137,6 +142,8 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | `GET` / `DELETE /api/v1/users/{userId}/noticed-items`, `DELETE …/{itemId}` | NoticedItems ✅ |
 | `PUT /api/v1/users/{userId}/time-zone` | TimeZone ✅ |
 | `GET /api/v1/users/{userId}/activity/days` | DayOutcomes ✅ |
+| `GET /api/v1/users/{userId}/analytics` | Analytics ✅ |
+| `POST /api/v1/users/{userId}/events` | AppEvents ✅ |
 | `GET` / `POST /api/users/{userId}/onboarding/complete` | — |
 
 ## 6. Known gaps (filed as bugs, not covered on purpose)

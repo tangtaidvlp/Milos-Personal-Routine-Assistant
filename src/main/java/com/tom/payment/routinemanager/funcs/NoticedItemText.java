@@ -31,6 +31,10 @@ public final class NoticedItemText {
         return "\"" + shorten(name) + "\" got done every day it was planned (" + done + " of " + done + "). Lovely consistency.";
     }
 
+    public static String buddyUndone() {
+        return "I'll ask before changing your plan.";
+    }
+
     private static String shorten(String name) {
         String clean = name == null ? "" : name.strip();
         return clean.length() <= NAME_MAX ? clean : clean.substring(0, NAME_MAX - 1) + "…";

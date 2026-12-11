@@ -290,7 +290,8 @@ class MorningCheckInComponentTest extends BaseComponentTest {
         assertTrue(checkIn(user).get("posted").asBoolean());
         for (int i = 1; i <= 3; i++) {
             clock.setToday(first.plusDays(i));
-            openDay(user, clock.today()); // planned, never done: dropped
+            openDay(user, clock.today());
+            dropTask(user, clock.today(), "Run");   // planned, marked not done
         }
         clock.setToday(first.plusDays(5));
 
@@ -346,6 +347,8 @@ class MorningCheckInComponentTest extends BaseComponentTest {
         TestUser user = newUser("checkin");
         addRoutineTasks(user, routineId(user), "Run", "06:00", "Gym", "18:00", "Read", "21:00");
         openDay(user, clock.today());
+        dropTask(user, clock.today(), "Run");
+        dropTask(user, clock.today(), "Gym");
         completeTask(user, clock.today(), "Read");
         clock.setToday(today);
         openDay(user, today);

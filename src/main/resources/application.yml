@@ -38,6 +38,7 @@ app:
     completion-change-points: 20
     completion-min-tasks: 5
     always-done-days: 5
+    buddy-undone: 3
   # Limits on AI calls (B010). Rate limits are per user, in memory.
   ai:
     timeout: 30s        # HTTP timeout of one Gemini call

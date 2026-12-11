@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,9 +29,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.tom.payment.routinemanager.model.AppEvent;
+import com.tom.payment.routinemanager.model.AppEventKind;
 import com.tom.payment.routinemanager.model.NoticedItem;
 import com.tom.payment.routinemanager.model.NoticedKind;
 import com.tom.payment.routinemanager.model.NoticedStatus;
+import com.tom.payment.routinemanager.repository.AppEventRepository;
 import com.tom.payment.routinemanager.repository.NoticedItemRepository;
 import com.tom.payment.routinemanager.repository.UserRepository;
 import com.tom.payment.routinemanager.service.BuddyPrompt;
@@ -48,6 +52,7 @@ class NoticedItemsComponentTest extends BaseComponentTest {
 
     @Autowired private NoticedItemRepository noticedRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private AppEventRepository appEvents;
 
     // ---------- the daily check ----------
 
@@ -196,7 +201,8 @@ class NoticedItemsComponentTest extends BaseComponentTest {
         for (int i = 0; i < 4; i++) {
             LocalDate day = today.plusDays(i);
             clock.setToday(day);
-            completeTask(again, day, "Read");              // "Run 6:00" is left undone
+            completeTask(again, day, "Read");
+            dropTask(again, day, "Run 6:00");
         }
         clock.setToday(today.plusDays(4));
         check(again);
@@ -217,6 +223,23 @@ class NoticedItemsComponentTest extends BaseComponentTest {
         assertEquals(NoticedStatus.ACTIVE, noticedRepository.findById(item).orElseThrow().getStatus());
     }
 
+    @Test
+    void undoingBuddyThreeTimesInAWeekIsNoticedOnce() throws Exception {
+        TestUser user = userWithWeek(Set.of());
+        LocalDate today = DAY1.plusDays(7);
+        clock.setToday(today);
+        undo(user, 2);
+        check(user);
+        assertTrue(noticedRepository.findByUserId(user.id()).stream().noneMatch(n -> n.getKind() == NoticedKind.BUDDY_UNDONE));
+
+        clock.setToday(today.plusDays(1));   // the check runs once per local day
+        undo(user, 1);
+        check(user);
+        NoticedItem item = only(noticedRepository.findByUserId(user.id()), NoticedKind.BUDDY_UNDONE);
+        assertEquals("I'll ask before changing your plan.", item.getText());
+        assertEquals("ALL", item.getSubjectKey());
+    }
+
     // ---------- helpers ----------
 
     private void check(TestUser caller) throws Exception {
@@ -235,11 +258,25 @@ class NoticedItemsComponentTest extends BaseComponentTest {
             LocalDate day = DAY1.plusDays(i);
             clock.setToday(day);
             completeTask(user, day, "Read");
-            if (!runUndone.contains(i)) {
+            if (runUndone.contains(i)) {
+                dropTask(user, day, "Run 6:00");
+            } else {
                 completeTask(user, day, "Run 6:00");
             }
         }
         return user;
+    }
+
+    private void undo(TestUser user, int times) {
+        for (int i = 0; i < times; i++) {
+            AppEvent event = new AppEvent();
+            event.setUserId(user.id());
+            event.setKind(AppEventKind.BUDDY_UNDONE);
+            event.setOccurredAt(clock.instant());
+            event.setLocalDate(clock.today());
+            event.setLocalTime(LocalTime.of(9, 0));
+            appEvents.save(event);
+        }
     }
 
     private NoticedItem seed(TestUser user, String text, NoticedStatus status, String key, LocalDate noticedOn) {

@@ -25,6 +25,7 @@ class NoticedItemTextTest {
                 NoticedItemText.completionChange(true, 40, 70),
                 NoticedItemText.completionChange(false, 90, 50),
                 NoticedItemText.alwaysDone("Read", 6),
+                NoticedItemText.buddyUndone(),
                 NoticedItemText.alwaysDone(longName, 7));
         for (String text : texts) {
             assertTrue(text.length() <= NoticedItem.TEXT_MAX, text);

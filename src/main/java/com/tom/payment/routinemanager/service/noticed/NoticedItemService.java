@@ -1,5 +1,7 @@
 package com.tom.payment.routinemanager.service.noticed;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -13,9 +15,12 @@ import com.tom.payment.routinemanager.config.NoticedProperties;
 import com.tom.payment.routinemanager.dto.NoticedItemsView;
 import com.tom.payment.routinemanager.funcs.NoticedItemRules;
 import com.tom.payment.routinemanager.funcs.NoticedPatternRules;
+import com.tom.payment.routinemanager.model.AppEvent;
+import com.tom.payment.routinemanager.model.AppEventKind;
 import com.tom.payment.routinemanager.model.NoticedItem;
 import com.tom.payment.routinemanager.model.NoticedStatus;
 import com.tom.payment.routinemanager.model.User;
+import com.tom.payment.routinemanager.repository.AppEventRepository;
 import com.tom.payment.routinemanager.repository.NoticedItemRepository;
 import com.tom.payment.routinemanager.repository.UserRepository;
 import com.tom.payment.routinemanager.service.UserTimeService;
@@ -35,12 +40,17 @@ public class NoticedItemService {
     private final ActivityHistoryService historyService;
     private final UserTimeService userTimeService;
     private final NoticedProperties properties;
+    private final AppEventRepository appEventRepository;
+    private final Clock clock;
 
     /** Looks at the last 14 finished days, updates the user's items and marks {@code today} as checked. */
     @Transactional
     public void check(User user, LocalDate today) {
         var days = historyService.dayOutcomes(user, today.minusDays(LOOK_BACK_DAYS), today.minusDays(1)).days();
-        var patterns = NoticedPatternRules.detect(days, properties);
+        var undone = appEventRepository.findByUserIdAndKindAndOccurredAtGreaterThanEqual(user.getId(),
+                AppEventKind.BUDDY_UNDONE, clock.instant().minus(Duration.ofDays(NoticedPatternRules.WEEK))).stream()
+                .map(AppEvent::getLocalDate).toList();
+        var patterns = NoticedPatternRules.detect(days, undone, properties);
         var changes = NoticedItemRules.reconcile(user.getId(), repository.findByUserId(user.getId()), patterns, today);
         repository.saveAll(changes.save());
         repository.deleteAll(changes.delete());

@@ -36,6 +36,18 @@ class DayOutcomeRulesTest {
     }
 
     @Test
+    void anUntouchedTaskCountsAsDone() {
+        DayOutcomesView view = DayOutcomeRules.compute(D11, D11, null, TODAY, List.of(
+                row(D11, "Read", null, READ), row(D11, "Run", false, RUN)));
+
+        Day day = view.days().get(0);
+        assertEquals(List.of("Read"), day.done().stream().map(t -> t.name()).toList());
+        assertEquals(List.of("Run"), day.dropped().stream().map(t -> t.name()).toList());
+        assertEquals(List.of(new RoutineItem(RUN, "Run", 1, 0, 1), new RoutineItem(READ, "Read", 1, 1, 0)),
+                view.routineItems());
+    }
+
+    @Test
     void aDayWithoutTasksHasNoPlan() {
         DayOutcomesView view = DayOutcomeRules.compute(D11, D11.plusDays(1), null, TODAY,
                 List.of(row(D11, "Read", true, READ)));
@@ -87,7 +99,7 @@ class DayOutcomeRulesTest {
         assertEquals(List.of("Mid", "Alpha", "Zed"), view.routineItems().stream().map(RoutineItem::name).toList());
     }
 
-    private static DayTaskRow row(LocalDate date, String name, boolean completed, UUID item) {
+    private static DayTaskRow row(LocalDate date, String name, Boolean completed, UUID item) {
         return new DayTaskRow(date, name, completed, item);
     }
 }

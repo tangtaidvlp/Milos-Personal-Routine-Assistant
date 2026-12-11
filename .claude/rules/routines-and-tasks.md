@@ -31,7 +31,7 @@ Specs: `../specs/.done.F005-i-want-color-to-be-persisted/`, `.done.F011-sleep-ta
 - Registration (`UserService.createUserAndDefaultRoutine()`) creates two empty default routines: "Weekday Routine" (DAILY) and "Weekend Routine" (WEEKEND).
 - `DefaultRoutine`: the template (`RoutineTypeEnum`: DAILY = weekday, WEEKEND); holds `RoutineTaskTemplate`s. At most one per (user, type), unique in the DB (B017). Look it up with `findByUserAndRoutineType` (there is deliberately no `findByUser`).
 - `DailyRoutine`: one per (user, date), unique in the DB; creation locks the user row (B017). Holds `DailyTask`s.
-- `DailyTask` / `RoutineTaskTemplate`: `startTime` (LocalTime), `durationMinutes`, name, description, `color`; read-only JSON `endTime`. `DailyTask` adds `completed`.
+- `DailyTask` / `RoutineTaskTemplate`: `startTime` (LocalTime), `durationMinutes`, name, description, `color`; read-only JSON `endTime`. `DailyTask` adds `completed` (F025: nullable; null = untouched, shown done once start + duration has passed; `false` = marked not done).
 - `GET /api/v1/default-routine/users/{userId}?type=DAILY|WEEKEND` (default DAILY): `WEEKEND` creates an empty weekend routine if missing (idempotent; for users from before weekend routines). Invalid `type` → 400.
 
 ## Creating days

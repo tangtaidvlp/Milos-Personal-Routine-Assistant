@@ -102,7 +102,7 @@ class DailyRoutineComponentTest extends BaseComponentTest {
                 .andExpect(status().isOk());
         var stored = dailyTaskRepository.findById(UUID.fromString(a)).orElseThrow();
         assertEquals("Daily Task A Updated", stored.getName());
-        assertTrue(stored.isCompleted());
+        assertTrue(stored.getCompleted());
 
         mvc.perform(as(user, delete(DAILY + "/tasks").param("taskIds", a, b))).andExpect(status().isNoContent());
         assertTrue(dailyTaskRepository.findById(UUID.fromString(a)).isEmpty());
@@ -130,7 +130,7 @@ class DailyRoutineComponentTest extends BaseComponentTest {
 
         var gym = dailyTaskRepository.findById(UUID.fromString(gymId)).orElseThrow();
         assertEquals("Gym (done)", gym.getName());
-        assertTrue(gym.isCompleted());
+        assertTrue(gym.getCompleted());
         assertEquals(LocalTime.of(7, 0), gym.getStartTime());
         assertEquals(60, gym.getDurationMinutes());
     }
