@@ -37,7 +37,8 @@ public class DailyTask {
     @JsonFormat(pattern = "HH:mm")
     private LocalTime startTime;
     private int durationMinutes;
-    private boolean completed;
+    /** Null = untouched, true = done, false = marked not done (F025). */
+    private Boolean completed;
     /** Palette id or #RRGGBB (specs/F005). Null only on tasks created before F005. */
     @Column(length = 32)
     private String color;

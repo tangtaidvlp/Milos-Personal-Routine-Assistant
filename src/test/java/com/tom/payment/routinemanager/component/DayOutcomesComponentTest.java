@@ -45,7 +45,7 @@ class DayOutcomesComponentTest extends BaseComponentTest {
             clock.setToday(date);
             day(user, date);                                  // opening Today creates the plan
             switch (i) {
-                case 0, 1, 3 -> setDone(user, date, "Read");   // "Run 6:00" is left undone: 3 drops
+                case 0, 1, 3 -> { dropTask(user, date, "Run 6:00"); setDone(user, date, "Read"); }   // "Run 6:00" is left undone: 3 drops
                 case 2 -> { setDone(user, date, "Run 6:00"); setDone(user, date, "Read"); }
                 case 4 -> deleteTasks(user, date, "Run 6:00", "Read");   // cleaned up: no plan
                 case 5 -> { deleteTasks(user, date, "Read"); setDone(user, date, "Run 6:00"); } // removed, not dropped

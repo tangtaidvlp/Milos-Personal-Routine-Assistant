@@ -169,11 +169,20 @@ public abstract class BaseComponentTest {
 
     /** Marks the day's task with this name done. */
     protected void completeTask(TestUser user, LocalDate date, String name) throws Exception {
+        markTask(user, date, name, true);
+    }
+
+    /** Marks the day's task with this name not done (an untouched task counts as done once its day is finished). */
+    protected void dropTask(TestUser user, LocalDate date, String name) throws Exception {
+        markTask(user, date, name, false);
+    }
+
+    private void markTask(TestUser user, LocalDate date, String name, boolean completed) throws Exception {
         for (JsonNode task : openDay(user, date).get("tasks")) {
             if (name.equals(task.get("name").asText())) {
                 mvc.perform(as(user, put("/api/routine-manager/daily-routine/tasks"), List.of(Map.of(
                                 "id", task.get("id").asText(), "name", name, "startTime", task.get("startTime").asText(),
-                                "durationMinutes", task.get("durationMinutes").asInt(), "completed", true))))
+                                "durationMinutes", task.get("durationMinutes").asInt(), "completed", completed))))
                         .andExpect(status().isOk());
                 return;
             }

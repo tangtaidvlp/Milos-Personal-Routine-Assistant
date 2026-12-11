@@ -1,6 +1,8 @@
 package com.tom.payment.routinemanager.service.aitools;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.tom.payment.routinemanager.funcs.DayRules;
 import com.tom.payment.routinemanager.funcs.JsonFunc;
+import com.tom.payment.routinemanager.funcs.TaskDoneRules;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
@@ -34,6 +37,7 @@ public class BuddyReadService {
     private final DailyRoutineRepository dailyRoutineRepository;
     private final DefaultRoutineRepository defaultRoutineRepository;
     private final JsonFunc jsonFunc;
+    private final Clock clock;
 
     record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color) {
     }
@@ -43,14 +47,17 @@ public class BuddyReadService {
         User user = userService.getUserById(userId);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("date", day.toString());
-        result.put("isPast", DayRules.isPast(day, userTimeService.today(user)));
+        LocalDate today = userTimeService.today(user);
+        LocalTime now = LocalTime.now(clock.withZone(userTimeService.zone(user)));
+        result.put("isPast", DayRules.isPast(day, today));
         var routine = dailyRoutineRepository.findByUserAndDate(user, day);
         if (routine.isEmpty()) {
             result.put("noPlan", true);
         } else {
             result.put("tasks", sorted(routine.get().getTasks().stream()
                     .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
-                            t.getDurationMinutes(), t.isCompleted(), t.getColor())).toList()));
+                            t.getDurationMinutes(), TaskDoneRules.shownDone(t.getCompleted(), day, t.getStartTime(), t.getDurationMinutes(), today, now),
+                            t.getColor())).toList()));
         }
         return jsonFunc.parseToJson(result);
     }

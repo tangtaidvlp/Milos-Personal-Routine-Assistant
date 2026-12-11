@@ -16,7 +16,7 @@ import com.tom.payment.routinemanager.dto.DayOutcomesView.TaskRef;
 import com.tom.payment.routinemanager.model.NoticedKind;
 
 /**
- * Finds the four patterns in the last 14 finished days (specs/F021-buddy-shared-context, research R7).
+ * Finds the five patterns in the last 14 finished days (specs/F021-buddy-shared-context, research R7).
  * The newest 7 days are "this week", the 7 before them "last week".
  */
 public final class NoticedPatternRules {
@@ -34,7 +34,8 @@ public final class NoticedPatternRules {
     private NoticedPatternRules() {
     }
 
-    public static List<Pattern> detect(List<Day> allDays, NoticedProperties t) {
+    /** @param buddyUndoneDates local date of each undo of Buddy's changes in the last 7 days, one entry per event */
+    public static List<Pattern> detect(List<Day> allDays, List<LocalDate> buddyUndoneDates, NoticedProperties t) {
         List<Day> sorted = allDays.stream().sorted(Comparator.comparing(Day::date)).toList();
         int split = Math.max(0, sorted.size() - WEEK);
         List<Day> week = sorted.subList(split, sorted.size());
@@ -45,6 +46,10 @@ public final class NoticedPatternRules {
         itemPatterns(week, names, t, found);
         noPlan(week, t, found);
         completionChange(week, before, t, found);
+        if (buddyUndoneDates.size() >= t.buddyUndone()) {
+            found.add(new Pattern(NoticedKind.BUDDY_UNDONE, "ALL", null, buddyUndoneDates, t.buddyUndone(),
+                    NoticedItemText.buddyUndone()));
+        }
         return found;
     }
 

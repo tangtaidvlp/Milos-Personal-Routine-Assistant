@@ -21,7 +21,7 @@ import com.tom.payment.routinemanager.model.NoticedKind;
 /** Rule: which patterns Buddy finds in 14 finished days and on which days they rest (F021 research R7). */
 class NoticedPatternRulesTest {
 
-    private static final NoticedProperties T = new NoticedProperties(null, null, null, null, null);
+    private static final NoticedProperties T = new NoticedProperties(null, null, null, null, null, null);
     private static final LocalDate START = LocalDate.of(2026, 11, 4);
     private static final UUID RUN = UUID.randomUUID();
     private static final UUID READ = UUID.randomUUID();
@@ -131,13 +131,27 @@ class NoticedPatternRulesTest {
 
     @Test
     void emptyInputGivesNothing() {
-        assertTrue(NoticedPatternRules.detect(List.of(), T).isEmpty());
+        assertTrue(NoticedPatternRules.detect(List.of(), List.of(), T).isEmpty());
+    }
+
+    @Test
+    void undoingBuddyThreeTimesIsNoticedCountingEventsNotDays() {
+        List<LocalDate> twice = List.of(START, START);
+        assertTrue(NoticedPatternRules.detect(fortnight(), twice, T).stream().noneMatch(p -> p.kind() == NoticedKind.BUDDY_UNDONE));
+
+        List<LocalDate> thrice = List.of(START, START, START.plusDays(2));
+        Pattern p = NoticedPatternRules.detect(fortnight(), thrice, T).stream()
+                .filter(x -> x.kind() == NoticedKind.BUDDY_UNDONE).findFirst().orElseThrow();
+        assertEquals("ALL", p.subjectKey());
+        assertEquals(thrice, p.evidenceDates());
+        assertEquals(3, p.minEvidence());
+        assertEquals("I'll ask before changing your plan.", p.text());
     }
 
     // ---------- helpers ----------
 
     private static List<Pattern> of(List<Day> days, NoticedKind kind) {
-        return NoticedPatternRules.detect(days, T).stream().filter(p -> p.kind() == kind).toList();
+        return NoticedPatternRules.detect(days, List.of(), T).stream().filter(p -> p.kind() == kind).toList();
     }
 
     /** 14 days with an empty plan each ("planned" with no tasks counts as a plan day only through its tasks). */

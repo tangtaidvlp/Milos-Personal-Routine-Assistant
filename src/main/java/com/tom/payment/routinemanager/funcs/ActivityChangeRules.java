@@ -16,11 +16,11 @@ public final class ActivityChangeRules {
     }
 
     public record TaskSnapshot(String name, String description, LocalTime startTime, int durationMinutes,
-            boolean completed, String color, Boolean overlay) {
+            Boolean completed, String color, Boolean overlay) {
 
         public static TaskSnapshot of(DailyTask task) {
             return new TaskSnapshot(task.getName(), task.getDescription(), task.getStartTime(),
-                    task.getDurationMinutes(), task.isCompleted(), task.getColor(), task.getOverlay());
+                    task.getDurationMinutes(), task.getCompleted(), task.getColor(), task.getOverlay());
         }
     }
 
@@ -54,7 +54,7 @@ public final class ActivityChangeRules {
         if (!parts.isEmpty()) {
             result.add(new Change(ActivityKind.CHANGED, truncate(String.join("; ", parts))));
         }
-        if (before.completed() != after.completed()) {
+        if (!Objects.equals(before.completed(), after.completed()) && after.completed() != null) {
             result.add(new Change(after.completed() ? ActivityKind.DONE : ActivityKind.NOT_DONE, null));
         }
         return result;

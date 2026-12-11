@@ -63,7 +63,9 @@ class SharedContextComponentTest extends BaseComponentTest {
         TestUser user = newUser("shared");
         String routine = routineId(user);
         addRoutineTasks(user, routine, "Run", "06:00", "Read", "21:00");
-        openDay(user, DAY1);                                  // plan created, both left undone
+        openDay(user, DAY1);                                  // plan created, both marked not done
+        dropTask(user, DAY1, "Run");
+        dropTask(user, DAY1, "Read");
         LocalDate today = DAY1.plusDays(1);
         clock.setToday(today);
         mvc.perform(as(user, post("/api/routine-manager/daily-reflection/" + user.id() + "/" + today))).andExpect(status().isOk());
@@ -91,6 +93,7 @@ class SharedContextComponentTest extends BaseComponentTest {
             assertEquals(DAY1.toString(), day.get("date").asText());
             assertEquals("PLANNED", day.get("status").asText());
             assertEquals(List.of("Read", "Run"), sorted(day.get("dropped")));
+            assertTrue(data(prompt).at("/habits/lowUse").asBoolean());   // no app use recorded
         }
     }
 

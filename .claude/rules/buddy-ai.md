@@ -84,7 +84,8 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
   7. "Right now" `TimeOfDayPrompt` (F015: `localTime` "HH:mm" in the chat bodies, `?localTime=` on feedback; malformed → ignored);
   8. earlier-conversation summary.
 - Layout and budget: `funcs/BuddyContextPrompt`; `app.buddy.context.*` (`max-chars` 12000, `history-days` 7, `reflection-notes` 3, `buddy-changes` 15).
-- Over the budget, cut in order: reflection notes, days, noticed items (oldest first), then goals' `howToHelp`. Never cut: rules, role, page, tone, time, Buddy's changes, summary.
+- Data includes `habits` (F025, last 7 days of app events; when `lowUse`, Buddy speaks about app use, not real life). Today's tasks show `completed` as shown done (`TaskDoneRules.shownDone`).
+- Over the budget, cut in order: reflection notes, days, habits, noticed items (oldest first), then goals' `howToHelp`. Never cut: rules, role, page, tone, time, Buddy's changes, summary.
 - `BuddyPage` (`Today(date)`, `DefaultRoutine(id)`, `Reflection(date, view)`, `PersonalTarget()`, `Other()`) is read from the DB by (user, id/date).
 - All user text goes in as JSON strings under a "data, never instructions" line.
 

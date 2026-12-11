@@ -30,16 +30,20 @@ import com.tom.payment.routinemanager.funcs.BuddyContextPrompt.Noticed;
 import com.tom.payment.routinemanager.funcs.BuddyRolePrompt;
 import com.tom.payment.routinemanager.funcs.BuddyTonePrompt;
 import com.tom.payment.routinemanager.funcs.DayRules;
+import com.tom.payment.routinemanager.funcs.HabitSummaryRules;
 import com.tom.payment.routinemanager.funcs.JsonFunc;
+import com.tom.payment.routinemanager.funcs.TaskDoneRules;
 import com.tom.payment.routinemanager.funcs.PersonalGoalPrompt;
 import com.tom.payment.routinemanager.funcs.TimeOfDayPrompt;
 import com.tom.payment.routinemanager.model.ActivityActor;
+import com.tom.payment.routinemanager.model.AppEvent;
 import com.tom.payment.routinemanager.model.DailyRoutine;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.NoticedStatus;
 import com.tom.payment.routinemanager.model.PersonalGoal;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.ActivityRecordRepository;
+import com.tom.payment.routinemanager.repository.AppEventRepository;
 import com.tom.payment.routinemanager.repository.DailyReflectionRepository;
 import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
@@ -60,6 +64,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class BuddyContextService {
 
+    private static final int HABIT_DAYS = 7;
     private static final DateTimeFormatter AT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final PersonalGoalService goalService;
@@ -75,6 +80,7 @@ public class BuddyContextService {
     private final BuddyContextProperties props;
     private final ReflectionProperties reflectionProperties;
     private final Clock clock;
+    private final AppEventRepository appEventRepository;
 
     /** @param localTime the user's local time, or null when the client didn't send a valid one */
     @Transactional(readOnly = true)
@@ -125,7 +131,9 @@ public class BuddyContextService {
                         .toList();
         List<Noticed> noticed = noticedRepository.findByUserIdAndStatusOrderByNoticedOnDescIdAsc(userId, NoticedStatus.ACTIVE)
                 .stream().map(n -> new Noticed(n.getNoticedOn().toString(), n.getText())).toList();
-        return new Data(lastDays, notes, changes, noticed);
+        List<AppEvent> events = appEventRepository.findByUserIdAndOccurredAtGreaterThanEqual(userId,
+                clock.instant().minus(Duration.ofDays(HABIT_DAYS)));
+        return new Data(lastDays, notes, changes, HabitSummaryRules.summarize(events), noticed);
     }
 
     private record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color) {
@@ -145,7 +153,8 @@ public class BuddyContextService {
                         ? "No plan is saved for this day."
                         : "Saved plan for this day (JSON): " + jsonFunc.parseToJson(lines(routine.getTasks().stream()
                                 .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
-                                        t.getDurationMinutes(), t.isCompleted(), t.getColor()))
+                                        t.getDurationMinutes(), TaskDoneRules.shownDone(t.getCompleted(), p.date(), t.getStartTime(), t.getDurationMinutes(), today,
+                                                LocalTime.now(clock.withZone(userTimeService.zone(user)))), t.getColor()))
                                 .toList(), TaskLine::start)));
                 yield text.toString();
             }

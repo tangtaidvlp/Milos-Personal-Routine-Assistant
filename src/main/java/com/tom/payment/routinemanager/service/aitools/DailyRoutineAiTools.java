@@ -75,7 +75,7 @@ public class DailyRoutineAiTools {
                 t.setDescription(input.description());
                 t.setStartTime(LocalTime.parse(input.startTime()));
                 t.setDurationMinutes(input.durationMinutes());
-                t.setCompleted(input.completed());
+                t.setCompleted(input.completed() ? Boolean.TRUE : null);
                 return t;
             }).collect(Collectors.toList());
 
@@ -150,7 +150,7 @@ public class DailyRoutineAiTools {
                 Integer requestedDuration = u.durationMinutes();
                 details.setDurationMinutes(!isPastDate && requestedDuration != null ? requestedDuration : existing.getDurationMinutes());
                 Boolean requestedCompleted = u.completed();
-                details.setCompleted(requestedCompleted != null ? requestedCompleted : existing.isCompleted());
+                details.setCompleted(requestedCompleted != null ? requestedCompleted : existing.getCompleted());
                 // Colour is content, not schedule, so past days may change it too.
                 if (u.color() != null) {
                     var colorId = taskColorService.paletteIdFor(u.color());

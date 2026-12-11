@@ -54,6 +54,14 @@ class ActivityChangeRulesTest {
     }
 
     @Test
+    void untouchedToDoneAndToNotDoneGiveRecordsButBackToUntouchedGivesNone() {
+        TaskSnapshot untouched = done(RUN, null);
+        assertEquals(List.of(new Change(ActivityKind.DONE, null)), ActivityChangeRules.changes(untouched, done(RUN, true)));
+        assertEquals(List.of(new Change(ActivityKind.NOT_DONE, null)), ActivityChangeRules.changes(untouched, done(RUN, false)));
+        assertTrue(ActivityChangeRules.changes(done(RUN, true), untouched).isEmpty());
+    }
+
+    @Test
     void noDifferenceGivesNothing() {
         assertTrue(ActivityChangeRules.changes(RUN, RUN).isEmpty());
     }
@@ -66,7 +74,7 @@ class ActivityChangeRulesTest {
         assertEquals(ActivityRecord.DETAIL_MAX, detail.length());
     }
 
-    private static TaskSnapshot done(TaskSnapshot s, boolean completed) {
+    private static TaskSnapshot done(TaskSnapshot s, Boolean completed) {
         return new TaskSnapshot(s.name(), s.description(), s.startTime(), s.durationMinutes(), completed, s.color(),
                 s.overlay());
     }
