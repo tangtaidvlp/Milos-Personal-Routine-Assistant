@@ -3,7 +3,9 @@ package com.tom.payment.routinemanager.service.aitools;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -18,6 +20,7 @@ import com.tom.payment.routinemanager.model.DailyTask;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.service.DailyRoutineService;
+import com.tom.payment.routinemanager.service.TaskCategoryService;
 import com.tom.payment.routinemanager.service.TaskColorService;
 import com.tom.payment.routinemanager.service.UserService;
 import com.tom.payment.routinemanager.service.UserTimeService;
@@ -33,12 +36,15 @@ public class DailyRoutineAiTools {
     private final UserService userService;
     private final DailyRoutineRepository dailyRoutineRepository;
     private final TaskColorService taskColorService;
+    private final TaskCategoryService taskCategoryService;
     private final UserTimeService userTimeService;
 
     public record DailyTaskInput(String name, String description, String startTime, int durationMinutes, boolean completed,
-            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color) {}
+            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color,
+            @ToolParam(required = false, description = "Optional task category: the exact name of one of the user's categories. Leave empty when none fits.") String category) {}
     public record DailyTaskUpdateInput(String taskId, String newName, String description, String startTime, Integer durationMinutes, Boolean completed,
-            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color) {}
+            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color,
+            @ToolParam(required = false, description = "Optional task category: the exact name of one of the user's categories. Leave empty when none fits.") String category) {}
 
     @Tool(description = "Add one or more tasks to the user's daily routine for a specific date. " +
             "The date must be in yyyy-MM-dd format. Each task needs name, description, startTime (HH:mm), durationMinutes, and completed status. " +
@@ -62,15 +68,24 @@ public class DailyRoutineAiTools {
             DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, targetDate)
                     .orElseThrow(() -> new RuntimeException("Daily routine not found for date: " + date));
 
+            Map<String, UUID> categoryIds = new HashMap<>();
             for (DailyTaskInput input : tasks) {
                 if (input.color() != null && taskColorService.paletteIdFor(input.color()).isEmpty()) {
                     return "No tasks added. " + taskColorService.unknownColorMessage(input.color());
+                }
+                if (hasCategory(input.category())) {
+                    var found = taskCategoryService.findByName(userId, input.category());
+                    if (found.isEmpty()) {
+                        return "No tasks added. Unknown category '" + input.category() + "'.";
+                    }
+                    categoryIds.put(input.category(), found.get().getId());
                 }
             }
 
             List<DailyTask> entities = tasks.stream().map(input -> {
                 DailyTask t = new DailyTask();
                 t.setColor(taskColorService.paletteIdFor(input.color()).orElse(null));
+                t.setCategoryId(categoryIds.get(input.category()));
                 t.setName(input.name());
                 t.setDescription(input.description());
                 t.setStartTime(LocalTime.parse(input.startTime()));
@@ -151,6 +166,7 @@ public class DailyRoutineAiTools {
                 details.setDurationMinutes(!isPastDate && requestedDuration != null ? requestedDuration : existing.getDurationMinutes());
                 Boolean requestedCompleted = u.completed();
                 details.setCompleted(requestedCompleted != null ? requestedCompleted : existing.getCompleted());
+                details.setCategoryId(existing.getCategoryId());
                 // Colour is content, not schedule, so past days may change it too.
                 if (u.color() != null) {
                     var colorId = taskColorService.paletteIdFor(u.color());
@@ -158,6 +174,13 @@ public class DailyRoutineAiTools {
                         return "No tasks updated. " + taskColorService.unknownColorMessage(u.color());
                     }
                     details.setColor(colorId.get());
+                }
+                if (hasCategory(u.category())) {
+                    var found = taskCategoryService.findByName(userId, u.category());
+                    if (found.isEmpty()) {
+                        return "No tasks updated. Unknown category '" + u.category() + "'.";
+                    }
+                    details.setCategoryId(found.get().getId());
                 }
                 toUpdate.add(details);
             }
@@ -205,5 +228,9 @@ public class DailyRoutineAiTools {
         } catch (Exception e) {
             return "Failed to delete daily tasks: " + e.getMessage();
         }
+    }
+
+    private static boolean hasCategory(String name) {
+        return name != null && !name.isBlank();
     }
 }

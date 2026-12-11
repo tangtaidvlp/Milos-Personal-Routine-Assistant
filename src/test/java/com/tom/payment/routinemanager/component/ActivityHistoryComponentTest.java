@@ -138,8 +138,8 @@ class ActivityHistoryComponentTest extends BaseComponentTest {
         ToolContext uid = tools(user);
 
         String added = tx.execute(s -> dailyTools.addDailyTasks(uid, day.toString(), List.of(
-                new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, null),
-                new DailyRoutineAiTools.DailyTaskInput("Read", "", "16:00", 30, false, null))));
+                new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, null, null),
+                new DailyRoutineAiTools.DailyTaskInput("Read", "", "16:00", 30, false, null, null))));
         assertTrue(added.startsWith("Successfully"), added);
         assertEquals(2, records(user, ActivityKind.ADDED).size());
         assertTrue(records(user).stream().allMatch(r -> r.getActor() == ActivityActor.BUDDY && r.getDay().equals(day)));
@@ -149,7 +149,7 @@ class ActivityHistoryComponentTest extends BaseComponentTest {
         String nap = tasks.get(0).get("id").asText();
         String read = tasks.get(1).get("id").asText();
         String updated = tx.execute(s -> dailyTools.updateDailyTasks(uid, day.toString(), List.of(
-                new DailyRoutineAiTools.DailyTaskUpdateInput(nap, null, null, null, null, true, null))));
+                new DailyRoutineAiTools.DailyTaskUpdateInput(nap, null, null, null, null, true, null, null))));
         assertTrue(updated.startsWith("Successfully"), updated);
         assertEquals(ActivityActor.BUDDY, only(user, ActivityKind.DONE).getActor());
 

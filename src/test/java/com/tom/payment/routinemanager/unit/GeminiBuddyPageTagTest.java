@@ -38,8 +38,8 @@ class GeminiBuddyPageTagTest {
             return new ChatResponse(List.of(new Generation(new AssistantMessage("ok"))));
         };
         GeminiBuddyAiService service = new GeminiBuddyAiService(ChatClient.builder(fake),
-                new DailyRoutineAiTools(null, null, null, null, null),
-                new DefaultRoutineAiTools(null, null, null, null),
+                new DailyRoutineAiTools(null, null, null, null, null, null),
+                new DefaultRoutineAiTools(null, null, null, null, null),
                 new ReflectionAiTools(null, null, null, null),
                 new BuddyReadTools(null),
                 new com.tom.payment.routinemanager.config.ReflectionProperties(true));

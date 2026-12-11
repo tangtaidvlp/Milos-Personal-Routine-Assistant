@@ -40,7 +40,7 @@ public class MockBuddyAiService implements BuddyAiService {
         if (turn.page() instanceof BuddyPage.Today today && add.matches() && TimeOfDay.parse(add.group(2)).isPresent()) {
             ToolContext toolContext = new ToolContext(BuddyToolContext.of(turn));
             String result = dailyRoutineAiTools.addDailyTasks(toolContext, today.date().toString(), List.of(
-                    new DailyRoutineAiTools.DailyTaskInput(add.group(1), "", add.group(2), 30, false, null)));
+                    new DailyRoutineAiTools.DailyTaskInput(add.group(1), "", add.group(2), 30, false, null, null)));
             return BuddyReply.text(turn.changes().isEmpty() ? result : "Added " + add.group(1) + " at " + add.group(2) + ".");
         }
         return BuddyReply.text("Mock Buddy (" + BuddyPageLabel.of(turn.page(), null) + "): " + userMessage);

@@ -2,6 +2,7 @@ package com.tom.payment.routinemanager.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,7 @@ public class DailyRoutineService {
     private final DailyRoutineRepository dailyRoutineRepository;
     private final DailyTaskRepository dailyTaskRepository;
     private final TaskColorService taskColorService;
+    private final TaskCategoryService taskCategoryService;
     private final UserTimeService userTimeService;
     private final ActivityRecorder activityRecorder;
 
@@ -154,6 +156,7 @@ public class DailyRoutineService {
             task.setCompleted(null);
             task.setColor(source.getColor());
             task.setOverlay(source.getOverlay());
+            task.setCategoryId(source.getCategoryId());
             task.setRoutineItemId(source.getId());
             task.setDailyRoutine(target);
             target.getTasks().add(task);
@@ -171,6 +174,7 @@ public class DailyRoutineService {
         DailyRoutine routine = dailyRoutineRepository.findById(dailyRoutineId)
                 .orElseThrow(() -> new RuntimeException("Daily routine not found"));
         tasks.forEach(task -> TaskTimeFunctions.requireValidDuration(task.getDurationMinutes()));
+        taskCategoryService.requireOwned(routine.getUser().getId(), tasks.stream().map(DailyTask::getCategoryId).toList());
         routine.setColorCursor(taskColorService.assign(routine.getColorCursor(), tasks,
                 DailyTask::getName, DailyTask::getColor, DailyTask::setColor));
 
@@ -211,6 +215,9 @@ public class DailyRoutineService {
             if (details.getOverlay() != null) {
                 existing.setOverlay(details.getOverlay());
             }
+            // Always replaced (null = uncategorised): the task dialog saves through here; Buddy copies the stored one.
+            taskCategoryService.requireOwned(existing.getDailyRoutine().getUser().getId(), Collections.singletonList(details.getCategoryId()));
+            existing.setCategoryId(details.getCategoryId());
             if (timeChanged && existing.getDailyRoutine() != null) {
                 changedByRoutine.computeIfAbsent(existing.getDailyRoutine(), r -> new ArrayList<>()).add(existing);
             }
@@ -248,6 +255,8 @@ public class DailyRoutineService {
         TaskChangeRules.requireValid(request, tasksById.keySet());
         Stream.concat(request.create().stream(), request.update().stream())
                 .map(RoutineTaskInput::color).filter(Objects::nonNull).forEach(taskColorService::requireValid);
+        taskCategoryService.requireOwned(user.getId(), Stream.concat(request.create().stream(), request.update().stream())
+                .map(RoutineTaskInput::categoryId).toList());
 
         List<DailyTask> deleted = request.delete().stream().map(tasksById::get).toList();
         routine.getTasks().removeAll(deleted);
@@ -274,7 +283,7 @@ public class DailyRoutineService {
         return savedCreated.stream().map(DailyTask::getId).toList();
     }
 
-    /** Replaces the fields of an update; colour, overlay and completed keep their value when null. Returns whether the time changed. */
+    /** Replaces the fields of an update (category too); colour, overlay and completed keep their value when null. Returns whether the time changed. */
     private static boolean applyUpdate(DailyTask task, RoutineTaskInput input) {
         boolean timeChanged = !Objects.equals(task.getStartTime(), input.startTime())
                 || task.getDurationMinutes() != input.durationMinutes();
@@ -285,6 +294,7 @@ public class DailyRoutineService {
         if (input.color() != null) {
             task.setColor(input.color());
         }
+        task.setCategoryId(input.categoryId());
         if (input.overlay() != null) {
             task.setOverlay(input.overlay());
         }
@@ -303,6 +313,7 @@ public class DailyRoutineService {
         task.setCompleted(input.completed());
         task.setColor(input.color());
         task.setOverlay(input.overlay());
+        task.setCategoryId(input.categoryId());
         task.setDailyRoutine(routine);
         return task;
     }

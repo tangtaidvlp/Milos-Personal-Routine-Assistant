@@ -4,6 +4,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 import com.tom.payment.routinemanager.model.ActivityKind;
 import com.tom.payment.routinemanager.model.ActivityRecord;
@@ -16,11 +17,12 @@ public final class ActivityChangeRules {
     }
 
     public record TaskSnapshot(String name, String description, LocalTime startTime, int durationMinutes,
-            Boolean completed, String color, Boolean overlay) {
+            Boolean completed, String color, Boolean overlay, UUID categoryId) {
 
         public static TaskSnapshot of(DailyTask task) {
             return new TaskSnapshot(task.getName(), task.getDescription(), task.getStartTime(),
-                    task.getDurationMinutes(), task.getCompleted(), task.getColor(), task.getOverlay());
+                    task.getDurationMinutes(), task.getCompleted(), task.getColor(), task.getOverlay(),
+                    task.getCategoryId());
         }
     }
 
@@ -48,6 +50,9 @@ public final class ActivityChangeRules {
         }
         if (!Objects.equals(before.overlay(), after.overlay())) {
             parts.add("overlay");
+        }
+        if (!Objects.equals(before.categoryId(), after.categoryId())) {
+            parts.add("category");
         }
 
         List<Change> result = new ArrayList<>();

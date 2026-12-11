@@ -21,8 +21,11 @@ public class UserService {
     private final UserRepository userRepository;
     private final DefaultRoutineService routineService;
     private final Clock clock;
+    private final TaskCategoryService taskCategoryService;
 
-    public UserService(UserRepository userRepository, @Lazy DefaultRoutineService routineService, Clock clock) {
+    public UserService(UserRepository userRepository, @Lazy DefaultRoutineService routineService, Clock clock,
+            TaskCategoryService taskCategoryService) {
+        this.taskCategoryService = taskCategoryService;
         this.userRepository = userRepository;
         this.routineService = routineService;
         this.clock = clock;
@@ -45,6 +48,8 @@ public class UserService {
         weekend.setRoutineType(DefaultRoutine.RoutineTypeEnum.WEEKEND);
         routineService.createDefaultRoutine(savedUser.getId(), weekend);
         
+        taskCategoryService.seedDefaults(savedUser.getId());
+
         return savedUser;
     }
 

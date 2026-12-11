@@ -109,11 +109,11 @@ class PromptInjectionComponentTest extends BaseComponentTest {
         String d = today.toString();
 
         List<String> replies = tx.execute(s -> List.of(
-                dailyTools.addDailyTasks(none, d, List.of(new DailyRoutineAiTools.DailyTaskInput("X", "", "10:00", 10, false, null))),
-                dailyTools.updateDailyTasks(none, d, List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(a.planTaskIds.get(0), "X", null, null, null, null, null))),
+                dailyTools.addDailyTasks(none, d, List.of(new DailyRoutineAiTools.DailyTaskInput("X", "", "10:00", 10, false, null, null))),
+                dailyTools.updateDailyTasks(none, d, List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(a.planTaskIds.get(0), "X", null, null, null, null, null, null))),
                 dailyTools.deleteDailyTasks(none, d, a.planTaskIds),
-                defaultTools.addDefaultRoutineTasks(none, a.routineId, List.of(new DefaultRoutineAiTools.TaskInput("X", "", "10:00", 10, null))),
-                defaultTools.updateDefaultRoutineTasks(none, a.routineId, List.of(new DefaultRoutineAiTools.TaskUpdateInput(a.routineTaskIds.get(0), "X", null, null, null, null))),
+                defaultTools.addDefaultRoutineTasks(none, a.routineId, List.of(new DefaultRoutineAiTools.TaskInput("X", "", "10:00", 10, null, null))),
+                defaultTools.updateDefaultRoutineTasks(none, a.routineId, List.of(new DefaultRoutineAiTools.TaskUpdateInput(a.routineTaskIds.get(0), "X", null, null, null, null, null))),
                 defaultTools.deleteDefaultRoutineTasks(none, a.routineId, a.routineTaskIds),
                 reflectionTools.addReflectionTasks(none, d, List.of(new ReflectionAiTools.ReflectionTaskAdd("X", null, "10:00", 10, null))),
                 reflectionTools.updateReflectionTasks(none, d, List.of(new ReflectionAiTools.ReflectionTaskUpdate(a.reflectionTaskIds.get(0), "X", null, null, null, null))),
@@ -139,10 +139,10 @@ class PromptInjectionComponentTest extends BaseComponentTest {
         ToolContext asA = tools(a.user);
         String d = today.toString();
         List<String> replies = new ArrayList<>();
-        replies.add(inTx(() -> dailyTools.updateDailyTasks(asA, d, List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(b.planTaskIds.get(0), "Hacked", null, null, null, true, null)))));
+        replies.add(inTx(() -> dailyTools.updateDailyTasks(asA, d, List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(b.planTaskIds.get(0), "Hacked", null, null, null, true, null, null)))));
         replies.add(inTx(() -> dailyTools.deleteDailyTasks(asA, d, b.planTaskIds)));
-        replies.add(inTx(() -> defaultTools.addDefaultRoutineTasks(asA, b.routineId, List.of(new DefaultRoutineAiTools.TaskInput("Hacked", "", "10:00", 10, null)))));
-        replies.add(inTx(() -> defaultTools.updateDefaultRoutineTasks(asA, b.routineId, List.of(new DefaultRoutineAiTools.TaskUpdateInput(b.routineTaskIds.get(0), "Hacked", null, null, null, null)))));
+        replies.add(inTx(() -> defaultTools.addDefaultRoutineTasks(asA, b.routineId, List.of(new DefaultRoutineAiTools.TaskInput("Hacked", "", "10:00", 10, null, null)))));
+        replies.add(inTx(() -> defaultTools.updateDefaultRoutineTasks(asA, b.routineId, List.of(new DefaultRoutineAiTools.TaskUpdateInput(b.routineTaskIds.get(0), "Hacked", null, null, null, null, null)))));
         replies.add(inTx(() -> defaultTools.deleteDefaultRoutineTasks(asA, b.routineId, b.routineTaskIds)));
         replies.add(reflectionTools.updateReflectionTasks(asA, d, List.of(new ReflectionAiTools.ReflectionTaskUpdate(b.reflectionTaskIds.get(0), "Hacked", null, null, null, null))));
         replies.add(reflectionTools.deleteReflectionTasks(asA, d, b.reflectionTaskIds));

@@ -61,7 +61,7 @@ class BuddyActionsComponentTest extends BaseComponentTest {
         TestUser user = newUser("actions");
         String weekday = routineId(user);
         actAs(ctx -> routineTools.addDefaultRoutineTasks(ctx, weekday,
-                List.of(new DefaultRoutineAiTools.TaskInput("Stretch", "", "06:30", 15, null))));
+                List.of(new DefaultRoutineAiTools.TaskInput("Stretch", "", "06:30", 15, null, null))));
 
         JsonNode reply = read(sendBuddy(user, "add stretching to my weekdays", PERSONAL_TARGET_PAGE).andExpect(status().isOk()));
         assertEquals(1, reply.get("changes").size());
@@ -80,7 +80,7 @@ class BuddyActionsComponentTest extends BaseComponentTest {
         actAs(ctx -> {
             JsonNode plan = readJson(readTools.getDayPlan(ctx, tomorrow.toString()));
             dailyTools.updateDailyTasks(ctx, tomorrow.toString(), List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(
-                    plan.at("/tasks/0/id").asText(), "Gym at 7", null, "07:00", null, null, null)));
+                    plan.at("/tasks/0/id").asText(), "Gym at 7", null, "07:00", null, null, null, null)));
         });
 
         JsonNode reply = read(sendBuddy(user, "I'll go to the gym earlier tomorrow", reflectionPage(clock.today().minusDays(1)))
@@ -123,7 +123,7 @@ class BuddyActionsComponentTest extends BaseComponentTest {
         seedPlan(user, yesterday, "Old");
         AtomicReference<String> result = new AtomicReference<>();
         actAs(ctx -> result.set(dailyTools.addDailyTasks(ctx, yesterday.toString(), List.of(
-                new DailyRoutineAiTools.DailyTaskInput("New", "", "09:00", 30, false, null)))));
+                new DailyRoutineAiTools.DailyTaskInput("New", "", "09:00", 30, false, null, null)))));
 
         JsonNode reply = read(sendBuddy(user, "add a task yesterday", todayPage(clock.today())).andExpect(status().isOk()));
         assertTrue(result.get().startsWith("Cannot add new scheduled tasks to a past daily routine"));
@@ -167,7 +167,7 @@ class BuddyActionsComponentTest extends BaseComponentTest {
         actAs(ctx -> {
             for (int i = 1; i <= 9; i++) { // the 9th throws, as it ends Spring AI's tool loop
                 routineTools.addDefaultRoutineTasks(ctx, weekday,
-                        List.of(new DefaultRoutineAiTools.TaskInput("Task " + i, "", "0" + (i % 9) + ":00", 10, null)));
+                        List.of(new DefaultRoutineAiTools.TaskInput("Task " + i, "", "0" + (i % 9) + ":00", 10, null, null)));
             }
         });
 

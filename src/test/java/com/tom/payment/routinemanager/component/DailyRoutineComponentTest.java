@@ -85,6 +85,55 @@ class DailyRoutineComponentTest extends BaseComponentTest {
     }
 
     @Test
+    void legacyUpdateSetsAndClearsTheCategoryAndRefusesAnotherUsersOne() throws Exception {
+        TestUser user = newUser("daily");
+        TestUser other = newUser("daily");
+        LocalDate day = clock.today().plusDays(1);
+        String routineId = ensureDay(user, day).get("id").asText();
+        String a = read(mvc.perform(as(user, post(DAILY + "/" + routineId + "/tasks"),
+                List.of(task("Daily Task A", "09:00", 30)))).andExpect(status().isOk())).get(0).get("id").asText();
+        String categoryId = firstCategoryId(user);
+
+        Map<String, Object> update = new java.util.HashMap<>(task("Daily Task A", "09:00", 30));
+        update.put("id", a);
+        update.put("categoryId", categoryId);
+        mvc.perform(as(user, put(DAILY + "/tasks"), List.of(update))).andExpect(status().isOk());
+        assertEquals(UUID.fromString(categoryId), dailyTaskRepository.findById(UUID.fromString(a)).orElseThrow().getCategoryId());
+
+        update.put("categoryId", firstCategoryId(other));
+        mvc.perform(as(user, put(DAILY + "/tasks"), List.of(update))).andExpect(error(HttpStatus.BAD_REQUEST));
+
+        update.put("categoryId", null);
+        mvc.perform(as(user, put(DAILY + "/tasks"), List.of(update))).andExpect(status().isOk());
+        assertEquals(null, dailyTaskRepository.findById(UUID.fromString(a)).orElseThrow().getCategoryId());
+    }
+
+    @Test
+    void legacyCreateStoresOwnCategoryAndRefusesAnotherUsersOne() throws Exception {
+        TestUser user = newUser("daily");
+        TestUser other = newUser("daily");
+        LocalDate day = clock.today().plusDays(1);
+        String routineId = ensureDay(user, day).get("id").asText();
+
+        Map<String, Object> foreign = new java.util.HashMap<>(task("Foreign", "09:00", 30));
+        foreign.put("categoryId", firstCategoryId(other));
+        mvc.perform(as(user, post(DAILY + "/" + routineId + "/tasks"), List.of(foreign)))
+                .andExpect(error(HttpStatus.BAD_REQUEST));
+        assertEquals(0, day(user, day).get("tasks").size());
+
+        String own = firstCategoryId(user);
+        Map<String, Object> mine = new java.util.HashMap<>(task("Mine", "09:00", 30));
+        mine.put("categoryId", own);
+        mvc.perform(as(user, post(DAILY + "/" + routineId + "/tasks"), List.of(mine))).andExpect(status().isOk());
+        assertEquals(own, day(user, day).get("tasks").get(0).get("categoryId").asText());
+    }
+
+    private String firstCategoryId(TestUser user) throws Exception {
+        return read(mvc.perform(as(user, get("/api/v1/users/" + user.id() + "/task-categories")))
+                .andExpect(status().isOk())).get(0).get("id").asText();
+    }
+
+    @Test
     void tasksCanBeAddedCompletedRenamedAndDeleted() throws Exception {
         TestUser user = newUser("daily");
         LocalDate day = clock.today().plusDays(1);
@@ -119,13 +168,13 @@ class DailyRoutineComponentTest extends BaseComponentTest {
         String gymId = added.get(0).get("id").asText();
 
         String addReply = dailyTools.addDailyTasks(tools(user), yesterday.toString(),
-                List.of(new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, null)));
+                List.of(new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, null, null)));
         assertTrue(addReply.startsWith("Cannot add"), addReply);
 
         // Inside a transaction, like the open session Buddy gets in local/fast runs. Without one (prod has
         // open-in-view off) this tool fails with LazyInitializationException: filed as a bug by F008 (T058).
         String updateReply = tx.execute(status -> dailyTools.updateDailyTasks(tools(user), yesterday.toString(),
-                List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(gymId, "Gym (done)", null, "10:00", 15, true, null))));
+                List.of(new DailyRoutineAiTools.DailyTaskUpdateInput(gymId, "Gym (done)", null, "10:00", 15, true, null, null))));
         assertTrue(updateReply.startsWith("Successfully"), updateReply);
 
         var gym = dailyTaskRepository.findById(UUID.fromString(gymId)).orElseThrow();

@@ -100,6 +100,6 @@ class DayOutcomeRulesTest {
     }
 
     private static DayTaskRow row(LocalDate date, String name, Boolean completed, UUID item) {
-        return new DayTaskRow(date, name, completed, item);
+        return new DayTaskRow(date, name, completed, item, 30, null);
     }
 }

@@ -133,14 +133,14 @@ class TaskChangeRulesTest {
 
     private static RoutineTaskInput input(String name, String start, Integer minutes) {
         return new RoutineTaskInput(null, name, null, start == null ? null : LocalTime.parse(start), minutes,
-                null, null, null);
+                null, null, null, null);
     }
 
     private static RoutineTaskInput withDescription(String description) {
-        return new RoutineTaskInput(null, "Read", description, LocalTime.of(9, 0), 30, null, null, null);
+        return new RoutineTaskInput(null, "Read", description, LocalTime.of(9, 0), 30, null, null, null, null);
     }
 
     private static RoutineTaskInput withId(UUID id) {
-        return new RoutineTaskInput(id, "Read", null, LocalTime.of(9, 0), 30, null, null, null);
+        return new RoutineTaskInput(id, "Read", null, LocalTime.of(9, 0), 30, null, null, null, null);
     }
 }

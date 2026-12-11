@@ -2,6 +2,7 @@ package com.tom.payment.routinemanager.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +44,7 @@ public class DefaultRoutineService {
     private final DefaultRoutineRepository defaultRoutineRepository;
     private final RoutineTaskTemplateRepository routineTaskTemplateRepository;
     private final TaskColorService taskColorService;
+    private final TaskCategoryService taskCategoryService;
 
     @Transactional
     public DefaultRoutine createDefaultRoutine(UUID userId, DefaultRoutine defaultRoutine) {
@@ -155,6 +157,7 @@ public class DefaultRoutineService {
             task.setDurationMinutes(source.getDurationMinutes());
             task.setColor(source.getColor());
             task.setOverlay(source.getOverlay());
+            task.setCategoryId(source.getCategoryId());
             task.setDefaultRoutine(weekend);
             weekend.getTasks().add(task);
         });
@@ -187,6 +190,7 @@ public class DefaultRoutineService {
         DefaultRoutine routine = defaultRoutineRepository.findById(defaultRoutineId)
                 .orElseThrow(() -> new RuntimeException("Default routine not found"));
         tasks.forEach(task -> TaskTimeFunctions.requireValidDuration(task.getDurationMinutes()));
+        taskCategoryService.requireOwned(routine.getUser().getId(), tasks.stream().map(RoutineTaskTemplate::getCategoryId).toList());
         assignColors(routine, tasks);
 
         List<RoutineTaskTemplate> savedTasks = tasks.stream().map(task -> {
@@ -221,6 +225,9 @@ public class DefaultRoutineService {
             if (details.getOverlay() != null) {
                 existing.setOverlay(details.getOverlay());
             }
+            // Always replaced (null = uncategorised): the task dialog saves through here; Buddy copies the stored one.
+            taskCategoryService.requireOwned(existing.getDefaultRoutine().getUser().getId(), Collections.singletonList(details.getCategoryId()));
+            existing.setCategoryId(details.getCategoryId());
             if (timeChanged && existing.getDefaultRoutine() != null) {
                 changedByRoutine.computeIfAbsent(existing.getDefaultRoutine(), r -> new ArrayList<>()).add(existing);
             }
@@ -246,6 +253,8 @@ public class DefaultRoutineService {
         TaskChangeRules.requireValid(request, tasksById.keySet());
         Stream.concat(request.create().stream(), request.update().stream())
                 .map(RoutineTaskInput::color).filter(Objects::nonNull).forEach(taskColorService::requireValid);
+        taskCategoryService.requireOwned(user.getId(), Stream.concat(request.create().stream(), request.update().stream())
+                .map(RoutineTaskInput::categoryId).toList());
 
         List<RoutineTaskTemplate> deleted = request.delete().stream().map(tasksById::get).toList();
         routine.getTasks().removeAll(deleted);
@@ -278,6 +287,7 @@ public class DefaultRoutineService {
         if (input.color() != null) {
             task.setColor(input.color());
         }
+        task.setCategoryId(input.categoryId());
         if (input.overlay() != null) {
             task.setOverlay(input.overlay());
         }
@@ -292,6 +302,7 @@ public class DefaultRoutineService {
         task.setDurationMinutes(input.durationMinutes());
         task.setColor(input.color());
         task.setOverlay(input.overlay());
+        task.setCategoryId(input.categoryId());
         task.setDefaultRoutine(routine);
         return task;
     }
