@@ -17,7 +17,7 @@ concurrency:                               # Never run two deploys at once
 
 jobs:                                      # Jobs in this workflow
   deploy:                                  # The only job
-    runs-on: ubuntu-latest                 # x86_64 runner, so the image matches the t3.small instance
+    runs-on: ubuntu-latest                 # x86_64 runner, so the image matches the t3.micro instance
     environment: CICD                      # Reads vars AWS_ROLE_ARN and EC2_INSTANCE_ID from this environment
     env:                                   # Variables available to every step
       AWS_REGION: ap-southeast-1           # Region of the instance
@@ -68,7 +68,7 @@ jobs:                                      # Jobs in this workflow
             "cd /opt/app",
             "echo \($compose) | base64 -d > docker-compose.prod.yml",
             "echo \($caddy) | base64 -d > Caddyfile",
-            "docker compose -f docker-compose.prod.yml pull app",
+            "for i in 1 2 3; do timeout 300 docker compose -f docker-compose.prod.yml pull app && break; [ $i = 3 ] && exit 1; sleep 10; done",
             "docker compose -f docker-compose.prod.yml up -d --remove-orphans",
             "docker image prune -f"
           ]}')
@@ -76,7 +76,8 @@ jobs:                                      # Jobs in this workflow
         #   set -eu        stop at the first error / unset variable
         #   cd /opt/app    app folder; .env with secrets lives here
         #   echo|base64 -d write the repo's compose file and Caddyfile
-        #   pull app       download the new :latest app image (public, no login)
+        #   pull app       download the new :latest app image (public, no login);
+        #                  5 min cap per try, 3 tries: a stalled ghcr.io download is retried, not hung
         #   up -d          recreate only changed containers; drop removed ones
         #   image prune    delete old images so the disk does not fill up
         # Reboots (systemd unit) reuse the same local :latest, so they never roll back.
@@ -89,8 +90,9 @@ jobs:                                      # Jobs in this workflow
           --parameters "$params" \
           --query Command.CommandId --output text)
 
-        # Poll every 10 s, up to 10 min (60 tries); the built-in waiter gives up after ~100 s.
-        for _ in $(seq 60); do
+        # Poll every 10 s, up to 20 min (120 tries): longer than the worst case (3 pulls x 5 min + restart).
+        # The built-in waiter gives up after ~100 s.
+        for _ in $(seq 120); do
           # Current status; "Pending" if SSM has not registered the invocation yet.
           status=$(aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)
           # Still running: wait; finished (Success/Failed/TimedOut/...): stop polling.
