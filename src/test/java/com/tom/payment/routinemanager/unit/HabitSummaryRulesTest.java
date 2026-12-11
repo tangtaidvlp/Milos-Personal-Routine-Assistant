@@ -58,10 +58,11 @@ class HabitSummaryRulesTest {
 
     @Test
     void partsOfTheDayHaveTheirBoundaries() {
-        assertEquals("night", usual(4, 59));
-        assertEquals("morning", usual(5, 0));
+        assertEquals("night", usual(5, 59));
+        assertEquals("morning", usual(6, 0));
         assertEquals("afternoon", usual(12, 0));
-        assertEquals("evening", usual(17, 0));
+        assertEquals("afternoon", usual(17, 59));
+        assertEquals("evening", usual(18, 0));
         assertEquals("night", usual(22, 0));
         assertEquals("night", usual(0, 30));
     }

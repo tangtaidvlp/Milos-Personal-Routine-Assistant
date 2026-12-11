@@ -42,13 +42,13 @@ public final class HabitSummaryRules {
 
     private static String bucket(LocalTime time) {
         int hour = time.getHour();
-        if (hour >= 5 && hour < 12) {
+        if (hour >= 6 && hour < 12) {
             return "morning";
         }
-        if (hour >= 12 && hour < 17) {
+        if (hour >= 12 && hour < 18) {
             return "afternoon";
         }
-        return hour >= 17 && hour < 22 ? "evening" : "night";
+        return hour >= 18 && hour < 22 ? "evening" : "night";
     }
 
     private static List<AppEvent> of(List<AppEvent> events, AppEventKind kind) {
