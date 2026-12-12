@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 
 /**
  * One task in a {@link TaskChangesRequest}. {@code id} is required on update and ignored on create.
- * A null {@code overlay} is false on create and keeps the stored value on update. {@code completed} applies to
+ * {@code categoryId} always replaces on update (null = uncategorised). A null {@code overlay} is false on create and keeps the stored value on update. {@code completed} applies to
  * daily tasks only (null is untouched on create and keeps the stored value on update); default routines ignore it.
  */
 public record RoutineTaskInput(
@@ -18,4 +18,5 @@ public record RoutineTaskInput(
         Integer durationMinutes,
         String color,
         Boolean overlay,
-        Boolean completed) {}
+        Boolean completed,
+        UUID categoryId) {}

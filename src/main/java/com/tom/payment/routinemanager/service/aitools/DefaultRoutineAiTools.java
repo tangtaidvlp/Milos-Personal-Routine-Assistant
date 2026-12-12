@@ -2,7 +2,9 @@ package com.tom.payment.routinemanager.service.aitools;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -16,6 +18,7 @@ import com.tom.payment.routinemanager.model.RoutineTaskTemplate;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
 import com.tom.payment.routinemanager.service.DefaultRoutineService;
+import com.tom.payment.routinemanager.service.TaskCategoryService;
 import com.tom.payment.routinemanager.service.TaskColorService;
 import com.tom.payment.routinemanager.service.UserService;
 
@@ -29,11 +32,14 @@ public class DefaultRoutineAiTools {
     private final DefaultRoutineRepository defaultRoutineRepository;
     private final UserService userService;
     private final TaskColorService taskColorService;
+    private final TaskCategoryService taskCategoryService;
 
     public record TaskInput(String name, String description, String startTime, int durationMinutes,
-            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color) {}
+            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color,
+            @ToolParam(required = false, description = "Optional task category: the exact name of one of the user's categories. Leave empty when none fits.") String category) {}
     public record TaskUpdateInput(String taskId, String newName, String description, String startTime, Integer durationMinutes,
-            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color) {}
+            @ToolParam(required = false, description = "Optional task color: a palette id (" + TaskColorService.PALETTE_IDS_HINT + "). Only set it when the user asks for a color; never use hex codes.") String color,
+            @ToolParam(required = false, description = "Optional task category: the exact name of one of the user's categories. Leave empty when none fits.") String category) {}
 
     @Tool(description = "Add one or more tasks to a specific default routine template by defaultRoutineId. " +
             "Each task needs a name, description, startTime (HH:mm format), and durationMinutes. " +
@@ -54,15 +60,24 @@ public class DefaultRoutineAiTools {
                     .orElseThrow(() -> new RuntimeException("Default routine not found: " + defaultRoutineId));
             ensureOwnership(user, routine);
 
+            Map<String, UUID> categoryIds = new HashMap<>();
             for (TaskInput input : tasks) {
                 if (input.color() != null && taskColorService.paletteIdFor(input.color()).isEmpty()) {
                     return "No tasks added. " + taskColorService.unknownColorMessage(input.color());
+                }
+                if (hasCategory(input.category())) {
+                    var found = taskCategoryService.findByName(userId, input.category());
+                    if (found.isEmpty()) {
+                        return "No tasks added. Unknown category '" + input.category() + "'.";
+                    }
+                    categoryIds.put(input.category(), found.get().getId());
                 }
             }
 
             List<RoutineTaskTemplate> entities = tasks.stream().map(input -> {
                 RoutineTaskTemplate t = new RoutineTaskTemplate();
                 t.setColor(taskColorService.paletteIdFor(input.color()).orElse(null));
+                t.setCategoryId(categoryIds.get(input.category()));
                 t.setName(input.name());
                 t.setDescription(input.description());
                 t.setStartTime(LocalTime.parse(input.startTime()));
@@ -112,12 +127,20 @@ public class DefaultRoutineAiTools {
                 details.setStartTime(u.startTime() != null ? LocalTime.parse(u.startTime()) : existing.getStartTime());
                 Integer requestedDuration = u.durationMinutes();
                 details.setDurationMinutes(requestedDuration != null ? requestedDuration : existing.getDurationMinutes());
+                details.setCategoryId(existing.getCategoryId());
                 if (u.color() != null) {
                     var colorId = taskColorService.paletteIdFor(u.color());
                     if (colorId.isEmpty()) {
                         return "No tasks updated. " + taskColorService.unknownColorMessage(u.color());
                     }
                     details.setColor(colorId.get());
+                }
+                if (hasCategory(u.category())) {
+                    var found = taskCategoryService.findByName(userId, u.category());
+                    if (found.isEmpty()) {
+                        return "No tasks updated. Unknown category '" + u.category() + "'.";
+                    }
+                    details.setCategoryId(found.get().getId());
                 }
                 toUpdate.add(details);
             }
@@ -176,5 +199,9 @@ public class DefaultRoutineAiTools {
         if (routine.getUser() == null || !routine.getUser().getId().equals(user.getId())) {
             throw new RuntimeException("Default routine does not belong to the current user");
         }
+    }
+
+    private static boolean hasCategory(String name) {
+        return name != null && !name.isBlank();
     }
 }

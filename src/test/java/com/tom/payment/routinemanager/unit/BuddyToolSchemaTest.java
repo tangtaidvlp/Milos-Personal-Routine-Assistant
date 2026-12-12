@@ -27,8 +27,8 @@ class BuddyToolSchemaTest {
     @Test
     void noToolInputSchemaHasAUserId() {
         ToolCallback[] all = concat(
-                ToolCallbacks.from(new DailyRoutineAiTools(null, null, null, null, null)),
-                ToolCallbacks.from(new DefaultRoutineAiTools(null, null, null, null)),
+                ToolCallbacks.from(new DailyRoutineAiTools(null, null, null, null, null, null)),
+                ToolCallbacks.from(new DefaultRoutineAiTools(null, null, null, null, null)),
                 ToolCallbacks.from(new ReflectionAiTools(null, null, null, null)),
                 ToolCallbacks.from(new BuddyReadTools(null)),
                 ToolCallbacks.from(new GoalProposalTool(UUID.randomUUID(), null)));

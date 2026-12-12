@@ -3,11 +3,14 @@ package com.tom.payment.routinemanager.component;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -60,6 +63,38 @@ class AnalyticsComponentTest extends BaseComponentTest {
         assertEquals("Read", view.get("alwaysDone").get(0).get("name").asText());
         assertTrue(view.get("bestWeekday").isNull());
         assertTrue(view.get("hardestWeekday").isNull());
+    }
+
+    @Test
+    void categoryMinutesCountDoneTasksPerDayAndInTotal() throws Exception {
+        TestUser user = userWithWeek();   // Run 6:00 (30 min) dropped on days 0, 2, 4; Read (30 min) always done
+        JsonNode categories = read(mvc.perform(as(user, get("/api/v1/users/" + user.id() + "/task-categories")))
+                .andExpect(status().isOk()));
+        String work = categories.get(4).get("id").asText();   // Work & Study sorts last
+        assertEquals("Work & Study", categories.get(4).get("name").asText());
+        for (LocalDate day : new LocalDate[] {DAY1, DAY1.plusDays(1)}) {
+            for (JsonNode task : read(mvc.perform(as(user, get("/api/routine-manager/daily-routine/" + user.id())
+                    .param("date", day.toString()))).andExpect(status().isOk())).get("tasks")) {
+                if ("Read".equals(task.get("name").asText())) {
+                    mvc.perform(as(user, put("/api/routine-manager/daily-routine/tasks"), List.of(Map.of(
+                            "id", task.get("id").asText(), "name", "Read", "startTime", task.get("startTime").asText(),
+                            "durationMinutes", 30, "completed", true, "categoryId", work)))).andExpect(status().isOk());
+                }
+            }
+        }
+
+        JsonNode view = analytics(user, 7);
+
+        assertEquals(2, view.get("categoryTotals").size());
+        assertTrue(view.at("/categoryTotals/0/categoryId").isNull());
+        assertEquals("Uncategorised", view.at("/categoryTotals/0/name").asText());
+        assertEquals(270, view.at("/categoryTotals/0/minutes").asInt());   // 330 done minutes - 60 in Work & Study
+        assertEquals(work, view.at("/categoryTotals/1/categoryId").asText());
+        assertEquals("Work & Study", view.at("/categoryTotals/1/name").asText());
+        assertEquals(60, view.at("/categoryTotals/1/minutes").asInt());
+        assertEquals(1, view.at("/days/0/categories").size());            // day 0: Run was dropped
+        assertEquals(30, view.at("/days/0/categories/0/minutes").asInt());
+        assertEquals(2, view.at("/days/1/categories").size());
     }
 
     @Test

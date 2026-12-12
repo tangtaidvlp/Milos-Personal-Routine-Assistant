@@ -6,12 +6,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,28 @@ class CopyRoutineComponentTest extends BaseComponentTest {
         List<ActivityRecord> resets = activityRepository.findByUserIdAndActorAndOccurredAtGreaterThanEqualOrderByOccurredAtDesc(
                 user.id(), ActivityActor.BUDDY, Instant.EPOCH, Limit.of(10));
         assertEquals(1, resets.stream().filter(r -> r.getKind() == ActivityKind.DAY_RESET && r.getDay().equals(today)).count());
+    }
+
+    @Test
+    void theCopiedTaskKeepsTheRoutineItemsCategory() throws Exception {
+        LocalDate today = clock.today();
+        TestUser user = userWithEmptyToday(today);
+        String categoryId = read(mvc.perform(as(user, get("/api/v1/users/" + user.id() + "/task-categories")))
+                .andExpect(status().isOk())).get(0).get("id").asText();
+        JsonNode run = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id())))
+                .andExpect(status().isOk())).get("tasks").get(0);
+        mvc.perform(as(user, post("/api/v1/default-routine/users/" + user.id() + "/task-changes?type=DAILY"),
+                Map.of("update", List.of(Map.of("id", run.get("id").asText(), "name", run.get("name").asText(),
+                        "startTime", run.get("startTime").asText(), "durationMinutes", 30, "categoryId", categoryId)))))
+                .andExpect(status().isOk());
+
+        copyThen(today, new AtomicReference<>());
+        sendBuddy(user, "yes, copy it", todayPage(today)).andExpect(status().isOk());
+
+        for (JsonNode task : openDay(user, today).get("tasks")) {
+            boolean isRun = run.get("name").asText().equals(task.get("name").asText());
+            assertEquals(isRun ? categoryId : null, task.get("categoryId").isNull() ? null : task.get("categoryId").asText());
+        }
     }
 
     @Test

@@ -39,6 +39,10 @@ public class RoutineTaskTemplate {
     @Column(nullable = false, columnDefinition = "boolean not null default false")
     private Boolean overlay;
 
+    /** The owner's task category (F026); a plain id like routineItemId, cleared by TaskCategoryService on delete. */
+    @Column(name = "category_id")
+    private UUID categoryId;
+
     @PrePersist
     void defaultOverlay() {
         if (overlay == null) {

@@ -98,7 +98,7 @@ class BuddyPartialFailureComponentTest extends BaseComponentTest {
             BuddyTurn turn = inv.getArgument(3);
             ToolContext ctx = new ToolContext(BuddyToolContext.of(turn));
             dailyTools.addDailyTasks(ctx, clock.today().toString(),
-                    List.of(new DailyRoutineAiTools.DailyTaskInput("Yoga", "", "18:00", 30, false, null)));
+                    List.of(new DailyRoutineAiTools.DailyTaskInput("Yoga", "", "18:00", 30, false, null, null)));
             if (fail) {
                 throw new RuntimeException("provider down");
             }

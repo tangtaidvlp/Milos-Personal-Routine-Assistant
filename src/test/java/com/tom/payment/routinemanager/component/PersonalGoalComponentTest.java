@@ -28,7 +28,7 @@ import com.tom.payment.routinemanager.support.BaseComponentTest;
 import com.tom.payment.routinemanager.support.TestUser;
 
 /**
- * Flow: a user keeps up to 3 personal goals on the Personal Target page (F013 US1,
+ * Flow: a user keeps up to 3 personal goals on the Personal Setting page (F013 US1,
  * contracts/goals-api.md). Text rules' edge cases are in unit/GoalRulesTest.
  */
 class PersonalGoalComponentTest extends BaseComponentTest {

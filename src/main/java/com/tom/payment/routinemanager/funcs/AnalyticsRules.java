@@ -1,21 +1,26 @@
 package com.tom.payment.routinemanager.funcs;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import com.tom.payment.routinemanager.dto.AnalyticsView;
 import com.tom.payment.routinemanager.dto.AnalyticsView.Weekday;
 import com.tom.payment.routinemanager.dto.DayOutcomesView;
 import com.tom.payment.routinemanager.dto.DayOutcomesView.RoutineItem;
 import com.tom.payment.routinemanager.dto.DayOutcomesView.Status;
+import com.tom.payment.routinemanager.model.TaskCategory;
 
 /** Figures of the analytics page from day outcomes (specs/F025-usage-analytics/contracts/analytics-api.md). */
 public final class AnalyticsRules {
 
+    private static final String UNCATEGORISED = "Uncategorised";
     private static final int LIST_MAX = 3;
     private static final int MOST_DROPPED_MIN = 2;
     private static final int ALWAYS_DONE_MIN = 3;
@@ -24,10 +29,29 @@ public final class AnalyticsRules {
     private AnalyticsRules() {
     }
 
-    /** @param previous the same-length range just before {@code current} */
-    public static AnalyticsView compute(DayOutcomesView current, DayOutcomesView previous, int appUseDays) {
+    /**
+     * @param previous the same-length range just before {@code current}
+     * @param rows the tasks of the finished days of {@code current}
+     * @param categories the owner's categories by id
+     */
+    public static AnalyticsView compute(DayOutcomesView current, DayOutcomesView previous, int appUseDays,
+            List<DayTaskRow> rows, Map<UUID, TaskCategory> categories) {
+        Map<LocalDate, Map<UUID, Integer>> minutesByDay = new LinkedHashMap<>();
+        Map<UUID, Integer> totalMinutes = new LinkedHashMap<>();
+        rows.stream().filter(r -> TaskDoneRules.outcomeDone(r.completed())).forEach(r -> {
+            minutesByDay.computeIfAbsent(r.date(), k -> new LinkedHashMap<>()).merge(r.categoryId(), r.durationMinutes(), Integer::sum);
+            totalMinutes.merge(r.categoryId(), r.durationMinutes(), Integer::sum);
+        });
         List<AnalyticsView.Day> days = current.days().stream()
-                .map(d -> new AnalyticsView.Day(d.date(), d.status(), d.done().size(), d.dropped().size())).toList();
+                .map(d -> new AnalyticsView.Day(d.date(), d.status(), d.done().size(), d.dropped().size(),
+                        sorted(minutesByDay.getOrDefault(d.date(), Map.of())).stream()
+                                .map(e -> new AnalyticsView.CategoryMinutes(e.getKey(), e.getValue())).toList()))
+                .toList();
+        List<AnalyticsView.CategoryTotal> categoryTotals = sorted(totalMinutes).stream()
+                .map(e -> e.getKey() == null
+                        ? new AnalyticsView.CategoryTotal(null, UNCATEGORISED, null, e.getValue())
+                        : new AnalyticsView.CategoryTotal(e.getKey(), categories.get(e.getKey()).getName(),
+                                categories.get(e.getKey()).getColor(), e.getValue())).toList();
         int done = days.stream().mapToInt(AnalyticsView.Day::done).sum();
         int dropped = days.stream().mapToInt(AnalyticsView.Day::dropped).sum();
         int noPlanDays = (int) days.stream().filter(d -> d.status() == Status.NO_PLAN).count();
@@ -45,7 +69,14 @@ public final class AnalyticsRules {
         return new AnalyticsView(current.from(), current.to(), days.size(), rate(done, dropped),
                 rate(previous.days().stream().mapToInt(d -> d.done().size()).sum(),
                         previous.days().stream().mapToInt(d -> d.dropped().size()).sum()),
-                done, dropped, noPlanDays, appUseDays, days, mostDropped, alwaysDone, weekdays[0], weekdays[1]);
+                done, dropped, noPlanDays, appUseDays, days, mostDropped, alwaysDone, weekdays[0], weekdays[1], categoryTotals);
+    }
+
+    /** Entries with minutes, most minutes first (ties: by id, null last, so the order is stable). */
+    private static List<Map.Entry<UUID, Integer>> sorted(Map<UUID, Integer> minutes) {
+        return minutes.entrySet().stream().filter(e -> e.getValue() > 0)
+                .sorted(Map.Entry.<UUID, Integer>comparingByValue().reversed()
+                        .thenComparing(Map.Entry::getKey, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
     }
 
     /** Done share of done + dropped, rounded; null when nothing was planned. */

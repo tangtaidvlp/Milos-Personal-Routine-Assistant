@@ -74,3 +74,4 @@ Specs: `../specs/.done.F020-activity-history/`, `../specs/.done.F021-buddy-share
 
 ## Manual cron triggers
 - `CronSupportController`, `POST /api/support/cron/<name>`, profiles `local`, `fast`, `test` only (absent in `prod`): `spawn-daily-task`, `activity-retention`, `noticed-check`.
+- Category time (F026): `categoryTotals [{categoryId, name, minutes}]` and `days[].categories [{categoryId, minutes}]`: minutes of done tasks (`TaskDoneRules.outcomeDone`) of the finished days, null id = "Uncategorised", most minutes first, zero left out. `AnalyticsService` reads rows with `DailyTaskRepository.findDayTaskRows` and the owner's category names once.

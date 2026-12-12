@@ -81,6 +81,7 @@ public class BuddyContextService {
     private final ReflectionProperties reflectionProperties;
     private final Clock clock;
     private final AppEventRepository appEventRepository;
+    private final TaskCategoryService taskCategoryService;
 
     /** @param localTime the user's local time, or null when the client didn't send a valid one */
     @Transactional(readOnly = true)
@@ -133,7 +134,8 @@ public class BuddyContextService {
                 .stream().map(n -> new Noticed(n.getNoticedOn().toString(), n.getText())).toList();
         List<AppEvent> events = appEventRepository.findByUserIdAndOccurredAtGreaterThanEqual(userId,
                 clock.instant().minus(Duration.ofDays(HABIT_DAYS)));
-        return new Data(lastDays, notes, changes, HabitSummaryRules.summarize(events), noticed);
+        return new Data(lastDays, notes, changes, HabitSummaryRules.summarize(events), noticed,
+                taskCategoryService.list(userId).stream().map(c -> new BuddyContextPrompt.Category(c.getName(), c.getIncludes())).toList());
     }
 
     private record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color) {
@@ -172,7 +174,7 @@ public class BuddyContextService {
                     + " (use this exact date in tool calls). " + todayLine
                     + "\nReflection state (tasks = what really happened; plannedTasks = the plan, read only; comparison = plan vs reality) (JSON): "
                     + jsonFunc.parseToJson(p.view());
-            case BuddyPage.PersonalTarget p -> "## Page in view: Personal Target\nThe user is on their Personal Target page. " + todayLine;
+            case BuddyPage.PersonalTarget p -> "## Page in view: Personal Setting\nThe user is on their Personal Setting page. " + todayLine;
             case BuddyPage.Other p -> "## Page in view: a page with no plan data\nThe user is on a page that shows no plan data. " + todayLine;
         };
     }

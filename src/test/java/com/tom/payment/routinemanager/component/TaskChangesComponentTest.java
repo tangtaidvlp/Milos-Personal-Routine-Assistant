@@ -81,6 +81,63 @@ class TaskChangesComponentTest extends BaseComponentTest {
     }
 
     @Test
+    void categoryIsSetByChangesAlwaysReplacedAndClearedByNull() throws Exception {
+        TestUser user = newUser("changes");
+        LocalDate today = clock.today();
+        String routineId = day(user, today).get("id").asText();
+        String a = addDailyTasks(user, routineId, List.of(task("A", "09:00", 30))).get(0).get("id").asText();
+        String categoryId = firstCategoryId(user);
+
+        Map<String, Object> categorised = task("A", "09:00", 30);
+        categorised.putAll(Map.of("id", a, "categoryId", categoryId));
+        mvc.perform(as(user, post(dailyChanges(user, today)), Map.of("update", List.of(categorised))))
+                .andExpect(status().isOk());
+        assertEquals(categoryId, byName(day(user, today).get("tasks"), "A").get("categoryId").asText());
+
+        Map<String, Object> cleared = task("A", "09:00", 30);
+        cleared.put("id", a);
+        mvc.perform(as(user, post(dailyChanges(user, today)), Map.of("update", List.of(cleared))))
+                .andExpect(status().isOk());
+        assertTrue(byName(day(user, today).get("tasks"), "A").get("categoryId").isNull());
+    }
+
+    @Test
+    void anotherUsersCategoryIsRefusedAndNothingChanges() throws Exception {
+        TestUser user = newUser("changes");
+        TestUser other = newUser("changes");
+        LocalDate today = clock.today();
+        day(user, today);
+        Map<String, Object> created = task("Gym", "07:00", 60);
+        created.put("categoryId", firstCategoryId(other));
+
+        JsonNode refusal = read(mvc.perform(as(user, post(dailyChanges(user, today)), Map.of("create", List.of(created))))
+                .andExpect(error(HttpStatus.BAD_REQUEST)));
+        assertEquals("Unknown category", refusal.get("message").asText());
+        assertEquals(0, day(user, today).get("tasks").size());
+
+        String routineId = weekday(user).get("id").asText();
+        mvc.perform(as(user, post(defaultChanges(user, "DAILY")), Map.of("create", List.of(created))))
+                .andExpect(error(HttpStatus.BAD_REQUEST));
+        assertEquals(0, weekday(user).get("tasks").size());
+        assertEquals(routineId, weekday(user).get("id").asText());
+    }
+
+    @Test
+    void defaultRoutineCategoryIsSetAndCopiedToTheWeekend() throws Exception {
+        TestUser user = newUser("changes");
+        String categoryId = firstCategoryId(user);
+        Map<String, Object> created = task("Gym", "07:00", 60);
+        created.put("categoryId", categoryId);
+        mvc.perform(as(user, post(defaultChanges(user, "DAILY")), Map.of("create", List.of(created))))
+                .andExpect(status().isOk());
+        assertEquals(categoryId, byName(weekday(user).get("tasks"), "Gym").get("categoryId").asText());
+
+        mvc.perform(as(user, post(DEFAULT + "/users/" + user.id() + "/copy-weekday-to-weekend")))
+                .andExpect(status().isNoContent());
+        assertEquals(categoryId, byName(weekend(user).get("tasks"), "Gym").get("categoryId").asText());
+    }
+
+    @Test
     void anEmptyRequestChangesNothing() throws Exception {
         TestUser user = newUser("changes");
         LocalDate today = clock.today();
@@ -212,6 +269,11 @@ class TaskChangesComponentTest extends BaseComponentTest {
     }
 
     // ---------- helpers ----------
+
+    private String firstCategoryId(TestUser user) throws Exception {
+        return read(mvc.perform(as(user, get("/api/v1/users/" + user.id() + "/task-categories")))
+                .andExpect(status().isOk())).get(0).get("id").asText();
+    }
 
     private static String dailyChanges(TestUser user, LocalDate date) {
         return DAILY + "/" + user.id() + "/" + date + "/task-changes";

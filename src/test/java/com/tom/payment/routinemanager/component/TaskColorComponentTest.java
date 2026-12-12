@@ -173,12 +173,12 @@ class TaskColorComponentTest extends BaseComponentTest {
         // Tool calls run in a transaction like Buddy's open session in local/fast. Without one, the
         // update/delete tools fail with LazyInitializationException (bug filed by F008, T058).
         tx.executeWithoutResult(s -> defaultTools.updateDefaultRoutineTasks(uid, routineId, List.of(
-                new DefaultRoutineAiTools.TaskUpdateInput(taskId, null, null, null, null, "Purple"))));
+                new DefaultRoutineAiTools.TaskUpdateInput(taskId, null, null, null, null, "Purple", null))));
         assertEquals("purple", templateRepository.findById(UUID.fromString(taskId)).orElseThrow().getColor());
 
         for (String bad : List.of("#ff0000", "gold")) {
             String reply = tx.execute(s -> defaultTools.updateDefaultRoutineTasks(uid, routineId, List.of(
-                    new DefaultRoutineAiTools.TaskUpdateInput(taskId, null, null, null, null, bad))));
+                    new DefaultRoutineAiTools.TaskUpdateInput(taskId, null, null, null, null, bad, null))));
             assertTrue(reply.contains("Available colors:"), reply);
             for (String label : List.of("Green", "Orange", "Blue", "Grey", "Slate", "Peach", "Pink", "Purple")) {
                 assertTrue(reply.contains(label), reply);
@@ -187,7 +187,7 @@ class TaskColorComponentTest extends BaseComponentTest {
         }
 
         tx.executeWithoutResult(s -> defaultTools.addDefaultRoutineTasks(uid, routineId,
-                List.of(new DefaultRoutineAiTools.TaskInput("Walk", "", "18:00", 30, "blue"))));
+                List.of(new DefaultRoutineAiTools.TaskInput("Walk", "", "18:00", 30, "blue", null))));
         assertEquals("blue", byName(weekday(user).get("tasks"), "Walk").get("color").asText());
     }
 
@@ -199,11 +199,11 @@ class TaskColorComponentTest extends BaseComponentTest {
         ToolContext uid = tools(user);
 
         String ok = tx.execute(s -> dailyTools.addDailyTasks(uid, date.toString(),
-                List.of(new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, "pink"))));
+                List.of(new DailyRoutineAiTools.DailyTaskInput("Nap", "", "14:00", 20, false, "pink", null))));
         assertTrue(ok.startsWith("Successfully"), ok);
 
         String refused = tx.execute(s -> dailyTools.addDailyTasks(uid, date.toString(),
-                List.of(new DailyRoutineAiTools.DailyTaskInput("Nap2", "", "15:00", 20, false, "gold"))));
+                List.of(new DailyRoutineAiTools.DailyTaskInput("Nap2", "", "15:00", 20, false, "gold", null))));
         assertTrue(refused.contains("Available colors:"), refused);
     }
 

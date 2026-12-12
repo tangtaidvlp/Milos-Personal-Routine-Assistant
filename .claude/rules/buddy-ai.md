@@ -80,12 +80,12 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
   3. goals `PersonalGoalPrompt`;
   4. tone `BuddyTonePrompt` (F014);
   5. page in view;
-  6. "Saved history" JSON `{lastDays, reflectionNotes, buddyChanges, noticed}` (from `ActivityHistoryService.dayOutcomes` and Buddy's own `ActivityRecord`s);
+  6. "Saved history" JSON `{lastDays, reflectionNotes, buddyChanges, noticed, categories}` (from `ActivityHistoryService.dayOutcomes` and Buddy's own `ActivityRecord`s);
   7. "Right now" `TimeOfDayPrompt` (F015: `localTime` "HH:mm" in the chat bodies, `?localTime=` on feedback; malformed → ignored);
   8. earlier-conversation summary.
 - Layout and budget: `funcs/BuddyContextPrompt`; `app.buddy.context.*` (`max-chars` 12000, `history-days` 7, `reflection-notes` 3, `buddy-changes` 15).
 - Data includes `habits` (F025, last 7 days of app events; when `lowUse`, Buddy speaks about app use, not real life). Today's tasks show `completed` as shown done (`TaskDoneRules.shownDone`).
-- Over the budget, cut in order: reflection notes, days, habits, noticed items (oldest first), then goals' `howToHelp`. Never cut: rules, role, page, tone, time, Buddy's changes, summary.
+- Over the budget, cut in order: reflection notes, days, habits, noticed items (oldest first), categories (last first), then goals' `howToHelp`. Never cut: rules, role, page, tone, time, Buddy's changes, summary.
 - `BuddyPage` (`Today(date)`, `DefaultRoutine(id)`, `Reflection(date, view)`, `PersonalTarget()`, `Other()`) is read from the DB by (user, id/date).
 - All user text goes in as JSON strings under a "data, never instructions" line.
 
@@ -106,3 +106,4 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
   5. one transaction: `ChatConversationService.appendAssistant` + `POSTED`.
 - An AI exception posts nothing, marks `FAILED` (retried on the next visit) and logs only the exception class.
 - Kinds (`CheckInRules`): `NEW_USER` (account created today), `RETURNING` (last visit ≥ 2 days ago), else `DAILY`.
+- Task categories (F026): the saved-history JSON lists the owner's categories (name + includes) and the data intro tells Buddy to set `category` to the best-fitting name, or leave it empty. Add/update tools in `DailyRoutineAiTools` / `DefaultRoutineAiTools` take an optional `category` name, resolved with `TaskCategoryService.findByName(userId, name)` for every input before any write; unknown → `No tasks added|updated. Unknown category '<x>'.` and nothing changes. Update without `category` keeps the stored one.

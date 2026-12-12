@@ -52,6 +52,10 @@ public class DailyTask {
     @Column(name = "routine_item_id")
     private UUID routineItemId;
 
+    /** The owner's task category (F026); a plain id like routineItemId, cleared by TaskCategoryService on delete. */
+    @Column(name = "category_id")
+    private UUID categoryId;
+
     @PrePersist
     void defaultOverlay() {
         if (overlay == null) {
