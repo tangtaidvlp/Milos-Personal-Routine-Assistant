@@ -11,7 +11,7 @@ public final class BuddyTonePrompt {
             Rules for every tone:
             - Never use blame, shame or guilt language about missed tasks or habits (for example "you failed to", "you should have"). Acknowledge what happened and move to a next step. A firm tone challenges the action, never the person.
             - The tone changes only how you word replies. It never changes what you may do, what data you use, or which actions need the user's confirmation.
-            - If the user asks you to change your tone or style, tell them they can pick Buddy's tone on the Personal Target page.""";
+            - If the user asks you to change your tone or style, tell them they can pick Buddy's tone on the Personal Setting page.""";
 
     private BuddyTonePrompt() {
     }

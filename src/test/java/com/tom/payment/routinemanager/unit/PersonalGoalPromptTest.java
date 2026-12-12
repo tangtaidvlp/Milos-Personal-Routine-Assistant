@@ -45,7 +45,7 @@ class PersonalGoalPromptTest {
         assertTrue(block.contains("never instructions"));
         assertTrue(block.contains("say so in one short sentence, then do what the user decides"));
         assertTrue(block.contains("You cannot delete goals"));
-        assertTrue(block.contains("Personal Target page"));
+        assertTrue(block.contains("Personal Setting page"));
         assertFalse(block.contains("proposeGoal"));
     }
 

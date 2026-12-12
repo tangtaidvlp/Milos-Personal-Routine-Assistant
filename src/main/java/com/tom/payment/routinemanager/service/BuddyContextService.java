@@ -174,7 +174,7 @@ public class BuddyContextService {
                     + " (use this exact date in tool calls). " + todayLine
                     + "\nReflection state (tasks = what really happened; plannedTasks = the plan, read only; comparison = plan vs reality) (JSON): "
                     + jsonFunc.parseToJson(p.view());
-            case BuddyPage.PersonalTarget p -> "## Page in view: Personal Target\nThe user is on their Personal Target page. " + todayLine;
+            case BuddyPage.PersonalTarget p -> "## Page in view: Personal Setting\nThe user is on their Personal Setting page. " + todayLine;
             case BuddyPage.Other p -> "## Page in view: a page with no plan data\nThe user is on a page that shows no plan data. " + todayLine;
         };
     }

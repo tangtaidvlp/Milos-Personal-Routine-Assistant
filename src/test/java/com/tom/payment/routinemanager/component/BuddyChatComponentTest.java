@@ -190,7 +190,7 @@ class BuddyChatComponentTest extends BaseComponentTest {
         String routine = prompt(user, routinePage(weekend));
         assertTrue(routine.contains("Page in view: Default routine") && routine.contains("Long walk") && routine.contains(weekend));
 
-        assertTrue(prompt(user, PERSONAL_TARGET_PAGE).contains("Page in view: Personal Target"));
+        assertTrue(prompt(user, PERSONAL_TARGET_PAGE).contains("Page in view: Personal Setting"));
         assertTrue(prompt(user, OTHER_PAGE).contains("Page in view: a page with no plan data"));
     }
 

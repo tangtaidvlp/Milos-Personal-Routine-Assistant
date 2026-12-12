@@ -23,7 +23,7 @@ public final class BuddyPageLabel {
             case BuddyPage.Today p -> "Today " + p.date();
             case BuddyPage.Reflection p -> "Reflection " + p.date();
             case BuddyPage.DefaultRoutine p -> routineType == null ? "Default routine" : "Default routine " + routineType;
-            case BuddyPage.PersonalTarget p -> "Personal Target";
+            case BuddyPage.PersonalTarget p -> "Personal Setting";
             case BuddyPage.Other p -> "Other";
         };
     }

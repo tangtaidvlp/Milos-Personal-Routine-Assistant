@@ -22,7 +22,7 @@ class BuddyPageLabelTest {
         assertEquals("Today 2026-12-04", BuddyPageLabel.of(new BuddyPage.Today(DAY), null));
         assertEquals("Reflection 2026-12-04", BuddyPageLabel.of(new BuddyPage.Reflection(DAY, null), null));
         assertEquals("Default routine WEEKEND", BuddyPageLabel.of(new BuddyPage.DefaultRoutine(UUID.randomUUID()), RoutineTypeEnum.WEEKEND));
-        assertEquals("Personal Target", BuddyPageLabel.of(new BuddyPage.PersonalTarget(), null));
+        assertEquals("Personal Setting", BuddyPageLabel.of(new BuddyPage.PersonalTarget(), null));
         assertEquals("Other", BuddyPageLabel.of(new BuddyPage.Other(), null));
     }
 

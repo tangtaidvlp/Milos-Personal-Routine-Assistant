@@ -26,7 +26,7 @@ class BuddyTonePromptTest {
         assertTrue(block.contains("Never use blame, shame or guilt language"));
         assertTrue(block.contains("never the person"));
         assertTrue(block.contains("It never changes what you may do, what data you use, or which actions need the user's confirmation"));
-        assertTrue(block.contains("pick Buddy's tone on the Personal Target page"));
+        assertTrue(block.contains("pick Buddy's tone on the Personal Setting page"));
     }
 
     @Test
