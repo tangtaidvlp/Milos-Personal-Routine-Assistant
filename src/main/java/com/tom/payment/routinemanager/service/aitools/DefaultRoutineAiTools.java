@@ -113,10 +113,11 @@ public class DefaultRoutineAiTools {
                     .orElseThrow(() -> new RuntimeException("Default routine not found: " + defaultRoutineId));
             ensureOwnership(user, routine);
 
+            List<RoutineTaskTemplate> routineTasks = routineService.tasksOf(routine);
             List<RoutineTaskTemplate> toUpdate = new ArrayList<>();
             for (TaskUpdateInput u : updates) {
                 UUID taskId = UUID.fromString(u.taskId());
-                RoutineTaskTemplate existing = routine.getTasks().stream()
+                RoutineTaskTemplate existing = routineTasks.stream()
                         .filter(t -> t.getId().equals(taskId))
                         .findFirst()
                         .orElseThrow(() -> new RuntimeException("Task id '" + u.taskId() + "' not found in default routine " + defaultRoutineId));
@@ -176,7 +177,7 @@ public class DefaultRoutineAiTools {
                     .map(UUID::fromString)
                     .collect(Collectors.toList());
 
-            List<RoutineTaskTemplate> matching = routine.getTasks().stream()
+            List<RoutineTaskTemplate> matching = routineService.tasksOf(routine).stream()
                     .filter(t -> requestedIds.contains(t.getId()))
                     .toList();
             List<UUID> ids = matching.stream().map(RoutineTaskTemplate::getId).collect(Collectors.toList());

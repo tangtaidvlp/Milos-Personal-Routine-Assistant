@@ -165,6 +165,12 @@ public class DefaultRoutineService {
         defaultRoutineRepository.save(weekend);
     }
 
+    /** A routine's tasks read without the lazy list, so Buddy's tools need no open session (B019). */
+    @Transactional(readOnly = true)
+    public List<RoutineTaskTemplate> tasksOf(DefaultRoutine routine) {
+        return routineTaskTemplateRepository.findByDefaultRoutine(routine);
+    }
+
     /**
      * The default routine a given date is copied from (research R3):
      * Saturday/Sunday use the weekend routine if it has at least one task, otherwise the weekday routine.
