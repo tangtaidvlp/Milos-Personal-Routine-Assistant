@@ -19,6 +19,7 @@ import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
+import com.tom.payment.routinemanager.service.TaskCategoryService;
 import com.tom.payment.routinemanager.service.UserService;
 import com.tom.payment.routinemanager.service.UserTimeService;
 
@@ -38,8 +39,9 @@ public class BuddyReadService {
     private final DefaultRoutineRepository defaultRoutineRepository;
     private final JsonFunc jsonFunc;
     private final Clock clock;
+    private final TaskCategoryService taskCategoryService;
 
-    record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color) {
+    record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color, String category) {
     }
 
     @Transactional(readOnly = true)
@@ -54,10 +56,11 @@ public class BuddyReadService {
         if (routine.isEmpty()) {
             result.put("noPlan", true);
         } else {
+            var names = taskCategoryService.namesById(userId);
             result.put("tasks", sorted(routine.get().getTasks().stream()
                     .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
                             t.getDurationMinutes(), TaskDoneRules.shownDone(t.getCompleted(), day, t.getStartTime(), t.getDurationMinutes(), today, now),
-                            t.getColor())).toList()));
+                            t.getColor(), names.get(t.getCategoryId()))).toList()));
         }
         return jsonFunc.parseToJson(result);
     }
@@ -73,9 +76,10 @@ public class BuddyReadService {
         } else {
             result.put("id", routine.get().getId());
             result.put("type", routineType);
+            var names = taskCategoryService.namesById(userId);
             result.put("tasks", sorted(routine.get().getTasks().stream()
                     .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
-                            t.getDurationMinutes(), null, t.getColor())).toList()));
+                            t.getDurationMinutes(), null, t.getColor(), names.get(t.getCategoryId()))).toList()));
         }
         return jsonFunc.parseToJson(result);
     }

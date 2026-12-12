@@ -23,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.tom.payment.routinemanager.repository.DailyTaskRepository;
 import com.tom.payment.routinemanager.repository.TaskCategoryRepository;
+import com.tom.payment.routinemanager.service.aitools.BuddyReadTools;
 import com.tom.payment.routinemanager.service.aitools.DailyRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.DefaultRoutineAiTools;
 import com.tom.payment.routinemanager.support.BaseComponentTest;
@@ -41,6 +42,8 @@ class TaskCategoryComponentTest extends BaseComponentTest {
     private DefaultRoutineAiTools defaultTools;
     @Autowired
     private TransactionTemplate tx;
+    @Autowired
+    private BuddyReadTools readTools;
 
     @Test
     void newUserHasTheFiveDefaultsOrderedByName() throws Exception {
@@ -200,6 +203,34 @@ class TaskCategoryComponentTest extends BaseComponentTest {
         String unknownRoutine = tx.execute(s -> defaultTools.addDefaultRoutineTasks(uid, routineId, List.of(
                 new DefaultRoutineAiTools.TaskInput("Run", "", "07:00", 30, null, "Nope"))));
         assertEquals("No tasks added. Unknown category 'Nope'.", unknownRoutine);
+    }
+
+    @Test
+    void buddyChangesATaskCategoryAndSeesCategoryNamesWhenReading() throws Exception {
+        TestUser user = newUser("cat");
+        UUID work = UUID.fromString(byName(list(user), "Work & Study").get("id").asText());
+        ToolContext uid = tools(user);
+        String routineId = routineId(user);
+        String added = tx.execute(s -> defaultTools.addDefaultRoutineTasks(uid, routineId, List.of(
+                new DefaultRoutineAiTools.TaskInput("Plan", "", "08:00", 30, null, null))));
+        assertTrue(added.startsWith("Successfully"), added);
+        String taskId = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk()))
+                .get("tasks").get(0).get("id").asText();
+        assertTrue(readTools.getDefaultRoutine(uid, "DAILY").contains("\"category\":null"));
+
+        tx.executeWithoutResult(s -> defaultTools.updateDefaultRoutineTasks(uid, routineId, List.of(
+                new DefaultRoutineAiTools.TaskUpdateInput(taskId, null, null, null, null, null, "Work & Study"))));
+        assertEquals(work.toString(), read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk()))
+                .get("tasks").get(0).get("categoryId").asText());
+        assertTrue(readTools.getDefaultRoutine(uid, "DAILY").contains("\"category\":\"Work & Study\""));
+
+        LocalDate day = clock.today().plusDays(1);
+        mvc.perform(as(user, post("/api/routine-manager/daily-routine/" + user.id()).param("date", day.toString())))
+                .andExpect(status().isOk());
+        mvc.perform(as(user, post("/api/routine-manager/daily-routine/" + user.id() + "/" + day + "/task-changes"),
+                Map.of("create", List.of(Map.of("name", "Read", "startTime", "09:00", "durationMinutes", 30, "categoryId", work.toString())))))
+                .andExpect(status().isOk());
+        assertTrue(readTools.getDayPlan(uid, day.toString()).contains("\"category\":\"Work & Study\""));
     }
 
     private static String url(TestUser user) {

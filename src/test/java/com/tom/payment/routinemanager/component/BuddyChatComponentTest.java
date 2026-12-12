@@ -176,8 +176,22 @@ class BuddyChatComponentTest extends BaseComponentTest {
                 .andExpect(status().isOk())).get("id").asText();
         addRoutineTasks(user, weekend, "Long walk", "09:00");
 
+        String rest = null;
+        for (JsonNode c : read(mvc.perform(as(user, get("/api/v1/users/" + user.id() + "/task-categories"))).andExpect(status().isOk()))) {
+            if (c.get("name").asText().equals("Rest & Leisure")) {
+                rest = c.get("id").asText();
+            }
+        }
+        mvc.perform(as(user, post("/api/routine-manager/daily-routine/" + user.id() + "/" + FRIDAY + "/task-changes"),
+                Map.of("create", List.of(Map.of("name", "Nap", "startTime", "13:00", "durationMinutes", 30, "categoryId", rest)))))
+                .andExpect(status().isOk());
+        mvc.perform(as(user, post("/api/v1/default-routine/users/" + user.id() + "/task-changes").param("type", "WEEKEND"),
+                Map.of("create", List.of(Map.of("name", "Tea", "startTime", "15:00", "durationMinutes", 30, "categoryId", rest)))))
+                .andExpect(status().isOk());
+
         String today = prompt(user, todayPage(FRIDAY));
         assertTrue(today.contains("Page in view: Today") && today.contains("Gym"));
+        assertTrue(today.contains("\"category\":\"Rest & Leisure\""), "Today task lines carry the category name");
         assertTrue(today.contains("ask one short question"));
         assertTrue(today.contains("at most 3 sentences"), "Today uses the day-to-day length rule");
 
@@ -189,6 +203,7 @@ class BuddyChatComponentTest extends BaseComponentTest {
 
         String routine = prompt(user, routinePage(weekend));
         assertTrue(routine.contains("Page in view: Default routine") && routine.contains("Long walk") && routine.contains(weekend));
+        assertTrue(routine.contains("\"category\":\"Rest & Leisure\""), "Default routine task lines carry the category name");
 
         assertTrue(prompt(user, PERSONAL_TARGET_PAGE).contains("Page in view: Personal Setting"));
         assertTrue(prompt(user, OTHER_PAGE).contains("Page in view: a page with no plan data"));

@@ -44,6 +44,7 @@ public class DefaultRoutineAiTools {
     @Tool(description = "Add one or more tasks to a specific default routine template by defaultRoutineId. " +
             "Each task needs a name, description, startTime (HH:mm format), and durationMinutes. " +
             "Leave color empty unless the user asks for one; the app assigns colors. " +
+            "Set category to the exact name of the best-fitting user category, or leave it empty when none fits. " +
             "A task may cross midnight: create ONE task with its startTime and full durationMinutes (e.g. sleep 22:00 with 480 minutes ends 06:00). Never split it.")
     public String addDefaultRoutineTasks(
             ToolContext toolContext,
@@ -96,7 +97,7 @@ public class DefaultRoutineAiTools {
     }
 
     @Tool(description = "Update one or more tasks in a specific default routine template by taskId. " +
-            "Use taskId from the default routine, not task name. Can change name, time, duration or color (palette id).")
+            "Use taskId from the default routine, not task name. Can change name, time, duration, color (palette id) or category (exact name of one of the user's categories; empty keeps it).")
     public String updateDefaultRoutineTasks(
             ToolContext toolContext,
             @ToolParam(description = "The UUID of the default routine") String defaultRoutineId,
