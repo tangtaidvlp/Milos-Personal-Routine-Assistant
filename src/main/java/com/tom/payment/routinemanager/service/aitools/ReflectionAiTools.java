@@ -67,7 +67,7 @@ public class ReflectionAiTools {
             if (view.exists()) {
                 result.put("tasks", BuddyReadService.sorted(view.tasks().stream()
                         .map(t -> new BuddyReadService.TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
-                                t.getDurationMinutes(), null, t.getColor())).toList()));
+                                t.getDurationMinutes(), null, t.getColor(), null)).toList()));
                 result.put("plannedTasks", view.plannedTasks());
             }
             return jsonFunc.parseToJson(result);

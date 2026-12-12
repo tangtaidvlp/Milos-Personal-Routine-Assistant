@@ -49,6 +49,7 @@ public class DailyRoutineAiTools {
     @Tool(description = "Add one or more tasks to the user's daily routine for a specific date. " +
             "The date must be in yyyy-MM-dd format. Each task needs name, description, startTime (HH:mm), durationMinutes, and completed status. " +
             "Leave color empty unless the user asks for one; the app assigns colors. " +
+            "Set category to the exact name of the best-fitting user category, or leave it empty when none fits. " +
             "A task may cross midnight: create ONE task with its startTime and full durationMinutes (e.g. sleep 22:00 with 480 minutes ends 06:00). Never split it.")
     public String addDailyTasks(
             ToolContext toolContext,
@@ -131,7 +132,7 @@ public class DailyRoutineAiTools {
     }
 
     @Tool(description = "Update one or more tasks in the user's daily routine for a specific date. " +
-            "Identify each task by its taskId. Can change name, time, duration, completed status, or color (palette id).")
+            "Identify each task by its taskId. Can change name, time, duration, completed status, color (palette id) or category (exact name of one of the user's categories; empty keeps it).")
     public String updateDailyTasks(
             ToolContext toolContext,
             @ToolParam(description = "The date in yyyy-MM-dd format") String date,

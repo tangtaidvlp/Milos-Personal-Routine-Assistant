@@ -43,6 +43,18 @@ class BuddyToolSchemaTest {
     }
 
     @Test
+    void taskAddAndUpdateToolDescriptionsMentionCategory() {
+        ToolCallback[] all = concat(
+                ToolCallbacks.from(new DailyRoutineAiTools(null, null, null, null, null, null)),
+                ToolCallbacks.from(new DefaultRoutineAiTools(null, null, null, null, null)));
+        for (String name : new String[] {"addDefaultRoutineTasks", "updateDefaultRoutineTasks", "addDailyTasks", "updateDailyTasks"}) {
+            String description = java.util.Arrays.stream(all).map(ToolCallback::getToolDefinition)
+                    .filter(d -> d.name().equals(name)).findFirst().orElseThrow().description();
+            assertTrue(description.toLowerCase().contains("category"), name);
+        }
+    }
+
+    @Test
     void theUserComesFromTheContextOnly() {
         UUID id = UUID.randomUUID();
         assertEquals(id, BuddyToolContext.userId(new ToolContext(BuddyToolContext.of(id))));

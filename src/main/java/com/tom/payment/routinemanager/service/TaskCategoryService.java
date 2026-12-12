@@ -2,6 +2,7 @@ package com.tom.payment.routinemanager.service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,6 +62,11 @@ public class TaskCategoryService {
     @Transactional(readOnly = true)
     public List<TaskCategory> list(UUID userId) {
         return repository.findByUserIdOrderByNameAsc(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, String> namesById(UUID userId) {
+        return list(userId).stream().collect(Collectors.toMap(TaskCategory::getId, TaskCategory::getName));
     }
 
     @Transactional

@@ -138,13 +138,14 @@ public class BuddyContextService {
                 taskCategoryService.list(userId).stream().map(c -> new BuddyContextPrompt.Category(c.getName(), c.getIncludes())).toList());
     }
 
-    private record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color) {
+    private record TaskLine(String id, String name, String start, int durationMinutes, Boolean completed, String color, String category) {
     }
 
     private String pageText(User user, BuddyPage page, LocalDate today) {
         String todayLine = "The user's today is " + today + ".";
         return switch (page) {
             case BuddyPage.Today p -> {
+                var names = taskCategoryService.namesById(user.getId());
                 DailyRoutine routine = dailyRoutineRepository.findByUserAndDate(user, p.date()).orElse(null);
                 StringBuilder text = new StringBuilder("## Page in view: Today\nDate in view: " + p.date() + ". " + todayLine + "\n");
                 if (DayRules.isPast(p.date(), today)) {
@@ -156,18 +157,19 @@ public class BuddyContextService {
                         : "Saved plan for this day (JSON): " + jsonFunc.parseToJson(lines(routine.getTasks().stream()
                                 .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
                                         t.getDurationMinutes(), TaskDoneRules.shownDone(t.getCompleted(), p.date(), t.getStartTime(), t.getDurationMinutes(), today,
-                                                LocalTime.now(clock.withZone(userTimeService.zone(user)))), t.getColor()))
+                                                LocalTime.now(clock.withZone(userTimeService.zone(user)))), t.getColor(), names.get(t.getCategoryId())))
                                 .toList(), TaskLine::start)));
                 yield text.toString();
             }
             case BuddyPage.DefaultRoutine p -> {
+                var names = taskCategoryService.namesById(user.getId());
                 DefaultRoutine routine = defaultRoutineRepository.findById(p.routineId())
                         .filter(r -> r.getUser() != null && user.getId().equals(r.getUser().getId()))
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Default routine not found"));
                 yield "## Page in view: Default routine\nRoutine id: " + routine.getId() + ", type " + routine.getRoutineType() + ". "
                         + todayLine + "\nTasks (JSON): " + jsonFunc.parseToJson(lines(routine.getTasks().stream()
                                 .map(t -> new TaskLine(t.getId().toString(), t.getName(), String.valueOf(t.getStartTime()),
-                                        t.getDurationMinutes(), null, t.getColor()))
+                                        t.getDurationMinutes(), null, t.getColor(), names.get(t.getCategoryId())))
                                 .toList(), TaskLine::start));
             }
             case BuddyPage.Reflection p -> "## Page in view: Reflection\nThe reflection is for date: " + p.date()

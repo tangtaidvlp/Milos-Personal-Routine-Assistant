@@ -193,6 +193,25 @@ class BuddyActionsComponentTest extends BaseComponentTest {
     }
 
     @Test
+    void defaultRoutineWriteToolsWorkOutsideAnyTransaction() throws Exception {
+        TestUser user = newUser("actions");
+        String routineId = routineId(user);
+        String taskId = addRoutineTasks(user, routineId, "Stretch", "06:30").get(0).get("id").asText();
+        ToolContext ctx = tools(user); // direct call on the test thread: no tx, no open session
+
+        String updated = routineTools.updateDefaultRoutineTasks(ctx, routineId, List.of(
+                new DefaultRoutineAiTools.TaskUpdateInput(taskId, "Renamed", null, null, null, null, "Work & Study")));
+        assertTrue(updated.startsWith("Successfully"), updated);
+        JsonNode task = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk())).at("/tasks/0");
+        assertEquals("Renamed", task.get("name").asText());
+        assertTrue(task.hasNonNull("categoryId"), task.toString());
+
+        String deleted = routineTools.deleteDefaultRoutineTasks(ctx, routineId, List.of(taskId));
+        assertTrue(deleted.startsWith("Successfully"), deleted);
+        assertEquals(0, read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk())).get("tasks").size());
+    }
+
+    @Test
     void theMockAddsATaskToTheDayInView() throws Exception {
         TestUser user = newUser("actions");
         LocalDate today = clock.today();
