@@ -61,6 +61,7 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
 ## Tools
 - Plan/reflection tools (`DailyRoutineAiTools`, `DefaultRoutineAiTools`, `ReflectionAiTools`) have NO `userId` parameter (F021): the first parameter is Spring AI's `ToolContext`; `BuddyToolContext.userId(ctx)` reads the user the server put there. Missing user → reply `Not done: no signed-in user.`, nothing changes.
 - Other ids the model passes (routine, task, date) are looked up inside that user's data.
+- A tool's `catch (Exception e)` logs `WARN "Buddy tool <name> failed for user <id>"` with the stack trace, then returns its text to the model (B020). `ResponseStatusException` refusals are not logged.
 - `BuddyReadTools` (`getDayPlan`, `getDefaultRoutine`; `getReflection` is in `ReflectionAiTools`) never create a row.
 - `DailyRoutineAiTools.copyRoutineToDay(date)` (F023): copies the routine into a day with no tasks (actor `BUDDY`); refuses past days and days with tasks.
 
