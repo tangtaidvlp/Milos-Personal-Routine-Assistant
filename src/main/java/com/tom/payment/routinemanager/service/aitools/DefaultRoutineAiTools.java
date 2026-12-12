@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -27,6 +29,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class DefaultRoutineAiTools {
+
+    private static final Logger logger = LoggerFactory.getLogger(DefaultRoutineAiTools.class);
 
     private final DefaultRoutineService routineService;
     private final DefaultRoutineRepository defaultRoutineRepository;
@@ -91,6 +95,7 @@ public class DefaultRoutineAiTools {
                     + " to the " + routineName(routine)));
             return "Successfully added " + entities.size() + " task(s) to default routine " + defaultRoutineId + ".";
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "addDefaultRoutineTasks", userId, e);
             return "Failed to add tasks: " + e.getMessage();
         }
     }
@@ -150,6 +155,7 @@ public class DefaultRoutineAiTools {
                     + BuddyChange.quoted(toUpdate.stream().map(RoutineTaskTemplate::getName).toList()) + " in the " + routineName(routine)));
             return "Successfully updated " + toUpdate.size() + " task(s) in default routine " + defaultRoutineId + ".";
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "updateDefaultRoutineTasks", userId, e);
             return "Failed to update tasks: " + e.getMessage();
         }
     }
@@ -187,6 +193,7 @@ public class DefaultRoutineAiTools {
             BuddyToolContext.record(toolContext, BuddyChange.routine(routine.getRoutineType(), "Removed " + names + " from the " + routineName(routine)));
             return "Successfully deleted " + ids.size() + " task(s) from default routine " + defaultRoutineId + ".";
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "deleteDefaultRoutineTasks", userId, e);
             return "Failed to delete tasks: " + e.getMessage();
         }
     }
