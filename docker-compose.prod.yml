@@ -63,6 +63,31 @@ services:
         <<: *awslogs
         awslogs-group: /routinemanager/database
 
+  alloy:
+    image: grafana/alloy:v1.22.1
+    restart: unless-stopped
+    command: [run, /etc/alloy/config.alloy, --storage.path=/var/lib/alloy/data]
+    environment:
+      ALLOY_ENV: prod
+      GOMEMLIMIT: 100MiB
+      GRAFANA_LOKI_URL: ${GRAFANA_LOKI_URL:-}
+      GRAFANA_LOKI_USER: ${GRAFANA_LOKI_USER:-}
+      GRAFANA_PROM_URL: ${GRAFANA_PROM_URL:-}
+      GRAFANA_PROM_USER: ${GRAFANA_PROM_USER:-}
+      GRAFANA_CLOUD_TOKEN: ${GRAFANA_CLOUD_TOKEN:-}
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro # root-equivalent: no published ports
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    mem_limit: 128m
+    logging:   # its own logs stay on the box (not CloudWatch)
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "2"
+
 volumes:
   pgdata:
   caddy_data:

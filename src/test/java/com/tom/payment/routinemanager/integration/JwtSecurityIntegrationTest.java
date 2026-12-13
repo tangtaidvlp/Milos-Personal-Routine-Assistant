@@ -1,6 +1,8 @@
 package com.tom.payment.routinemanager.integration;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -69,5 +71,12 @@ class JwtSecurityIntegrationTest extends BaseComponentTest {
                 .compact();
         mvc.perform(get(settingsUrl(user)).header(HttpHeaders.AUTHORIZATION, "Bearer " + forged))
                 .andExpect(error(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void prometheusEndpointIsOpenButOtherActuatorEndpointsAreNot() throws Exception {
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("jvm_memory_used_bytes")));
+        mvc.perform(get("/actuator/env")).andExpect(error(HttpStatus.UNAUTHORIZED));
     }
 }

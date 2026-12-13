@@ -52,7 +52,7 @@ jobs:                                      # Jobs in this workflow
         role-to-assume: ${{ vars.AWS_ROLE_ARN }}       # IAM role trusted for this repo via OIDC
         aws-region: ${{ env.AWS_REGION }}  # Region for the AWS CLI calls below
 
-    # Ships the compose file and Caddyfile with each deploy so the instance never
+    # Ships the compose file, Caddyfile and Alloy config with each deploy so the instance never
     # drifts from the repo. Secrets stay in /opt/app/.env on the instance.
     - name: Deploy to EC2 via SSM          # Run the deploy commands on the instance
       env:                                 # Variables for this step only
@@ -63,11 +63,13 @@ jobs:                                      # Jobs in this workflow
         params=$(jq -n \
           --arg compose "$(base64 -w0 docker-compose.prod.yml)" \
           --arg caddy "$(base64 -w0 Caddyfile)" \
+          --arg alloy "$(base64 -w0 config.alloy)" \
           '{commands: [
             "set -eu",
             "cd /opt/app",
             "echo \($compose) | base64 -d > docker-compose.prod.yml",
             "echo \($caddy) | base64 -d > Caddyfile",
+            "echo \($alloy) | base64 -d > config.alloy",
             "for i in 1 2 3; do timeout 300 docker compose -f docker-compose.prod.yml pull app && break; [ $i = 3 ] && exit 1; sleep 10; done",
             "docker compose -f docker-compose.prod.yml up -d --remove-orphans",
             "docker image prune -f"
@@ -75,7 +77,7 @@ jobs:                                      # Jobs in this workflow
         # On the instance, the commands above do:
         #   set -eu        stop at the first error / unset variable
         #   cd /opt/app    app folder; .env with secrets lives here
-        #   echo|base64 -d write the repo's compose file and Caddyfile
+        #   echo|base64 -d write the repo's compose file, Caddyfile and config.alloy
         #   pull app       download the new :latest app image (public, no login);
         #                  5 min cap per try, 3 tries: a stalled ghcr.io download is retried, not hung
         #   up -d          recreate only changed containers; drop removed ones

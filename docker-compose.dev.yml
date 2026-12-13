@@ -3,6 +3,7 @@
 #   ./gradlew bootJar -q
 #   docker-compose -f docker-compose.prod.yml -f docker-compose.dev.yml up -d --build
 #   curl -k https://localhost/api/v1/app-config      # 401 = working
+# Add Alloy + Loki + Prometheus + Grafana (http://localhost:3000): append `--profile observability` to up.
 # Caddy uses its own local CA for https://localhost (curl -k / accept the browser warning).
 name: routinemanager-dev
 
@@ -28,3 +29,35 @@ services:
       POSTGRES_PASSWORD: localtest
     logging:
       driver: json-file
+
+  # Observability: opt-in via `--profile observability`; throwaway stores, no volumes.
+  alloy:
+    profiles: [observability]
+    environment:
+      ALLOY_ENV: local
+      GRAFANA_LOKI_URL: http://loki:3100/loki/api/v1/push
+      GRAFANA_PROM_URL: http://prometheus:9090/api/v1/write
+      GRAFANA_LOKI_USER: ""
+      GRAFANA_PROM_USER: ""
+      GRAFANA_CLOUD_TOKEN: ""
+
+  loki:
+    profiles: [observability]
+    image: grafana/loki:3.7.11
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.17.0
+    command: [--config.file=/etc/prometheus/prometheus.yml, --web.enable-remote-write-receiver]
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:13.3.3
+    ports:
+      - "127.0.0.1:3000:3000"   # anonymous admin: localhost only
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./observability/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
