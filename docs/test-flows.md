@@ -69,6 +69,8 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Rule | Code | Test | Tests |
 |---|---|---|---|
 | Colour round-robin, preselection, same-name sharing, validation | `service/TaskColorService` | `TaskColorServiceTest` | 8 |
+| Correlation id: accept/replace header, MDC set and cleared | `config/CorrelationIdFilter` | `CorrelationIdFilterTest` | 2 |
+| MDC carried to @Async tasks; fresh `job-` id per scheduled run | `config/LoggingConfig` | `LoggingConfigTest` | 2 |
 | At most 3 tasks per moment on a 24h cycle, only changed tasks checked (template and daily) | `funcs/TaskTimeFunctions` | `TaskTimeFunctionsTest` | 8 |
 | Apply-task-changes input: ≤ 500 changes, name required ≤ 255, description ≤ 255, start required, duration 1–1440, ids on update/delete, each id once; 400s before the 404 for ids outside the routine | `funcs/TaskChangeRules` | `TaskChangeRulesTest` | 11 |
 | User zone: parse, fallback to server zone, local "today" (F020) | `funcs/UserZoneRules` | `UserZoneRulesTest` | 4 |

@@ -3,6 +3,7 @@ package com.tom.payment.routinemanager.config;
 import java.io.IOException;
 import java.util.Collections;
 
+import org.slf4j.MDC;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -70,6 +71,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 // Set the user in Spring Security Context
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+                MDC.put(CorrelationIdFilter.MDC_USER_ID, authenticationService.extractUserId(jwt));
             }
         }
 
