@@ -3,6 +3,8 @@ package com.tom.payment.routinemanager.service.aitools;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -20,6 +22,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class BuddyReadTools {
 
+    private static final Logger logger = LoggerFactory.getLogger(BuddyReadTools.class);
+
     private final BuddyReadService readService;
 
     @Tool(description = "Read the user's saved plan for a date (task ids, names, times, completed). Use it before changing a day that is not the page in view.")
@@ -32,6 +36,7 @@ public class BuddyReadTools {
         try {
             return readService.dayPlan(userId, LocalDate.parse(date));
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "getDayPlan", userId, e);
             return "Not done: " + e.getMessage() + ".";
         }
     }
@@ -47,6 +52,7 @@ public class BuddyReadTools {
         try {
             return readService.defaultRoutine(userId, DefaultRoutine.RoutineTypeEnum.valueOf(type.trim().toUpperCase()));
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "getDefaultRoutine", userId, e);
             return "Not done: type must be DAILY or WEEKEND.";
         }
     }

@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -31,6 +33,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class DailyRoutineAiTools {
+
+    private static final Logger logger = LoggerFactory.getLogger(DailyRoutineAiTools.class);
 
     private final DailyRoutineService dailyRoutineService;
     private final UserService userService;
@@ -101,6 +105,7 @@ public class DailyRoutineAiTools {
                     + " to the plan for " + date));
             return "Successfully added " + entities.size() + " task(s) to daily routine for " + date + ".";
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "addDailyTasks", userId, e);
             return "Failed to add daily tasks: " + e.getMessage();
         }
     }
@@ -127,6 +132,7 @@ public class DailyRoutineAiTools {
             BuddyToolContext.record(toolContext, BuddyChange.day(targetDate, "Copied the routine into the plan for " + date));
             return "Copied the routine into the plan for " + date + ".";
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "copyRoutineToDay", userId, e);
             return "Failed to copy the routine: " + e.getMessage();
         }
     }
@@ -191,6 +197,7 @@ public class DailyRoutineAiTools {
                     + BuddyChange.quoted(toUpdate.stream().map(DailyTask::getName).toList()) + " in the plan for " + date));
             return "Successfully updated " + toUpdate.size() + " task(s) in daily routine for " + date + ".";
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "updateDailyTasks", userId, e);
             return "Failed to update daily tasks: " + e.getMessage();
         }
     }
@@ -227,6 +234,7 @@ public class DailyRoutineAiTools {
             BuddyToolContext.record(toolContext, BuddyChange.day(targetDate, "Removed " + names + " from the plan for " + date));
             return "Successfully deleted " + ids.size() + " task(s) from daily routine for " + date + ".";
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "deleteDailyTasks", userId, e);
             return "Failed to delete daily tasks: " + e.getMessage();
         }
     }
