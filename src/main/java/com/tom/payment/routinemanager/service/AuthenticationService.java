@@ -147,6 +147,10 @@ public class AuthenticationService {
         refreshTokenRepository.deleteByUserId(userId);
     }
 
+    public String extractUserId(String token) {
+        return parseClaims(token).getSubject();
+    }
+
     public String extractUsername(String token) {
         Claims claims = parseClaims(token);
         String email = claims.get("email", String.class);

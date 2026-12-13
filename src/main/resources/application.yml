@@ -121,3 +121,6 @@ management:
   endpoint:
     env:
       show-values: always
+logging:
+  pattern:
+    correlation: "[%X{correlationId:-}] [%X{userId:-}] "
