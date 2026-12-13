@@ -1,3 +1,7 @@
+x-awslogs: &awslogs
+  awslogs-region: ap-southeast-1
+  mode: non-blocking   # stream is created lazily, so containers start even if CloudWatch is down
+
 services:
   caddy:
     image: caddy:2-alpine
@@ -13,6 +17,11 @@ services:
       - caddy_config:/config
     depends_on:
       - app
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs
+        awslogs-group: /routinemanager/caddy
 
   app:
     image: ${APP_IMAGE:-ghcr.io/tangtaidvlp/routinemanager:latest}
@@ -28,6 +37,11 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs
+        awslogs-group: /routinemanager/app
 
   database:
     image: postgres:17
@@ -43,6 +57,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs
+        awslogs-group: /routinemanager/database
 
 volumes:
   pgdata:

@@ -228,6 +228,10 @@ ACME challenge fails.
 ### `docker-compose.prod.yml`
 
 ```yaml
+x-awslogs: &awslogs
+  awslogs-region: ap-southeast-1
+  mode: non-blocking   # stream is created lazily, so containers start even if CloudWatch is down
+
 services:
   caddy:
     image: caddy:2-alpine
@@ -241,6 +245,11 @@ services:
       - caddy_config:/config
     depends_on:
       - app
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs
+        awslogs-group: /routinemanager/caddy
 
   app:
     image: routinemanager:latest
@@ -257,6 +266,11 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs
+        awslogs-group: /routinemanager/app
     # no ports: — reachable only via Caddy
 
   database:
@@ -273,6 +287,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs
+        awslogs-group: /routinemanager/database
     # no ports: — reachable only from app
 
 volumes:
@@ -574,8 +593,20 @@ Free tier covers what a project this size needs:
   will set.
 - **Spring Actuator** `/actuator/health` — expose it *only* on the internal
   network, never through Caddy.
-- Skip the CloudWatch agent for custom memory metrics; it pushes you past the free
-  tier for little benefit at this scale.
+- **Logs → CloudWatch**: groups `/routinemanager/{app,caddy,database}`, 60-day
+  retention. Containers use Docker's `awslogs` driver in `non-blocking` mode
+  (`docker-compose.prod.yml`; `docker-compose.dev.yml` switches local runs back to
+  `json-file`). Instance role `EC2-SSM-Milos` has managed policy
+  `AllowPushLogsToCloudWatch` (CreateLogGroup/CreateLogStream/PutLogEvents).
+  `docker logs` still works on the box. **Never delete the groups**: a missing group
+  can hang container stop in non-blocking mode (moby#53143). One-off setup:
+
+  ```bash
+  for s in app caddy database; do
+    aws logs create-log-group --region ap-southeast-1 --log-group-name /routinemanager/$s
+    aws logs put-retention-policy --region ap-southeast-1 --log-group-name /routinemanager/$s --retention-in-days 60
+  done
+  ```
 
 ---
 
