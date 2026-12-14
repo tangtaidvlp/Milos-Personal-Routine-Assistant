@@ -74,9 +74,11 @@ class JwtSecurityIntegrationTest extends BaseComponentTest {
     }
 
     @Test
-    void prometheusEndpointIsOpenButOtherActuatorEndpointsAreNot() throws Exception {
+    void prometheusAndInfoAreOpenButOtherActuatorEndpointsAreNot() throws Exception {
         mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("jvm_memory_used_bytes")));
+        mvc.perform(get("/actuator/info")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"commit\"")));
         mvc.perform(get("/actuator/env")).andExpect(error(HttpStatus.UNAUTHORIZED));
     }
 }

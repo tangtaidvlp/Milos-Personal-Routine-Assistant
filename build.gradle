@@ -55,6 +55,18 @@ dependencyManagement {
 	}
 }
 
+// build-info.properties -> /actuator/info shows version, build time and git commit.
+springBoot {
+	buildInfo {
+		properties {
+			additional.put('commit', providers.exec {
+				commandLine 'git', 'rev-parse', '--short', 'HEAD'
+				ignoreExitValue = true
+			}.standardOutput.asText.map { it.trim() ?: 'unknown' })
+		}
+	}
+}
+
 // Database for tests (F008): -PtestDb=h2 (default, in-memory) or -PtestDb=postgres
 // (Testcontainers, needs Docker). TEST_DB=... works too. CI uses postgres.
 def testDb = (findProperty('testDb') ?: System.getenv('TEST_DB') ?: 'h2').toString()

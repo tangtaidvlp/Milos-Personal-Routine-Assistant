@@ -57,7 +57,9 @@ public class SecurityConfig {
                 auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers("/api/v1/auth/**").permitAll()
                     // Caddy 404s /actuator*, so this is reachable only inside the compose network.
-                    .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll();
+                    .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
+                    // Public on purpose (Caddy lets it through): shows which build is running.
+                    .requestMatchers(HttpMethod.GET, "/actuator/info").permitAll();
 
                 if (allowAll) {
                     auth.anyRequest().permitAll();

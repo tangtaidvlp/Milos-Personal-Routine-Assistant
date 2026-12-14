@@ -117,7 +117,4 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
-  endpoint:
-    env:
-      show-values: always
+        include: health,info,prometheus
