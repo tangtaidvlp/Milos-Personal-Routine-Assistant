@@ -36,6 +36,7 @@ dependencies {
 	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.3'
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'org.postgresql:postgresql'
+	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 	runtimeOnly 'com.h2database:h2'
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -51,6 +52,18 @@ dependencies {
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+	}
+}
+
+// build-info.properties -> /actuator/info shows version, build time and git commit.
+springBoot {
+	buildInfo {
+		properties {
+			additional.put('commit', providers.exec {
+				commandLine 'git', 'rev-parse', '--short', 'HEAD'
+				ignoreExitValue = true
+			}.standardOutput.asText.map { it.trim() ?: 'unknown' })
+		}
 	}
 }
 

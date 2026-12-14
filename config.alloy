@@ -1,0 +1,95 @@
+// Ships container logs and metrics to Loki / Prometheus (Grafana Cloud in prod, local stack in dev).
+// Endpoints, users and token come from env; see AWS_DEPLOYMENT.md.
+// Flow: logs   = discovery.docker -> discovery.relabel -> loki.source.docker -> loki.write
+//       metrics = prometheus.scrape (app, host) -> prometheus.remote_write
+
+// ---------- Logs ----------
+
+// Lists all running containers via the Docker socket (mounted read-only).
+discovery.docker "containers" {
+	host = "unix:///var/run/docker.sock"
+}
+
+// Keeps only our compose services and labels each with service=<compose service name>.
+discovery.relabel "containers" {
+	targets = discovery.docker.containers.targets
+
+	// Drop every container except caddy/app/database (e.g. Alloy itself, local Loki/Grafana).
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		regex         = "caddy|app|database"
+		action        = "keep"
+	}
+
+	// Copy the compose service name into a "service" label for filtering in Grafana.
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "service"
+	}
+}
+
+// Tails stdout/stderr of the kept containers (same stream as `docker logs`).
+loki.source.docker "containers" {
+	host       = "unix:///var/run/docker.sock"
+	targets    = discovery.relabel.containers.output
+	forward_to = [loki.write.default.receiver]
+}
+
+// Pushes log lines to Loki; every line gets env=prod|local.
+loki.write "default" {
+	endpoint {
+		url = sys.env("GRAFANA_LOKI_URL")
+
+		basic_auth {
+			username = sys.env("GRAFANA_LOKI_USER")
+			password = sys.env("GRAFANA_CLOUD_TOKEN")
+		}
+	}
+
+	external_labels = {
+		env = sys.env("ALLOY_ENV"),
+	}
+}
+
+// ---------- Metrics ----------
+
+// Scrapes Spring Boot Actuator metrics (JVM, HTTP requests, DB pool) over the internal Docker network.
+prometheus.scrape "app" {
+	targets         = [{"__address__" = "app:8080"}]
+	metrics_path    = "/actuator/prometheus"
+	job_name        = "app"
+	scrape_interval = "60s"
+	forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+// Built-in node_exporter: reads host (EC2) stats from the host's /proc, /sys and / mounted into the container.
+prometheus.exporter.unix "host" {
+	procfs_path    = "/host/proc"
+	sysfs_path     = "/host/sys"
+	rootfs_path    = "/rootfs"
+	set_collectors = ["cpu", "meminfo", "loadavg", "filesystem", "netdev", "diskstats"] // only what we chart, keeps series count low
+}
+
+// Scrapes the host exporter above.
+prometheus.scrape "host" {
+	targets         = prometheus.exporter.unix.host.targets
+	job_name        = "host"
+	scrape_interval = "60s"
+	forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+// Pushes all scraped metrics to Prometheus (remote write); every series gets env=prod|local.
+prometheus.remote_write "default" {
+	endpoint {
+		url = sys.env("GRAFANA_PROM_URL")
+
+		basic_auth {
+			username = sys.env("GRAFANA_PROM_USER")
+			password = sys.env("GRAFANA_CLOUD_TOKEN")
+		}
+	}
+
+	external_labels = {
+		env = sys.env("ALLOY_ENV"),
+	}
+}

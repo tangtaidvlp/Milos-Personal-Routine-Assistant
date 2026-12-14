@@ -1,8 +1,12 @@
 {$API_DOMAIN:api.milosbytomm.site} {
 	encode zstd gzip
 
-	# Actuator is internal only (includes bare /actuator, which lists endpoints).
-	respond /actuator* 404
+	# Actuator is internal only (incl. bare /actuator, which lists endpoints); /actuator/info is public.
+	@actuator {
+		path /actuator*
+		not path /actuator/info
+	}
+	respond @actuator 404
 
 	reverse_proxy app:8080
 

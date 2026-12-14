@@ -608,6 +608,16 @@ Free tier covers what a project this size needs:
   done
   ```
 
+- **Logs + metrics → Grafana Cloud (Alloy)**: the `alloy` container (`config.alloy`,
+  shipped by the deploy workflow) pushes `caddy`/`app`/`database` logs (Loki) and app
+  (`/actuator/prometheus`) + host metrics (Prometheus remote write) every 60 s,
+  labelled `env=prod`. CloudWatch is unchanged. Put 5 vars in `/opt/app/.env`:
+  `GRAFANA_LOKI_URL`, `GRAFANA_LOKI_USER`, `GRAFANA_PROM_URL`, `GRAFANA_PROM_USER`,
+  `GRAFANA_CLOUD_TOKEN` (token scopes `logs:write` + `metrics:write`). Without them
+  Alloy restarts in a loop; the other containers are unaffected. It mounts
+  `docker.sock` read-only (root-equivalent: no published ports) and is capped at
+  128 MiB. Local: `docker compose -f docker-compose.prod.yml -f docker-compose.dev.yml --profile observability up -d --build`, Grafana on http://localhost:3000.
+
 ---
 
 ## 12. Scaling path
