@@ -84,7 +84,8 @@ Existing code doesn't follow all of these yet; new and substantially changed cod
 - **Errors:** every error returns the one `ApiError` body (`status`, `error`, `message`, `timestamp`), via `GlobalExceptionHandler` or, for the security 401, the entry point in `SecurityConfig`. No second format (no RFC 9457). Never put stack traces, SQL or class names in the body.
 - **Security:** secrets come only from env vars. Never log tokens, prompts or chat content at INFO or above. The JWT key must come from a secret, not be generated at startup.
 - **AI tools:** register only the tools a chat context needs; take the user id from the security context, never from model output; validate tool arguments like user input; destructive bulk actions need user confirmation in the UI.
-- **Logging:** SLF4J only (no `System.out`); log an error once, where it's handled.
+- **Logging:** SLF4J only (no `System.out`); log an error once, where it's handled. Loggers use Lombok `@Slf4j`, never `LoggerFactory`.
+- **Correlation (T007):** clients may send `X-Correlation-Id` (`[A-Za-z0-9_-]{1,64}`, else a UUID is generated); it is echoed in the response. MDC keys `correlationId`/`userId` show on every log line; `@Async` tasks inherit them, scheduled runs get `job-<uuid>`.
 
 ## Schema (Flyway)
 - Migrations in `src/main/resources/db/migration` (`V1__baseline.sql` = the schema as of 2026-12-01) run on startup; Hibernate only validates (`ddl-auto: validate`).

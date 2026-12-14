@@ -100,6 +100,7 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
+        configuration.setExposedHeaders(List.of(CorrelationIdFilter.HEADER));
         // Every request carrying Authorization is non-simple; without this each
         // one pays an extra preflight round-trip.
         configuration.setMaxAge(3600L);

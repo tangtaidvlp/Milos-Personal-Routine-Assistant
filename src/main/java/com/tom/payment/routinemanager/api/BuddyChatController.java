@@ -3,8 +3,6 @@ package com.tom.payment.routinemanager.api;
 import java.util.List;
 import java.util.UUID;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,16 +46,18 @@ import com.tom.payment.routinemanager.service.chat.ChatConversationService;
 import com.tom.payment.routinemanager.service.reflection.ReflectionFeedbackService;
 import com.tom.payment.routinemanager.service.reflection.ReflectionService;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * The one Buddy chat (F022): one conversation per user, from any page. Each message says which page
  * is in view; the exchange is stored once Buddy has replied (or, when Buddy changed data and then
  * failed, with a server-written reply listing the changes).
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/users/{userId}/buddy/messages")
 public class BuddyChatController {
 
-    private static final Logger logger = LoggerFactory.getLogger(BuddyChatController.class);
     private static final int MAX_MESSAGE_CHARS = 2000;
 
     private final BuddyAiService buddyAi;
@@ -104,7 +104,7 @@ public class BuddyChatController {
         ResolvedPage page = resolve(user, ref);
         rateLimiter.acquire(userId); // outside the AI try: a 429 must not become a 503
 
-        logger.debug("Buddy message from user {} on {}: {}", userId, page.label(), message);
+        log.debug("Buddy message from user {} on {}: {}", userId, page.label(), message);
         ChatConversation conversation = conversations.getOrCreate(user);
         ChatContext context = conversations.buildContext(conversation);
         BuddyPrompt prompt = buddyContext.build(user, BuddyCall.CHAT, page.page(),
@@ -115,7 +115,7 @@ public class BuddyChatController {
         try {
             reply = buddyAi.chat(prompt, context, message, turn);
         } catch (RuntimeException e) {
-            logger.warn("Buddy chat failed for user {}", userId, e);
+            log.warn("Buddy chat failed for user {}", userId, e);
         }
         String text = reply == null ? null : reply.text();
         BuddyMessageResponse response;
@@ -128,7 +128,7 @@ public class BuddyChatController {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, ReflectionFeedbackService.AI_UNAVAILABLE);
         }
         conversations.appendExchange(conversation.getId(), message, page.label(), response.reply());
-        logger.debug("Buddy reply to user {}: {}", userId, response.reply());
+        log.debug("Buddy reply to user {}: {}", userId, response.reply());
         return ResponseEntity.ok(response);
     }
 
