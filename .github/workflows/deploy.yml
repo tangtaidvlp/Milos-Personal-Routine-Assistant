@@ -45,7 +45,8 @@ jobs:                                      # Jobs in this workflow
         docker build \
           --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
           -t "$IMAGE:$SHA" -t "$IMAGE:latest" .   # Build from the Dockerfile; label links the package to this repo
-        docker push --all-tags "$IMAGE"    # Push both tags (commit sha and latest)
+        # Push both tags (commit sha and latest); 3 tries: ghcr.io uploads sometimes drop (EOF)
+        for i in 1 2 3; do docker push --all-tags "$IMAGE" && break; [ $i = 3 ] && exit 1; sleep 15; done
 
     - uses: aws-actions/configure-aws-credentials@v4   # Log in to AWS (only needed for SSM)
       with:                                # Inputs for the login
@@ -72,6 +73,8 @@ jobs:                                      # Jobs in this workflow
             "echo \($alloy) | base64 -d > config.alloy",
             "for i in 1 2 3; do timeout 300 docker compose -f docker-compose.prod.yml pull app && break; [ $i = 3 ] && exit 1; sleep 10; done",
             "docker compose -f docker-compose.prod.yml up -d --remove-orphans",
+            "docker compose -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile",
+            "docker compose -f docker-compose.prod.yml kill -s SIGHUP alloy || true",
             "docker image prune -f"
           ]}')
         # On the instance, the commands above do:
@@ -81,6 +84,8 @@ jobs:                                      # Jobs in this workflow
         #   pull app       download the new :latest app image (public, no login);
         #                  5 min cap per try, 3 tries: a stalled ghcr.io download is retried, not hung
         #   up -d          recreate only changed containers; drop removed ones
+        #   caddy reload   apply the new Caddyfile (up -d doesn't recreate caddy for a file change); no downtime
+        #   SIGHUP alloy   same for config.alloy; "|| true": a crash-looping Alloy (no creds) must not fail deploy
         #   image prune    delete old images so the disk does not fill up
         # Reboots (systemd unit) reuse the same local :latest, so they never roll back.
 
