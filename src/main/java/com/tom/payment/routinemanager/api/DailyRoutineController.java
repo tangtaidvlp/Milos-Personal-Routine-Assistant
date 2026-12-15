@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -45,6 +46,7 @@ public class DailyRoutineController {
     }
 
     /** Reset day (specs/F012): the day's tasks become a fresh copy of its default routine. 400 for a past day. */
+    @Operation(summary = "Reset daily routine")
     @PostMapping("/daily-routine/{userId}/{date}/reset")
     public ResponseEntity<Void> resetDailyRoutine(
             @PathVariable UUID userId,
@@ -54,6 +56,7 @@ public class DailyRoutineController {
     }
 
     /** Undo/redo step (specs/.done.F018-undo-action/contracts/task-changes-api.md): delete, update, create in one transaction. */
+    @Operation(summary = "Apply daily routine changes")
     @PostMapping("/daily-routine/{userId}/{date}/task-changes")
     public ResponseEntity<TaskChangesResult> applyTaskChanges(
             @PathVariable UUID userId,
@@ -63,6 +66,7 @@ public class DailyRoutineController {
         return ResponseEntity.ok(new TaskChangesResult(createdIds));
     }
 
+    @Operation(summary = "Add daily tasks")
     @PostMapping("/daily-routine/{routineId}/tasks")
     public ResponseEntity<List<DailyTaskView>> addDailyTasks(
             @PathVariable UUID routineId,
@@ -70,18 +74,21 @@ public class DailyRoutineController {
         return ResponseEntity.ok(views.addDailyTasks(routineId, tasks));
     }
 
+    @Operation(summary = "Update daily tasks")
     @PutMapping("/daily-routine/tasks")
     public ResponseEntity<List<DailyTaskView>> updateDailyTasks(
             @RequestBody List<DailyTask> tasksDetails) {
         return ResponseEntity.ok(views.updateDailyTasks(tasksDetails));
     }
 
+    @Operation(summary = "Delete daily tasks")
     @DeleteMapping("/daily-routine/tasks")
     public ResponseEntity<Void> deleteDailyTasks(@RequestParam List<UUID> taskIds) {
         dailyRoutineService.deleteDailyTasks(taskIds, ActivityActor.USER);
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Get daily routine")
     @GetMapping("/daily-routine/{userId}")
     public ResponseEntity<DailyRoutineView> getDailyRoutineOrCreateIfNewAccount(
             @PathVariable UUID userId,
@@ -91,6 +98,7 @@ public class DailyRoutineController {
         return ResponseEntity.ok(views.getOrCreateDailyRoutine(userId, targetDate));
     }
 
+    @Operation(summary = "Ensure daily routine")
     @PostMapping("/daily-routine/{userId}")
     public ResponseEntity<DailyRoutineView> ensureDailyRoutine(
             @PathVariable UUID userId,

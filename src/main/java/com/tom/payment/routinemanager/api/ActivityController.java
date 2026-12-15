@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -25,6 +26,7 @@ public class ActivityController {
     private final CurrentUserGuard userGuard;
     private final ActivityHistoryService historyService;
 
+    @Operation(summary = "List day outcomes")
     @GetMapping("/days")
     public DayOutcomesView days(
             @PathVariable UUID userId,

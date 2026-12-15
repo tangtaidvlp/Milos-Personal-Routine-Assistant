@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,12 +31,14 @@ public class TaskCategoryController {
     private final CurrentUserGuard currentUserGuard;
     private final TaskCategoryService categoryService;
 
+    @Operation(summary = "List task categories")
     @GetMapping
     public List<TaskCategoryView> list(@PathVariable UUID userId) {
         currentUserGuard.requireUser(userId);
         return categoryService.list(userId).stream().map(TaskCategoryView::of).toList();
     }
 
+    @Operation(summary = "Create task category")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TaskCategoryView create(@PathVariable UUID userId, @RequestBody TaskCategoryRequest request) {
@@ -43,6 +46,7 @@ public class TaskCategoryController {
         return TaskCategoryView.of(categoryService.create(userId, request));
     }
 
+    @Operation(summary = "Update task category")
     @PutMapping("/{categoryId}")
     public TaskCategoryView update(@PathVariable UUID userId, @PathVariable UUID categoryId,
             @RequestBody TaskCategoryRequest request) {
@@ -50,6 +54,7 @@ public class TaskCategoryController {
         return TaskCategoryView.of(categoryService.update(userId, categoryId, request));
     }
 
+    @Operation(summary = "Delete task category")
     @DeleteMapping("/{categoryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID userId, @PathVariable UUID categoryId) {

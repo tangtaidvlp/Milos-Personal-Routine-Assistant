@@ -21,7 +21,7 @@ import org.springframework.util.Assert;
 public class AdminServerConfig {
 
     @Bean
-    @Order(1)
+    @Order(1) // This is to win the "require authentication for every endpoint in the SecurityConfig.java"
     SecurityFilterChain adminSecurityFilterChain(
             HttpSecurity http,
             @Value("${app.admin.username}") String username,

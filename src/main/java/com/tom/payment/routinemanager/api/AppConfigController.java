@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,6 +18,7 @@ public class AppConfigController {
 
     private final ReflectionProperties reflection;
 
+    @Operation(summary = "Get app config")
     @GetMapping
     public AppConfigView get() {
         return new AppConfigView(reflection.enabled());

@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ public class AppEventController {
     private final CurrentUserGuard userGuard;
     private final AppEventService eventService;
 
+    @Operation(summary = "Record app event")
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void record(@PathVariable UUID userId, @RequestBody AppEventRequest request) {

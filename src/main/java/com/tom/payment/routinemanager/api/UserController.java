@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -25,12 +26,14 @@ public class UserController {
         this.userGuard = userGuard;
     }
 
+    @Operation(summary = "Complete onboarding")
     @PostMapping("/{userId}/onboarding/complete")
     public ResponseEntity<OnboardingStatusView> markOnboardingCompleted(@PathVariable UUID userId) {
         userGuard.requireUser(userId);
         return ResponseEntity.ok(new OnboardingStatusView(userService.markOnboardingCompleted(userId).isOnboardCompleted()));
     }
 
+    @Operation(summary = "Get onboarding status")
     @GetMapping("/{userId}/onboarding/complete")
     public ResponseEntity<OnboardingStatusView> getUserData(@PathVariable UUID userId) {
         return ResponseEntity.ok(new OnboardingStatusView(userGuard.requireUser(userId).isOnboardCompleted()));

@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -49,6 +50,7 @@ public class DailyReflectionController {
     }
 
     /** Read only: never creates a reflection or a plan. */
+    @Operation(summary = "Get daily reflection")
     @GetMapping
     public ReflectionView get(@PathVariable UUID userId,
                               @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
@@ -57,6 +59,7 @@ public class DailyReflectionController {
     }
 
     /** Create-or-get; copies the plan once. 400 for a future date. */
+    @Operation(summary = "Create daily reflection")
     @PostMapping
     public ReflectionView ensure(@PathVariable UUID userId,
                                  @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
@@ -64,6 +67,7 @@ public class DailyReflectionController {
         return reflectionService.ensure(userGuard.requireUser(userId), date);
     }
 
+    @Operation(summary = "Add reflection tasks")
     @PostMapping("/tasks")
     public ReflectionView addTasks(@PathVariable UUID userId,
                                    @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -72,6 +76,7 @@ public class DailyReflectionController {
         return reflectionService.addTasks(userGuard.requireUser(userId), date, tasks);
     }
 
+    @Operation(summary = "Update reflection tasks")
     @PutMapping("/tasks")
     public ReflectionView updateTasks(@PathVariable UUID userId,
                                       @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -80,6 +85,7 @@ public class DailyReflectionController {
         return reflectionService.updateTasks(userGuard.requireUser(userId), date, tasks);
     }
 
+    @Operation(summary = "Delete reflection tasks")
     @DeleteMapping("/tasks")
     public ReflectionView deleteTasks(@PathVariable UUID userId,
                                       @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -89,6 +95,7 @@ public class DailyReflectionController {
     }
 
     /** Buddy's encouraging note; 503 if Buddy is unavailable (earlier note kept). */
+    @Operation(summary = "Get Buddy reflection feedback")
     @PostMapping("/feedback")
     public ReflectionView feedback(@PathVariable UUID userId,
                                    @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,

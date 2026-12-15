@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import com.tom.payment.routinemanager.dto.*;
 import com.tom.payment.routinemanager.service.AuthenticationService;
 import jakarta.servlet.http.Cookie;
@@ -24,12 +25,14 @@ public class AuthenticationController {
         this.authenticationService = authenticationService;
     }
 
+    @Operation(summary = "Register account")
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest request) {
         RegisterResponse response = authenticationService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @Operation(summary = "Log in")
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
             @RequestBody LoginRequest request,
@@ -42,6 +45,7 @@ public class AuthenticationController {
         return ResponseEntity.ok(authTokens.getLoginResponse());
     }
 
+    @Operation(summary = "Refresh access token")
     @PostMapping("/refresh")
     public ResponseEntity<RefreshResponse> refresh(HttpServletRequest request) {
         // Extract refresh token from cookie
@@ -56,6 +60,7 @@ public class AuthenticationController {
         return ResponseEntity.ok(refreshResponse);
     }
 
+    @Operation(summary = "Log out")
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
             HttpServletRequest request,

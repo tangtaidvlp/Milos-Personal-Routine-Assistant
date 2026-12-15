@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,7 @@ public class PersonalGoalController {
     private final CurrentUserGuard currentUserGuard;
     private final PersonalGoalService goalService;
 
+    @Operation(summary = "List personal goals")
     @GetMapping
     public GoalListView list(@PathVariable UUID userId) {
         currentUserGuard.requireUser(userId);
@@ -44,6 +46,7 @@ public class PersonalGoalController {
     }
 
     /** 201 + {@code goal} when saved; 200 + {@code review} when Buddy refused it (US5). */
+    @Operation(summary = "Create personal goal")
     @PostMapping
     public ResponseEntity<GoalSaveView> create(@PathVariable UUID userId, @RequestBody GoalRequest request) {
         currentUserGuard.requireUser(userId);
@@ -51,12 +54,14 @@ public class PersonalGoalController {
         return ResponseEntity.status(result.goal() != null ? HttpStatus.CREATED : HttpStatus.OK).body(GoalSaveView.of(result));
     }
 
+    @Operation(summary = "Update personal goal")
     @PutMapping("/{goalId}")
     public GoalSaveView update(@PathVariable UUID userId, @PathVariable UUID goalId, @RequestBody GoalRequest request) {
         currentUserGuard.requireUser(userId);
         return GoalSaveView.of(goalService.update(userId, goalId, request));
     }
 
+    @Operation(summary = "Delete personal goal")
     @DeleteMapping("/{goalId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID userId, @PathVariable UUID goalId) {

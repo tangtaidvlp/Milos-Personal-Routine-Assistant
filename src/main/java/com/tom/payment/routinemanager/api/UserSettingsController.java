@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
 import java.util.UUID;
 
@@ -35,12 +36,14 @@ public class UserSettingsController {
     private final UserSettingsService settingsService;
     private final UserTimeService timeService;
 
+    @Operation(summary = "Get user settings")
     @GetMapping("/settings")
     public UserSettingsView getSettings(@PathVariable UUID userId) {
         User user = currentUserGuard.requireUser(userId);
         return settingsService.getSettings(user);
     }
 
+    @Operation(summary = "Update user settings")
     @PatchMapping("/settings")
     public UserSettingsView updateSettings(@PathVariable UUID userId, @RequestBody Map<String, Object> patch) {
         User user = currentUserGuard.requireUser(userId);
@@ -48,6 +51,7 @@ public class UserSettingsController {
     }
 
     /** The device's time zone (specs/F020): used for "today" and the daily plan. 204, also when unchanged. */
+    @Operation(summary = "Update time zone")
     @PutMapping("/time-zone")
     public ResponseEntity<Void> updateTimeZone(@PathVariable UUID userId, @RequestBody TimeZoneRequest request) {
         User user = currentUserGuard.requireUser(userId);
@@ -55,6 +59,7 @@ public class UserSettingsController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Get user profile")
     @GetMapping("/profile")
     public UserProfileView getProfile(@PathVariable UUID userId) {
         User user = currentUserGuard.requireUser(userId);
