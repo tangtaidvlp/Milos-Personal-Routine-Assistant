@@ -75,6 +75,24 @@ class DailyRoutineComponentTest extends BaseComponentTest {
     }
 
     @Test
+    void aDayBeyondTheAheadPlanningLimitIsRefusedAndNotStored() throws Exception {
+        TestUser user = newUser("daily");
+        addTemplateTasks(user, "DAILY", List.of(task("Coffee", "08:00", 30)));
+        LocalDate limit = clock.today().plusDays(7);
+        LocalDate beyond = clock.today().plusDays(8);
+
+        assertEquals(1, ensureDay(user, limit).get("tasks").size());
+
+        JsonNode refusal = read(mvc.perform(as(user, post(DAILY + "/" + user.id()).param("date", beyond.toString())))
+                .andExpect(error(HttpStatus.BAD_REQUEST)));
+        assertEquals("Days more than 7 days ahead can't be planned", refusal.get("message").asText());
+        assertFalse(dailyRoutineRepository.findByUserAndDate(user(user), beyond).isPresent());
+
+        mvc.perform(as(user, post(DAILY + "/" + user.id() + "/" + beyond + "/reset")))
+                .andExpect(error(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
     void aSaturdayIsCopiedFromTheWeekendTemplateWhenItHasTasks() throws Exception {
         TestUser user = newUser("daily");
         addTemplateTasks(user, "DAILY", List.of(task("Work", "09:00", 240)));

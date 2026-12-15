@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tom.payment.routinemanager.config.AheadPlanningProperties;
 import com.tom.payment.routinemanager.dto.RoutineTaskInput;
 import com.tom.payment.routinemanager.dto.TaskChangesRequest;
 import com.tom.payment.routinemanager.funcs.ActivityChangeRules.TaskSnapshot;
@@ -51,6 +52,7 @@ public class DailyRoutineService {
     private final TaskCategoryService taskCategoryService;
     private final UserTimeService userTimeService;
     private final ActivityRecorder activityRecorder;
+    private final AheadPlanningProperties aheadPlanning;
 
     // This one is for new user creation
     // When they create account after the cron job has already run for the day
@@ -90,6 +92,11 @@ public class DailyRoutineService {
     }
 
     private DailyRoutine createDailyRoutineFromDefault(User user, LocalDate date) {
+        int days = aheadPlanning.days();
+        if (DayRules.isBeyondPlanningLimit(date, userTimeService.today(user), days)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Days more than " + days + " days ahead can't be planned");
+        }
         // B017: one create at a time per user; a day made by a parallel request is returned as is.
         userRepository.findLockedById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));

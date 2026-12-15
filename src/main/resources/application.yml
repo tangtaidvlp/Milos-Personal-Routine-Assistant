@@ -2,6 +2,9 @@ app:
   # F024: Reflection on/off for everyone; env APP_REFLECTION_ENABLED
   reflection:
     enabled: false
+  # F028: days ahead a plan can be created; env APP_AHEAD_PLANNING_DAYS
+  ahead-planning:
+    days: 7
   cors:
     # Exact origins, comma-separated. Overridden per profile, and at deploy time
     # by APP_CORS_ALLOWED_ORIGINS with no rebuild.

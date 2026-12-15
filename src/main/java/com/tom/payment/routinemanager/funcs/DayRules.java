@@ -16,6 +16,11 @@ public final class DayRules {
         return date.isBefore(today);
     }
 
+    /** F028: a new day more than {@code days} after today can't be planned. */
+    public static boolean isBeyondPlanningLimit(LocalDate date, LocalDate today, int days) {
+        return date.isAfter(today.plusDays(days));
+    }
+
     public static boolean isFuture(LocalDate date, LocalDate today) {
         return date.isAfter(today);
     }
