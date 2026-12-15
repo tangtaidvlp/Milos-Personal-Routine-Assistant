@@ -14,7 +14,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.util.Assert;
 
-/** Spring Boot Admin server and the basic-auth chain for /admin and actuator, local and prod only. */
+/** Spring Boot Admin server and the basic-auth chain for /admin, actuator and the Swagger UI / API docs, local and prod only. */
 @Configuration
 @Profile({"local", "prod"})
 @EnableAdminServer
@@ -29,7 +29,8 @@ public class AdminServerConfig {
         Assert.hasText(username, "SBA_USER must not be blank");
         Assert.hasText(password, "SBA_PASSWORD must not be blank");
         return http
-                .securityMatcher("/admin", "/admin/**", "/actuator", "/actuator/**")
+                .securityMatcher("/admin", "/admin/**", "/actuator", "/actuator/**",
+                        "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**")
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/actuator/prometheus", "/actuator/info").permitAll()
                         .anyRequest().authenticated())

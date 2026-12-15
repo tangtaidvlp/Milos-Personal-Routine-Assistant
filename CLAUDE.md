@@ -17,6 +17,7 @@ docker compose -f docker-compose.prod.yml -f docker-compose.dev.yml --profile ob
 ```
 
 - Spring Boot Admin (local and prod profiles): UI at http://localhost:8080/admin (prod: https://api.milosbytomm.site/admin via Caddy); basic auth `SBA_USER`/`SBA_PASSWORD` (local default admin/admin; prod required, the app fails to start if blank); the app registers itself. `/actuator/**` also needs that basic auth in local/prod, except `prometheus` and `info`. Other profiles have no SBA server and the client is off.
+- Swagger UI (local and prod): /swagger-ui.html, spec at /v3/api-docs; same basic auth as /admin. Off in other profiles. "Authorize" takes the JWT access token for try-it-out.
 - `/actuator/prometheus` is open without a JWT (Alloy scrapes it): safe only because Caddy 404s `/actuator*` (except `/actuator/info`, public on purpose) and the app publishes no port. Keep it that way.
 - `-Pprofile` is read only by `runRelease`, never by `bootRun`: use `SPRING_PROFILES_ACTIVE`.
 - Test commands: see "Testing strategy".
@@ -98,5 +99,5 @@ Existing code doesn't follow all of these yet; new and substantially changed cod
 ## Deployment
 - **CI** (`.github/workflows/gradle-publish.yml`, push/PR to `main`): `./gradlew clean build -PtestDb=postgres`; uploads the test report on failure. Builds no image, deploys nothing.
 - **CD** (`.github/workflows/deploy.yml`, manual "Run workflow"): `bootJar` → image to `ghcr.io/tangtaidvlp/routinemanager` (`:<sha>`, `:latest`) → AWS via GitHub OIDC → SSM on EC2 runs `docker-compose.prod.yml` in `/opt/app` (secrets in `/opt/app/.env`). It runs no tests: check CI is green first. EC2 notes: `AWS_DEPLOYMENT.md`.
-- **Prod stack** (Caddy + app + Postgres, profile `prod`; only Caddy publishes 80/443, `/actuator*` is 404 except `/actuator/info`; `/admin` is proxied (SBA, basic auth)): `cp .env.example .env`, fill it, `docker compose -f docker-compose.prod.yml up -d`. `API_DOMAIN=localhost` tests it locally. Containers log to CloudWatch `/routinemanager/*` (awslogs driver), so running this file alone needs AWS credentials; locally use the prod-like command below (dev override switches logging to `json-file`).
+- **Prod stack** (Caddy + app + Postgres, profile `prod`; only Caddy publishes 80/443, `/actuator*` is 404 except `/actuator/info`; `/admin` and Swagger UI are proxied (basic auth)): `cp .env.example .env`, fill it, `docker compose -f docker-compose.prod.yml up -d`. `API_DOMAIN=localhost` tests it locally. Containers log to CloudWatch `/routinemanager/*` (awslogs driver), so running this file alone needs AWS credentials; locally use the prod-like command below (dev override switches logging to `json-file`).
 - **Prod-like locally:** `./gradlew bootJar -q && docker-compose -f docker-compose.prod.yml -f docker-compose.dev.yml up -d --build` (`https://localhost` with Caddy's local CA, no `.env`).
