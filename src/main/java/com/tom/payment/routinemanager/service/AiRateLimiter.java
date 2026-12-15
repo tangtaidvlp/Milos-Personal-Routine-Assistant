@@ -42,7 +42,7 @@ public class AiRateLimiter {
         Instant now = clock.instant();
         Deque<Instant> callTimes = calls.computeIfAbsent(userId, id -> new ArrayDeque<>());
         synchronized (callTimes) {
-            while (!callTimes.isEmpty() && !callTimes.peekFirst().isAfter(now.minus(DAY))) {
+            while (!callTimes.isEmpty() && callTimes.peekFirst().plus(DAY).isBefore(now)) {
                 callTimes.pollFirst();
             }
             if (callTimes.size() >= maxPerDay) {

@@ -101,7 +101,7 @@ public class BuddyChatController {
     @Operation(summary = "Send Buddy message")
     @PostMapping
     public ResponseEntity<BuddyMessageResponse> send(@PathVariable UUID userId, @RequestBody BuddyMessageRequest request) {
-        AiTrace.phase("CHAT");
+        AiTrace.phase("CHECK CHAT REQUEST");
         User user = userGuard.requireUser(userId);
         String message = requireMessage(request.message());
         BuddyPageRef ref = BuddyPageRules.parse(request.page(), userTimeService.today(user), reflectionProperties.enabled());

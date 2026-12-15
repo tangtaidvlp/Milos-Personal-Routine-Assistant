@@ -17,7 +17,7 @@ public final class AiTrace {
         return log.isDebugEnabled();
     }
 
-    /** Tags this thread's AI work (CHAT, COMPACTION). Request threads are cleared by CorrelationIdFilter's MDC.clear(). */
+    /** Tags this thread's AI work (CHECK CHAT REQUEST, COMPACTION). Request threads are cleared by CorrelationIdFilter's MDC.clear(). */
     public static void phase(String phase) {
         MDC.put(MDC_PHASE, phase);
     }
