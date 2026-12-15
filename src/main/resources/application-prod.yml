@@ -43,7 +43,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus,metrics,loggers,mappings
+        include: health,info,prometheus,threaddump,heapdump
 
 springdoc:
   api-docs:
