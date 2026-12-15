@@ -28,32 +28,32 @@ public class AiRateLimiter {
     private static final Duration DAY = Duration.ofDays(1);
 
     private final Clock clock;
-    private final int perMinute;
-    private final int perDay;
+    private final int maxPerMinute;
+    private final int maxPerDay;
     private final ConcurrentHashMap<UUID, Deque<Instant>> calls = new ConcurrentHashMap<>();
 
     public AiRateLimiter(Clock clock, AiCallProperties props) {
         this.clock = clock;
-        this.perMinute = props.rateLimit().perMinute();
-        this.perDay = props.rateLimit().perDay();
+        this.maxPerMinute = props.rateLimit().perMinute();
+        this.maxPerDay = props.rateLimit().perDay();
     }
 
     public void acquire(UUID userId) {
         Instant now = clock.instant();
-        Deque<Instant> times = calls.computeIfAbsent(userId, id -> new ArrayDeque<>());
-        synchronized (times) {
-            while (!times.isEmpty() && !times.peekFirst().isAfter(now.minus(DAY))) {
-                times.pollFirst();
+        Deque<Instant> callTimes = calls.computeIfAbsent(userId, id -> new ArrayDeque<>());
+        synchronized (callTimes) {
+            while (!callTimes.isEmpty() && callTimes.peekFirst().plus(DAY).isBefore(now)) {
+                callTimes.pollFirst();
             }
-            if (times.size() >= perDay) {
+            if (callTimes.size() >= maxPerDay) {
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, DAY_LIMIT);
             }
             Instant minuteAgo = now.minus(MINUTE);
-            long lastMinute = times.stream().filter(t -> t.isAfter(minuteAgo)).count();
-            if (lastMinute >= perMinute) {
+            long callsInLastMinute = callTimes.stream().filter(t -> t.isAfter(minuteAgo)).count();
+            if (callsInLastMinute >= maxPerMinute) {
                 throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, TOO_FAST);
             }
-            times.addLast(now);
+            callTimes.addLast(now);
         }
     }
 }

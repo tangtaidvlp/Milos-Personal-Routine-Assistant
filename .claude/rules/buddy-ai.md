@@ -47,6 +47,7 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
   - `app.ai.timeout` and `max-retries` apply to both. API-key access only; no Vertex branch.
 - Rate limit (B010): `service/AiRateLimiter.acquire(userId)` (in memory, per user, `Clock`-based) runs right before every user-triggered AI call: `BuddyChatController.send`, `ReflectionFeedbackService.generate`, `PersonalGoalService.review` (an unchanged goal edit skips it). It runs after validation and **outside** the 503 `try`: over the limit → 429 `ApiError`, nothing stored, no AI call. Compaction and check-in are not limited.
 - `AiCallProperties` (`app.ai.*`): `rate-limit.per-minute` 10, `rate-limit.per-day` 200, `timeout` 30s, `max-retries` 1, `max-tool-calls` 8. The test profile raises per-minute to 20 (all tests share one fixed instant).
+- Local AI trace: logger `ai.trace` at DEBUG (OFF in `application.yml`, DEBUG in `application-local.yml`, which also sets `com.tom.payment.routinemanager: DEBUG`). `config/AiTrace` writes phase-tagged blocks (`[CHECK CHAT REQUEST ▸ REQUEST|CONTEXT|LLM|TOOL|REPLY]`, `[COMPACTION ▸ CHECK|SUMMARIZE|SAVE|LLM]`); `config/AiTraceObservationHandler` logs every Spring AI model round trip and tool call. Phase comes from MDC `aiPhase` (set in `BuddyChatController.send` and `ChatCompactionService.compactIfDue`); other AI calls show as `AI`.
 
 ## Chat (F022)
 - `POST|GET /api/v1/users/{userId}/buddy/messages` (`BuddyChatController`): one chat from any page.
