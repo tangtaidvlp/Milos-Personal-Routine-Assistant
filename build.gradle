@@ -29,6 +29,9 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	// Spring Boot Admin: UI at /admin, active only in the local profile (LocalAdminServerConfig).
+	implementation 'de.codecentric:spring-boot-admin-starter-server:4.1.6'
+	implementation 'de.codecentric:spring-boot-admin-starter-client:4.1.6'
 	runtimeOnly 'org.flywaydb:flyway-database-postgresql'
 	implementation 'io.jsonwebtoken:jjwt-api:0.12.3'
 	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'

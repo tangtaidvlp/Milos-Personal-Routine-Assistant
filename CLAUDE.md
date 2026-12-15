@@ -16,6 +16,7 @@ SPRING_PROFILES_ACTIVE=fast ./gradlew bootRun  # H2 in memory, no DB
 docker compose -f docker-compose.prod.yml -f docker-compose.dev.yml --profile observability up -d --build  # prod stack + Alloy/Loki/Prometheus/Grafana (localhost:3000); needs bootJar first
 ```
 
+- Spring Boot Admin (local profile only): UI at http://localhost:8080/admin; the app registers itself. Other profiles have no SBA server and the client is off.
 - `/actuator/prometheus` is open without a JWT (Alloy scrapes it): safe only because Caddy 404s `/actuator*` (except `/actuator/info`, public on purpose) and the app publishes no port. Keep it that way.
 - `-Pprofile` is read only by `runRelease`, never by `bootRun`: use `SPRING_PROFILES_ACTIVE`.
 - Test commands: see "Testing strategy".

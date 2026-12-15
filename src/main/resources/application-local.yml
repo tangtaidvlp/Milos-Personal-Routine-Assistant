@@ -8,3 +8,18 @@ spring:
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
+  boot:
+    admin:
+      context-path: /admin
+      client:
+        enabled: true
+        url: http://localhost:8080/admin
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: "*"
