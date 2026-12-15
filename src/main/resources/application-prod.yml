@@ -1,9 +1,17 @@
 app:
+  admin:
+    username: ${SBA_USER:}
+    password: ${SBA_PASSWORD:}
   cors:
     # Set APP_CORS_ALLOWED_ORIGINS on the instance to the real SPA origin.
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://app.example.com}
 
 spring:
+  boot:
+    admin:
+      client:
+        enabled: true
+
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -27,3 +35,18 @@ logging:
   level:
     root: WARN
     com.tom.payment.routinemanager: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,threaddump,heapdump
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

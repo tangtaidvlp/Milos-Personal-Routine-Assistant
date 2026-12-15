@@ -1,4 +1,7 @@
 app:
+  admin:
+    username: ${SBA_USER:admin}
+    password: ${SBA_PASSWORD:admin}
   cors:
     allowed-origins: https://milosbytomm.site,https://tangtaidvlp.github.io,http://localhost:5173,http://localhost:4173
 
@@ -8,3 +11,22 @@ spring:
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver
+  boot:
+    admin:
+      client:
+        enabled: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

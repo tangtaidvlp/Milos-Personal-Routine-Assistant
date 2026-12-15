@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.UUID;
 
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,6 +26,7 @@ public class BuddyCheckInController {
     private final CurrentUserGuard userGuard;
     private final MorningCheckInService checkIn;
 
+    @Operation(summary = "Check in with Buddy")
     @PostMapping
     public CheckInResponse checkIn(@PathVariable UUID userId, @RequestBody(required = false) CheckInRequest request) {
         var user = userGuard.requireUser(userId);

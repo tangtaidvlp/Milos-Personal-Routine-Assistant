@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 import java.util.UUID;
 
@@ -96,6 +97,7 @@ public class BuddyChatController {
         this.reflectionProperties = reflectionProperties;
     }
 
+    @Operation(summary = "Send Buddy message")
     @PostMapping
     public ResponseEntity<BuddyMessageResponse> send(@PathVariable UUID userId, @RequestBody BuddyMessageRequest request) {
         User user = userGuard.requireUser(userId);
@@ -132,6 +134,7 @@ public class BuddyChatController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "List Buddy chat history")
     @GetMapping
     public ChatHistoryPage history(@PathVariable UUID userId,
                                    @RequestParam(required = false) Long before,

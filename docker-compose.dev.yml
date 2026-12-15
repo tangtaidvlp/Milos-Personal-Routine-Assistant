@@ -21,6 +21,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: localtest
       GEMINI_API_KEY: ${GEMINI_API_KEY:-dummy}   # real key from your shell if set
       APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:4173
+      SBA_USER: admin
+      SBA_PASSWORD: admin
     logging:
       driver: json-file
 

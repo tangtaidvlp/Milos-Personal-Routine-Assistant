@@ -86,12 +86,32 @@ app:
         light: { accent: "#7C5CD6", bg: "#F0ECFB" }
         dark: { accent: "#9D84EA", bg: "#2C2D45" }
 
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 spring:
   application:
     name: routinemanager
 
   profiles:
     active: local
+
+  boot:
+    admin:
+      context-path: /admin
+      client:
+        enabled: false
+        url: http://localhost:${server.port:8080}/admin
+        username: ${app.admin.username}
+        password: ${app.admin.password}
+        instance:
+          service-base-url: http://localhost:${server.port:8080}
+          metadata:
+            user.name: ${app.admin.username}
+            user.password: ${app.admin.password}
 
   autoconfigure:
     # No UserDetailsService is used (JWT only); this stops the "generated security password" log line.

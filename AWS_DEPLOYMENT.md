@@ -336,6 +336,8 @@ Keep them in `/opt/app/.env`, `chmod 600`, owned by root, and **never committed*
 DB_PASSWORD=<generate with: openssl rand -base64 32>
 GEMINI_API_KEY=<...>
 JWT_SECRET=<generate with: openssl rand -base64 64>
+SBA_USER=<admin UI user>
+SBA_PASSWORD=<generate with: openssl rand -base64 32>
 ```
 
 Upgrade path when you want rotation and audit: **SSM Parameter Store** standard

@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -28,6 +29,7 @@ public class CronSupportController {
     private final NoticedItemsJob noticedItemsJob;
     private final Clock clock;
 
+    @Operation(summary = "Run daily task spawn")
     @PostMapping("/spawn-daily-task")
     public ResponseEntity<Map<String, Object>> triggerDailyTaskSpawn() {
         dailyTaskSpawningJob.spawnDailyRoutine();
@@ -39,6 +41,7 @@ public class CronSupportController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Run activity retention")
     @PostMapping("/activity-retention")
     public ResponseEntity<Map<String, Object>> triggerActivityRetention() {
         activityRetentionJob.deleteExpired();
@@ -50,6 +53,7 @@ public class CronSupportController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Run noticed check")
     @PostMapping("/noticed-check")
     public ResponseEntity<Map<String, Object>> triggerNoticedCheck() {
         noticedItemsJob.checkUsers();

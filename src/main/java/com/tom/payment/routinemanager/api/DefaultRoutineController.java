@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 import java.util.UUID;
 
@@ -40,6 +41,7 @@ public class DefaultRoutineController {
     }
 
     /** Copy Weekday to Weekend (specs/F012): the Weekend routine's tasks become copies of the Weekday ones. */
+    @Operation(summary = "Copy weekday to weekend")
     @PostMapping("/users/{userId}/copy-weekday-to-weekend")
     public ResponseEntity<Void> copyWeekdayToWeekend(@PathVariable UUID userId) {
         routineService.copyWeekdayToWeekend(userGuard.requireUser(userId));
@@ -47,6 +49,7 @@ public class DefaultRoutineController {
     }
 
     /** Undo/redo step (specs/.done.F018-undo-action/contracts/task-changes-api.md): delete, update, create in one transaction. */
+    @Operation(summary = "Apply default routine changes")
     @PostMapping("/users/{userId}/task-changes")
     public ResponseEntity<TaskChangesResult> applyTaskChanges(
             @PathVariable UUID userId,
@@ -56,6 +59,7 @@ public class DefaultRoutineController {
         return ResponseEntity.ok(new TaskChangesResult(createdIds));
     }
 
+    @Operation(summary = "Add default routine tasks")
     @PostMapping("/{routineId}/tasks")
     public ResponseEntity<List<RoutineTaskView>> addDefaultTasks(
             @PathVariable UUID routineId,
@@ -63,18 +67,21 @@ public class DefaultRoutineController {
         return ResponseEntity.ok(views.addDefaultTasks(routineId, tasks));
     }
 
+    @Operation(summary = "Update default routine tasks")
     @PutMapping("/tasks")
     public ResponseEntity<List<RoutineTaskView>> updateDefaultTasks(
             @RequestBody List<RoutineTaskTemplate> tasksDetails) {
         return ResponseEntity.ok(views.updateDefaultTasks(tasksDetails));
     }
 
+    @Operation(summary = "Delete default routine tasks")
     @DeleteMapping("/tasks")
     public ResponseEntity<Void> deleteDefaultTasks(@RequestParam List<UUID> taskIds) {
         routineService.deleteDefaultTasks(taskIds);
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Get default routine")
     @GetMapping("/users/{userId}")
     public ResponseEntity<DefaultRoutineView> getDefaultRoutineForUser(
             @PathVariable UUID userId,
@@ -83,6 +90,7 @@ public class DefaultRoutineController {
         return ResponseEntity.ok(views.getOrCreateDefaultRoutine(userId, type));
     }
 
+    @Operation(summary = "Create default routine")
     @PostMapping("/users/{userId}")
     public ResponseEntity<DefaultRoutineView> createDefaultRoutine(
             @PathVariable UUID userId,
@@ -90,6 +98,7 @@ public class DefaultRoutineController {
         return ResponseEntity.ok(views.createDefaultRoutine(userId, defaultRoutine));
     }
 
+    @Operation(summary = "Update default routine")
     @PutMapping("/{id}")
     public ResponseEntity<DefaultRoutineView> updateDefaultRoutine(
             @PathVariable UUID id,

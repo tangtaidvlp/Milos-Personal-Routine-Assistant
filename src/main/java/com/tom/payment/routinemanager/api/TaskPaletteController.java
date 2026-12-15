@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ public class TaskPaletteController {
     public record TaskPaletteResponse(List<PaletteColor> colors) {
     }
 
+    @Operation(summary = "Get task palette")
     @GetMapping
     public ResponseEntity<TaskPaletteResponse> getPalette() {
         return ResponseEntity.ok(new TaskPaletteResponse(palette.colors()));

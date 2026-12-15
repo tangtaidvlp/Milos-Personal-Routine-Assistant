@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.api;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ public class AnalyticsController {
     private final CurrentUserGuard userGuard;
     private final AnalyticsService analyticsService;
 
+    @Operation(summary = "Get analytics")
     @GetMapping
     public AnalyticsView analytics(@PathVariable UUID userId, @RequestParam int days) {
         var user = userGuard.requireUser(userId);
