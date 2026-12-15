@@ -33,6 +33,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-https://app.milosbytomm.site}
+      SBA_USER: ${SBA_USER:-}
+      SBA_PASSWORD: ${SBA_PASSWORD:-}
       JAVA_TOOL_OPTIONS: "-Xmx768m -Xms256m -XX:+UseSerialGC"
     depends_on:
       database:

@@ -10,13 +10,15 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.util.Assert;
 
-/** Spring Boot Admin server and its basic-auth chain, local profile only. */
+/** Spring Boot Admin server and the basic-auth chain for /admin and actuator, local and prod only. */
 @Configuration
-@Profile("local")
+@Profile({"local", "prod"})
 @EnableAdminServer
-public class LocalAdminServerConfig {
+public class AdminServerConfig {
 
     @Bean
     @Order(1)
@@ -24,9 +26,13 @@ public class LocalAdminServerConfig {
             HttpSecurity http,
             @Value("${app.admin.username}") String username,
             @Value("${app.admin.password}") String password) throws Exception {
+        Assert.hasText(username, "SBA_USER must not be blank");
+        Assert.hasText(password, "SBA_PASSWORD must not be blank");
         return http
-                .securityMatcher("/admin", "/admin/**")
-                .authorizeHttpRequests(a -> a.anyRequest().authenticated())
+                .securityMatcher("/admin", "/admin/**", "/actuator", "/actuator/**")
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers(HttpMethod.GET, "/actuator/prometheus", "/actuator/info").permitAll()
+                        .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .csrf(c -> c.disable())
                 .userDetailsService(new InMemoryUserDetailsManager(
