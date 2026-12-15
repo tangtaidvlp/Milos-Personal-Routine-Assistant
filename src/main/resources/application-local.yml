@@ -1,4 +1,7 @@
 app:
+  admin:
+    username: ${SBA_USER:admin}
+    password: ${SBA_PASSWORD:admin}
   cors:
     allowed-origins: https://milosbytomm.site,https://tangtaidvlp.github.io,http://localhost:5173,http://localhost:4173
 
@@ -14,6 +17,8 @@ spring:
       client:
         enabled: true
         url: http://localhost:8080/admin
+        username: ${app.admin.username}
+        password: ${app.admin.password}
 
 management:
   endpoint:
