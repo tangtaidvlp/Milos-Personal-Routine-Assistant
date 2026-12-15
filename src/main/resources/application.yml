@@ -139,5 +139,7 @@ management:
       exposure:
         include: health,info,prometheus
 logging:
+  level:
+    ai.trace: OFF   # human-readable AI trace (DEBUG); on only in application-local.yml
   pattern:
     correlation: "[%X{correlationId:-}] [%X{userId:-}] "

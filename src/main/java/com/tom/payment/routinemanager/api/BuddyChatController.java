@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.tom.payment.routinemanager.config.AiCallProperties;
+import com.tom.payment.routinemanager.config.AiTrace;
 import com.tom.payment.routinemanager.config.CurrentUserGuard;
 import com.tom.payment.routinemanager.config.ReflectionProperties;
 import com.tom.payment.routinemanager.dto.BuddyChangeView;
@@ -100,13 +101,14 @@ public class BuddyChatController {
     @Operation(summary = "Send Buddy message")
     @PostMapping
     public ResponseEntity<BuddyMessageResponse> send(@PathVariable UUID userId, @RequestBody BuddyMessageRequest request) {
+        AiTrace.phase("CHAT");
         User user = userGuard.requireUser(userId);
         String message = requireMessage(request.message());
         BuddyPageRef ref = BuddyPageRules.parse(request.page(), userTimeService.today(user), reflectionProperties.enabled());
         ResolvedPage page = resolve(user, ref);
         rateLimiter.acquire(userId); // outside the AI try: a 429 must not become a 503
 
-        log.debug("Buddy message from user {} on {}: {}", userId, page.label(), message);
+        AiTrace.log("REQUEST", "user=" + userId + " · page=" + page.label(), message);
         ChatConversation conversation = conversations.getOrCreate(user);
         ChatContext context = conversations.buildContext(conversation);
         BuddyPrompt prompt = buddyContext.build(user, BuddyCall.CHAT, page.page(),
@@ -130,7 +132,7 @@ public class BuddyChatController {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, ReflectionFeedbackService.AI_UNAVAILABLE);
         }
         conversations.appendExchange(conversation.getId(), message, page.label(), response.reply());
-        log.debug("Buddy reply to user {}: {}", userId, response.reply());
+        AiTrace.log("REPLY", "stored · changes=" + response.changes().size() + " · goalProposal=" + (response.goalProposal() != null ? "yes" : "no"), response.reply());
         return ResponseEntity.ok(response);
     }
 

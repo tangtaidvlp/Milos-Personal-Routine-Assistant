@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tom.payment.routinemanager.config.AiTrace;
 import com.tom.payment.routinemanager.config.BuddyContextProperties;
 import com.tom.payment.routinemanager.config.ReflectionProperties;
 import com.tom.payment.routinemanager.dto.DayOutcomesView;
@@ -101,6 +102,15 @@ public class BuddyContextService {
                 TimeOfDayPrompt.format(localTime, call == BuddyCall.CHAT ? page.replyKind() : call.kind()),
                 BuddyContextPrompt.summaryBlock(history.summary()));
         String text = BuddyContextPrompt.fit(parts, props.maxChars());
+        if (AiTrace.on()) {
+            BuddyContextPrompt.Data d = parts.data();
+            int full = BuddyContextPrompt.assemble(parts).length();
+            AiTrace.log("CONTEXT", "data retrieval · " + call + " · page=" + page.getClass().getSimpleName(),
+                    "goals=" + goals.size() + " lastDays=" + d.lastDays().size() + " reflectionNotes=" + d.reflectionNotes().size()
+                    + " buddyChanges=" + d.buddyChanges().size() + " habits=" + (d.habits() != null ? "yes" : "no")
+                    + " noticed=" + d.noticed().size() + " categories=" + d.categories().size()
+                    + "\nsystem text: " + text.length() + " / " + props.maxChars() + " chars" + (full > text.length() ? " (cut from " + full + ")" : ""));
+        }
         if (text.length() > props.maxChars()) {
             log.debug("Buddy context is {} chars, over the budget of {}", text.length(), props.maxChars());
         }
