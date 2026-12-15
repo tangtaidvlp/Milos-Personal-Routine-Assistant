@@ -38,6 +38,7 @@ Specs: `../specs/.done.F005-i-want-color-to-be-persisted/`, `.done.F011-sleep-ta
 - `getOrCreateDailyRoutine()`: today only, clones from the template if missing. Other dates → a transient (unsaved) empty routine; no silent writes.
 - `ensureDailyRoutine()`: explicit create for any date; always persists and clones from the template.
 - `DefaultRoutineService.resolveTemplateFor(user, date)` picks the template for every new day (the two methods above, the plan sweep): Saturday/Sunday → WEEKEND if it has ≥ 1 task, else DAILY.
+- F028: creating a missing day beyond `today + app.ahead-planning.days` (default 7) → 400 `Days more than N days ahead can't be planned`, on every create path (POST ensure, Reset day, Buddy copy-routine); existing days unaffected. Spec `../specs/F028-ahead-planning/`.
 - Past-date daily routines are frozen for Buddy: no time changes, only content/completion/colour edits (`funcs/DayRules`).
 
 ## Time rules
