@@ -26,6 +26,7 @@ import com.tom.payment.routinemanager.model.ActivityActor;
 import com.tom.payment.routinemanager.model.ActivityKind;
 import com.tom.payment.routinemanager.model.ActivityRecord;
 import com.tom.payment.routinemanager.repository.ActivityRecordRepository;
+import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
 import com.tom.payment.routinemanager.service.BuddyReply;
 import com.tom.payment.routinemanager.service.aitools.BuddyToolContext;
 import com.tom.payment.routinemanager.service.aitools.BuddyTurn;
@@ -41,6 +42,7 @@ class CopyRoutineComponentTest extends BaseComponentTest {
 
     @Autowired private DailyRoutineAiTools dailyTools;
     @Autowired private ActivityRecordRepository activityRepository;
+    @Autowired private DailyRoutineRepository dailyRoutineRepository;
 
     @Test
     void anEmptyDayGetsTheCheckInOfferAndThenTheRoutine() throws Exception {
@@ -115,6 +117,22 @@ class CopyRoutineComponentTest extends BaseComponentTest {
 
         assertTrue(result.get().startsWith("Cannot copy the routine into a past day"), result.get());
         assertEquals(0, reply.get("changes").size());
+    }
+
+    @Test
+    void aDayBeyondTheAheadPlanningLimitIsRefusedAndNotCreated() throws Exception {
+        LocalDate today = clock.today();
+        TestUser user = userWithEmptyToday(today);
+        LocalDate tooFar = today.plusDays(8);
+
+        AtomicReference<String> result = new AtomicReference<>();
+        copyThen(tooFar, result);
+        JsonNode reply = read(sendBuddy(user, "copy next week", todayPage(today)).andExpect(status().isOk()));
+
+        assertTrue(result.get().contains("Days more than 7 days ahead can't be planned"), result.get());
+        assertEquals(0, reply.get("changes").size());
+        assertTrue(dailyRoutineRepository.findAll().stream()
+                .noneMatch(r -> r.getUser().getId().equals(user.id()) && tooFar.equals(r.getDate())));
     }
 
     @Test
