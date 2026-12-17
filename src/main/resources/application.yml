@@ -1,4 +1,7 @@
 app:
+  # F029: max lessons per user; env APP_LESSONS_MAX_PER_USER
+  lessons:
+    max-per-user: 100
   # F024: Reflection on/off for everyone; env APP_REFLECTION_ENABLED
   reflection:
     enabled: false
