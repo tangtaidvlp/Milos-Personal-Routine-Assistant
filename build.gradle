@@ -64,10 +64,13 @@ dependencyManagement {
 springBoot {
 	buildInfo {
 		properties {
-			additional.put('commit', providers.exec {
-				commandLine 'git', 'rev-parse', '--short', 'HEAD'
-				ignoreExitValue = true
-			}.standardOutput.asText.map { it.trim() ?: 'unknown' })
+			// Railway builds have no .git, but pass the commit in this variable.
+			additional.put('commit', providers.environmentVariable('RAILWAY_GIT_COMMIT_SHA')
+				.map { it.take(7) }
+				.orElse(providers.exec {
+					commandLine 'git', 'rev-parse', '--short', 'HEAD'
+					ignoreExitValue = true
+				}.standardOutput.asText.map { it.trim() ?: 'unknown' }))
 		}
 	}
 }

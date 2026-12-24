@@ -1,0 +1,25 @@
+# Railway version of the root Caddyfile. Railway terminates TLS, so Caddy serves plain HTTP.
+{
+	auto_https off
+	admin off
+	servers {
+		# Keep X-Forwarded-Proto/For set by Railway's edge, so Spring knows the request was HTTPS.
+		trusted_proxies static private_ranges 100.64.0.0/10
+	}
+}
+
+:{$PORT:8080} {
+	encode zstd gzip
+
+	# Actuator is internal only (incl. bare /actuator, which lists endpoints); /actuator/info is public.
+	@actuator {
+		path /actuator*
+		not path /actuator/info
+	}
+	respond @actuator 404
+
+	reverse_proxy {$APP_UPSTREAM}
+
+	# Spring Security already sends HSTS and nosniff; no CORS headers here either.
+	header Referrer-Policy "strict-origin-when-cross-origin"
+}
