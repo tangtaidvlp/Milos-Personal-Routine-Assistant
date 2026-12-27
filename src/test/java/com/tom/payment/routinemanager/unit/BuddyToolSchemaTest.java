@@ -20,6 +20,7 @@ import com.tom.payment.routinemanager.service.aitools.DailyRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.DefaultRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.GoalProposalTool;
 import com.tom.payment.routinemanager.service.aitools.ReflectionAiTools;
+import com.tom.payment.routinemanager.service.aitools.TodoAiTools;
 
 /** Rule: the model never names the user, and tools fail closed without one (F021 FR-005, research R1). */
 class BuddyToolSchemaTest {
@@ -31,9 +32,10 @@ class BuddyToolSchemaTest {
                 ToolCallbacks.from(new DefaultRoutineAiTools(null, null, null, null, null)),
                 ToolCallbacks.from(new ReflectionAiTools(null, null, null, null)),
                 ToolCallbacks.from(new BuddyReadTools(null)),
+                ToolCallbacks.from(new TodoAiTools(null, null, null, null, null)),
                 ToolCallbacks.from(new GoalProposalTool(UUID.randomUUID(), null)));
-        assertEquals(14, all.length);
-        assertEquals(14, java.util.Arrays.stream(all).map(t -> t.getToolDefinition().name()).distinct().count());
+        assertEquals(21, all.length);
+        assertEquals(21, java.util.Arrays.stream(all).map(t -> t.getToolDefinition().name()).distinct().count());
         assertTrue(java.util.Arrays.stream(all).anyMatch(t -> t.getToolDefinition().name().equals("copyRoutineToDay")));
         for (ToolCallback tool : all) {
             String schema = tool.getToolDefinition().inputSchema();

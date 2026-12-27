@@ -25,6 +25,7 @@ import com.tom.payment.routinemanager.service.aitools.BuddyTurn;
 import com.tom.payment.routinemanager.service.aitools.DailyRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.DefaultRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.ReflectionAiTools;
+import com.tom.payment.routinemanager.service.aitools.TodoAiTools;
 import com.tom.payment.routinemanager.service.chat.ChatContext;
 
 /** Rule: Buddy gets the reflection tools only while Reflection is on (F024). */
@@ -35,7 +36,7 @@ class GeminiBuddyToolsTest {
 
     @Test
     void reflectionToolsAreSentOnlyWhileOn() {
-        assertThat(toolNames(false)).doesNotContainAnyElementsOf(REFLECTION_TOOLS).contains("getDayPlan", "addDailyTasks");
+        assertThat(toolNames(false)).doesNotContainAnyElementsOf(REFLECTION_TOOLS).contains("getDayPlan", "addDailyTasks", "listTodos", "proposeTodoDeletion");
         assertThat(toolNames(true)).contains(REFLECTION_TOOLS.toArray(String[]::new)).contains("getDayPlan");
     }
 
@@ -58,6 +59,7 @@ class GeminiBuddyToolsTest {
                 new DefaultRoutineAiTools(null, null, null, null, null),
                 new ReflectionAiTools(null, null, null, null),
                 new BuddyReadTools(null),
+                new TodoAiTools(null, null, null, null, null),
                 new ReflectionProperties(reflectionEnabled));
         UUID userId = UUID.randomUUID();
         service.chat(new BuddyPrompt(userId, "sys"), new ChatContext(null, List.of()), "hi",

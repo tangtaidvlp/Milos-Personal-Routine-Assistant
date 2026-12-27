@@ -18,6 +18,10 @@ public interface DailyTaskRepository extends JpaRepository<DailyTask, UUID> {
     /** A day's tasks read without the lazy list, so callers need no open session (bug-0005). */
     List<DailyTask> findByDailyRoutine(com.tom.payment.routinemanager.model.DailyRoutine routine);
 
+    /** Linked blocks with their day, in one query (F030). Pass only ids of the caller's own to-dos. */
+    @Query("select t from DailyTask t join fetch t.dailyRoutine r join fetch r.user where t.todoId in :todoIds")
+    List<DailyTask> findByTodoIdIn(@Param("todoIds") java.util.Collection<UUID> todoIds);
+
     @Modifying
     @Query("update DailyTask t set t.categoryId = null where t.categoryId = :categoryId")
     void clearCategory(@Param("categoryId") UUID categoryId);

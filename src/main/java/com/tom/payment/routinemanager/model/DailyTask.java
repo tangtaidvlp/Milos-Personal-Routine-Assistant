@@ -56,6 +56,11 @@ public class DailyTask {
     @Column(name = "category_id")
     private UUID categoryId;
 
+    /** The to-do this block schedules (F030). Read-only in the API: only scheduling and undo set it. */
+    @Column(name = "todo_id", unique = true)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private UUID todoId;
+
     @PrePersist
     void defaultOverlay() {
         if (overlay == null) {

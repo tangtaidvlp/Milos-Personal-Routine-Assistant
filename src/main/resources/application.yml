@@ -1,4 +1,7 @@
 app:
+  # F030: max open to-dos per user; env APP_TODOS_MAX_OPEN
+  todos:
+    max-open: 500
   # F029: max lessons per user; env APP_LESSONS_MAX_PER_USER
   lessons:
     max-per-user: 100

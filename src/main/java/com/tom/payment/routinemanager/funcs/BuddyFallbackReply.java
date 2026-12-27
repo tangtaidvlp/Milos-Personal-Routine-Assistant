@@ -12,9 +12,9 @@ public final class BuddyFallbackReply {
 
     public static String text(List<BuddyChange> changes) {
         StringBuilder text = new StringBuilder("I made these changes, but couldn't finish my reply:\n");
-        for (BuddyChange change : changes) {
-            text.append("- ").append(change.summary()).append('\n');
-        }
+        // One action can be recorded for two views (to-do and day): say it once.
+        changes.stream().map(BuddyChange::summary).distinct()
+                .forEach(summary -> text.append("- ").append(summary).append('\n'));
         return text.append("Ask me again if you need anything else.").toString();
     }
 }
