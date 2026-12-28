@@ -1,11 +1,14 @@
 package com.tom.payment.routinemanager.service.aitools;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import com.tom.payment.routinemanager.dto.TodoRef;
 import com.tom.payment.routinemanager.service.BuddyPage;
 import com.tom.payment.routinemanager.service.PersonalGoalService;
 
@@ -21,6 +24,7 @@ public class BuddyTurn {
     private final GoalProposalTool goalTool;
     private final int maxToolCalls;
     private final List<BuddyChange> changes = new ArrayList<>();
+    private final Map<UUID, TodoRef> todoDeletion = new LinkedHashMap<>();
     private int toolCalls;
 
     public BuddyTurn(UUID userId, BuddyPage page, String pageLabel, PersonalGoalService goals, int maxToolCalls) {
@@ -65,6 +69,15 @@ public class BuddyTurn {
             }
         }
         return result;
+    }
+
+    /** To-dos the user is asked to delete (F030). Nothing is deleted here. */
+    public synchronized void proposeTodoDeletion(List<TodoRef> todos) {
+        todos.forEach(todo -> todoDeletion.putIfAbsent(todo.id(), todo));
+    }
+
+    public synchronized List<TodoRef> todoDeletion() {
+        return List.copyOf(todoDeletion.values());
     }
 
     /** Counts one tool call; false once the message is past {@code maxToolCalls}. */

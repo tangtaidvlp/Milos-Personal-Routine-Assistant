@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tom.payment.routinemanager.model.DefaultRoutine.RoutineTypeEnum;
 import com.tom.payment.routinemanager.service.aitools.BuddyChange;
 
-/** What Buddy changed, so the page in view can reload: a day, a default routine or a reflection. */
+/** What Buddy changed, so the page in view can reload: a day, a default routine, a reflection or the to-dos. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record BuddyChangeView(BuddyChange.Scope scope, LocalDate date, RoutineTypeEnum routineType) {
 

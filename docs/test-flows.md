@@ -49,6 +49,9 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 | Chat compaction | `ChatCompactionComponentTest` | 2 | at 20 messages the context is summarised; visible history unchanged; summary never returned | summariser failure: chat keeps working and compaction retries |
 | Buddy checks a goal before it is saved (F013 US5) | `GoalReviewComponentTest` | 4 | a refused create returns `review` (reason, suggestion) and stores nothing; the suggestion is then saved; a refused update leaves the goal as it was; an unchanged update isn't reviewed | reviewer failure → 503, nothing stored; invalid text (400) and a full list (409) never reach the reviewer |
 | Task categories (F026) | `TaskCategoryComponentTest` | 9 | 5 defaults (with colours) for a new user; create (colour auto or chosen), rename, recolour (null keeps); delete leaves tasks uncategorised; Buddy tools (add, update) set a category by name (case-insensitive); update without it keeps the stored one; Buddy changes a routine task's category and read tools show category names (B019); unknown name → refusal text, nothing written | blank / >40 name, >300 text, 31st, unknown or hex colour → 400; duplicate name (any case) → 409; another user's category → 404; other user 403 |
+| A to-do list (F030) | `TodoComponentTest` | 9 | create by title only (trimmed), list newest first with `limit` 500; replace every field and reorder steps; tick / untick / delete; done pages of 50; a list of 500 takes as many statements as a list of 2; category delete leaves to-dos uncategorised | blank title, unknown priority, another user's category, unreadable date (no class names), missing `done` → 400; another user's to-do 404; their path 403; 501st open to-do on create and reopen → 409 |
+| A to-do on the timeline (F030) | `TodoScheduleComponentTest` | 9 | schedule today (plan created) and move to a planned day; unschedule; done state follows from block update, task-changes and tick; delete / undo / redo / reset day; a passed unticked block is never done; past blocks are only unlinked; deleting the to-do keeps the block | past day 400; unplanned day, full slot, done to-do, reopen from the block at the cap → 409; stale, foreign or duplicate `todoId` → ordinary task; `todoId` ignored on add and update |
+| Buddy manages to-dos (F030) | `BuddyTodoComponentTest` | 5 | add, list, partial update and `clearFields`; schedule, move, tick, unschedule record `TODO` and every touched day; a deletion is only proposed and reaches `todoDeletion` | bad item or id in a batch, unknown category, another user's to-do, past or unplanned day, no user → nothing changes; tool-call cap |
 | Personal goals (F013) | `PersonalGoalComponentTest` | 7 | create (trimmed, stored), list oldest first with `limit` 3, update both texts, delete | 4th goal → 409; blank or 151-char goal → 400 with nothing stored; another user's goal id → 404; another user's path → 403; unknown user 404; no token 401 |
 | Buddy proposes a goal change (F013) | `GoalProposalComponentTest` | 6 | `proposeGoal` records ADD or UPDATE (current goal from the DB, blank help keeps it) and writes nothing; the chat reply carries `goalProposal`, history stores only the text; no proposal → `goalProposal: null` | 4th add, unknown/foreign/malformed goal id, invalid text, a second proposal in one reply → refused with a reason, nothing recorded |
 | AI rate limit (B010) | `AiRateLimitComponentTest` | 2 | the test profile allows 20 AI calls a minute per user | the 21st chat message → 429 with the AI not called and nothing stored; a goal save over the limit → 429; another user is unaffected |
@@ -83,6 +86,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Plan-vs-reality grouping | `service/reflection/ReflectionComparisonService` | `ReflectionComparisonServiceTest` | 6 |
 | Settings values, defaults, adding a preference (incl. `buddyTone`, F014; `showBuddyNoticed`, F021; `morningCheckIn`, F023) | `service/UserSettingsRegistry` | `UserSettingsRegistryTest` | 23 |
 | Tone block in Buddy's prompt: style line per tone, rules every tone keeps (F014) | `funcs/BuddyTonePrompt`, `funcs/BuddyTone` | `BuddyTonePromptTest` | 8 |
+| To-do input: trimming, lengths, priority, duration, steps (F030) | `funcs/TodoRules` | `TodoRulesTest` | 3 |
 | Goal text: required, trimmed, 150 / 500 characters | `funcs/GoalRules` | `GoalRulesTest` | 5 |
 | Buddy's goal review is cleaned: short, never-empty reason; only a valid suggestion is kept | `funcs/GoalReviewRules` | `GoalReviewRulesTest` | 4 |
 | Part of the day (05/12/17 boundaries) and strict `HH:mm` parsing (F015) | `funcs/TimeOfDay` | `TimeOfDayTest` | 18 |
@@ -91,7 +95,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Buddy's system text: section order, JSON-escaped data, budget cuts in order incl. habits and categories (F021, F025, F026) | `funcs/BuddyContextPrompt` | `BuddyContextPromptTest` | 8 |
 | Tools have no `userId` input; the user comes only from the tool context and fails closed (F021); add/update descriptions mention category (B019) | `service/aitools/*`, `BuddyToolContext` | `BuddyToolSchemaTest` | 3 |
 | Which pages a Buddy message may name and which fields each needs (F022) | `funcs/BuddyPageRules` | `BuddyPageRulesTest` | 6 |
-| Buddy role text and tools while Reflection is off (F024) | `funcs/BuddyRolePrompt`, `service/GeminiBuddyAiService` | `BuddyRolePromptTest`, `GeminiBuddyToolsTest` | 4 |
+| Buddy role text and tools while Reflection is off (F024) | `funcs/BuddyRolePrompt`, `service/GeminiBuddyAiService` | `BuddyRolePromptTest`, `GeminiBuddyToolsTest` | 5 |
 | Page label stored with a message (F022) | `funcs/BuddyPageLabel` | `BuddyPageLabelTest` | 2 |
 | A turn records changes, dedupes scopes, caps tool calls (F022) | `service/aitools/BuddyTurn` | `BuddyTurnTest` | 3 |
 | Check-in kind, yesterday's names, today's first tasks, nudge (F023) | `funcs/CheckInRules` | `CheckInRulesTest` | 5 |
@@ -138,6 +142,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | `POST` / `GET /api/v1/users/{userId}/buddy/messages` | BuddyChat, BuddyActions, BuddyPartialFailure, ChatCompaction, AiRateLimit ✅ |
 | `GET` / `PATCH /api/v1/users/{userId}/settings`, `GET …/profile` | UserSettings ✅ |
 | `GET` / `POST /api/v1/users/{userId}/goals`, `PUT` / `DELETE …/goals/{goalId}` | PersonalGoal, GoalProposal ✅ |
+| `/api/v1/users/{userId}/todos` (all, incl. `/done`, `/{id}/done`, `/{id}/schedule`) | Todo, TodoSchedule, BuddyTodo ✅ |
 | `GET /api/v1/task-palette` | TaskColor ✅ |
 | `POST /api/support/cron/spawn-daily-task` | TaskColor, PlanSweep ✅ |
 | `POST /api/support/cron/activity-retention` | ActivityHistory ✅ |

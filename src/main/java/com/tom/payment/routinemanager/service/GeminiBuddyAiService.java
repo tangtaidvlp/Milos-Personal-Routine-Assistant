@@ -17,6 +17,7 @@ import com.tom.payment.routinemanager.service.aitools.BuddyTurn;
 import com.tom.payment.routinemanager.service.aitools.DailyRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.DefaultRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.ReflectionAiTools;
+import com.tom.payment.routinemanager.service.aitools.TodoAiTools;
 import com.tom.payment.routinemanager.service.chat.ChatContext;
 
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,7 @@ public class GeminiBuddyAiService implements BuddyAiService {
     private final DefaultRoutineAiTools defaultRoutineAiTools;
     private final ReflectionAiTools reflectionAiTools;
     private final BuddyReadTools buddyReadTools;
+    private final TodoAiTools todoAiTools;
     private final ReflectionProperties reflectionProperties;
 
     public GeminiBuddyAiService(ChatClient.Builder chatClientBuilder,
@@ -44,6 +46,7 @@ public class GeminiBuddyAiService implements BuddyAiService {
                                 DefaultRoutineAiTools defaultRoutineAiTools,
                                 ReflectionAiTools reflectionAiTools,
                                 BuddyReadTools buddyReadTools,
+                                TodoAiTools todoAiTools,
                                 ReflectionProperties reflectionProperties) {
         log.info("Initializing GeminiBuddyAiService with Gemini ChatClient.");
         this.chatClient = chatClientBuilder.build();
@@ -51,13 +54,15 @@ public class GeminiBuddyAiService implements BuddyAiService {
         this.defaultRoutineAiTools = defaultRoutineAiTools;
         this.reflectionAiTools = reflectionAiTools;
         this.buddyReadTools = buddyReadTools;
+        this.todoAiTools = todoAiTools;
         this.reflectionProperties = reflectionProperties;
     }
 
     @Override
     public BuddyReply chat(BuddyPrompt prompt, ChatContext context, String userMessage, BuddyTurn turn) {
         // F024: while Reflection is off Buddy gets no reflection tool at all.
-        List<Object> tools = new ArrayList<>(List.of(dailyRoutineAiTools, defaultRoutineAiTools, buddyReadTools, turn.goalTool()));
+        List<Object> tools = new ArrayList<>(List.of(dailyRoutineAiTools, defaultRoutineAiTools, buddyReadTools,
+                todoAiTools, turn.goalTool()));
         if (reflectionProperties.enabled()) {
             tools.add(reflectionAiTools);
         }
