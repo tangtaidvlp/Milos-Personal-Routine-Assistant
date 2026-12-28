@@ -92,6 +92,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Tools have no `userId` input; the user comes only from the tool context and fails closed (F021); add/update descriptions mention category (B019) | `service/aitools/*`, `BuddyToolContext` | `BuddyToolSchemaTest` | 3 |
 | Which pages a Buddy message may name and which fields each needs (F022) | `funcs/BuddyPageRules` | `BuddyPageRulesTest` | 6 |
 | Buddy role text and tools while Reflection is off (F024) | `funcs/BuddyRolePrompt`, `service/GeminiBuddyAiService` | `BuddyRolePromptTest`, `GeminiBuddyToolsTest` | 4 |
+| A failing Buddy tool logs WARN with the stack trace and still returns its text to the model (B020) | `service/aitools/*` | `BuddyToolFailureLoggingTest` | 1 |
 | Page label stored with a message (F022) | `funcs/BuddyPageLabel` | `BuddyPageLabelTest` | 2 |
 | A turn records changes, dedupes scopes, caps tool calls (F022) | `service/aitools/BuddyTurn` | `BuddyTurnTest` | 3 |
 | Check-in kind, yesterday's names, today's first tasks, nudge (F023) | `funcs/CheckInRules` | `CheckInRulesTest` | 5 |

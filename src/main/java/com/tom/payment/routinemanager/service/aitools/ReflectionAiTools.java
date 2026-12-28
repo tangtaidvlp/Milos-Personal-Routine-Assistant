@@ -10,6 +10,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -34,6 +36,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class ReflectionAiTools {
+
+    private static final Logger logger = LoggerFactory.getLogger(ReflectionAiTools.class);
 
     private final ReflectionService reflectionService;
     private final UserService userService;
@@ -72,6 +76,7 @@ public class ReflectionAiTools {
             }
             return jsonFunc.parseToJson(result);
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "getReflection", userId, e);
             return "Not done: " + e.getMessage() + ".";
         }
     }
@@ -110,6 +115,7 @@ public class ReflectionAiTools {
         } catch (ResponseStatusException e) {
             return "No tasks added: " + e.getReason();
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "addReflectionTasks", userId, e);
             return "Failed to add reflection tasks: " + e.getMessage();
         }
     }
@@ -160,6 +166,7 @@ public class ReflectionAiTools {
         } catch (ResponseStatusException e) {
             return "No tasks updated: " + e.getReason();
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "updateReflectionTasks", userId, e);
             return "Failed to update reflection tasks: " + e.getMessage();
         }
     }
@@ -188,6 +195,7 @@ public class ReflectionAiTools {
         } catch (ResponseStatusException e) {
             return "No tasks removed: " + e.getReason();
         } catch (Exception e) {
+            logger.warn("Buddy tool {} failed for user {}", "deleteReflectionTasks", userId, e);
             return "Failed to remove reflection tasks: " + e.getMessage();
         }
     }
