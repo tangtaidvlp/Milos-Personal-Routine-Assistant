@@ -1,4 +1,7 @@
 app:
+  # F043: sender of the verification email
+  mail:
+    from: "Milos <no-reply@localhost>"
   # F030: max open to-dos per user; env APP_TODOS_MAX_OPEN
   todos:
     max-open: 500
@@ -105,6 +108,17 @@ spring:
   application:
     name: routinemanager
 
+  # F043: standard SMTP. The default is the local Mailpit (docker-compose.yml); prod reads MAIL_*.
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
   profiles:
     active: local
 
@@ -124,7 +138,11 @@ spring:
 
   autoconfigure:
     # No UserDetailsService is used (JWT only); this stops the "generated security password" log line.
-    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+    # Spring Boot Admin's notifiers: none is used, and the mail starter would otherwise switch on its
+    # mail notifier, which fails to start where the admin server is off.
+    exclude:
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+      - de.codecentric.boot.admin.server.config.AdminServerNotifierAutoConfiguration
 
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
@@ -143,6 +161,10 @@ spring:
         chat:
           model: gemini-3.5-flash-lite
 management:
+  # An SMTP outage must not mark the app down.
+  health:
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
