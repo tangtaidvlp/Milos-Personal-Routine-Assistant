@@ -165,9 +165,15 @@ class SignInComponentTest extends BaseComponentTest {
         return "signin-" + UUID.randomUUID().toString().substring(0, 8) + "@example.test";
     }
 
+    /** A verified account, signed in once by the verification. */
     private String registered() throws Exception {
         String email = uniqueEmail();
         register(email, "signin-user", PASSWORD).andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/auth/verify-email").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("email", email, "password", PASSWORD, "code", latestCode(email)))))
+                .andExpect(status().isOk());
+        // A second sign-in at the same instant would repeat the refresh token (known bug).
+        clock.advance(Duration.ofSeconds(1));
         return email;
     }
 

@@ -21,8 +21,15 @@ public class TestSupportConfig {
         return new MutableClock();
     }
 
+    /** Stands in for SMTP: keeps what would be sent. */
+    @Bean
+    @Primary
+    RecordingMailSender testMailSender() {
+        return new RecordingMailSender();
+    }
+
     /**
-     * Runs @Async work (chat compaction after commit) on the calling thread, so
+     * Runs @Async work (chat compaction and verification emails after commit) on the calling thread, so
      * it has finished when the request returns. Safe because
      * ChatCompactionService.compactIfDue uses its own REQUIRES_NEW transaction.
      */

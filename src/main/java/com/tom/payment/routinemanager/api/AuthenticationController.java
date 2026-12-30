@@ -38,11 +38,23 @@ public class AuthenticationController {
             @RequestBody LoginRequest request,
             HttpServletResponse response) {
 
-        AuthTokens authTokens = authenticationService.login(request);
+        return signedIn(authenticationService.login(request), response);
+    }
 
-        response.addCookie(refreshTokenCookie(authTokens.getRefreshToken(), REFRESH_TOKEN_MAX_AGE));
+    @Operation(summary = "Verify the email with its code and log in")
+    @PostMapping("/verify-email")
+    public ResponseEntity<LoginResponse> verifyEmail(
+            @RequestBody VerifyEmailRequest request,
+            HttpServletResponse response) {
 
-        return ResponseEntity.ok(authTokens.getLoginResponse());
+        return signedIn(authenticationService.verifyEmail(request), response);
+    }
+
+    @Operation(summary = "Email a new verification code")
+    @PostMapping("/verification-code")
+    public ResponseEntity<Void> sendVerificationCode(@RequestBody SendCodeRequest request) {
+        authenticationService.sendVerificationCode(request);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Refresh access token")
@@ -76,6 +88,11 @@ public class AuthenticationController {
         // authenticationService.logout(userId);
 
         return ResponseEntity.ok().build();
+    }
+
+    private ResponseEntity<LoginResponse> signedIn(AuthTokens authTokens, HttpServletResponse response) {
+        response.addCookie(refreshTokenCookie(authTokens.getRefreshToken(), REFRESH_TOKEN_MAX_AGE));
+        return ResponseEntity.ok(authTokens.getLoginResponse());
     }
 
     /**
