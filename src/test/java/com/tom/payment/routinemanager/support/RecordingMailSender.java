@@ -12,7 +12,7 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 public class RecordingMailSender extends JavaMailSenderImpl {
 
     private final List<SimpleMailMessage> sent = new CopyOnWriteArrayList<>();
-    volatile boolean failing;
+    private volatile boolean failing;
 
     @Override
     public void send(SimpleMailMessage... messages) {
@@ -28,5 +28,9 @@ public class RecordingMailSender extends JavaMailSenderImpl {
 
     public void fail() {
         failing = true;
+    }
+
+    public void recover() {
+        failing = false;
     }
 }

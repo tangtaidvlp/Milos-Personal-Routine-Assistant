@@ -200,7 +200,7 @@ public abstract class BaseComponentTest {
     @AfterEach
     void resetClock() {
         clock.reset();
-        mail.failing = false;
+        mail.recover();
     }
 
     private static final Pattern CODE = Pattern.compile("\\b\\d{6}\\b");
