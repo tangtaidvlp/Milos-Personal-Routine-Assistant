@@ -9,7 +9,7 @@ This map shows which test covers each user flow, business rule and external conn
 
 ```mermaid
 flowchart TD
-    A["One Spring context per run<br/>(profiles test + test-h2 | test-postgres)"] --> B["newUser(): POST /api/v1/auth/register + /login<br/>→ TestUser with a real access token"]
+    A["One Spring context per run<br/>(profiles test + test-h2 | test-postgres)"] --> B["newUser(): POST /api/v1/auth/register + /verify-email<br/>→ TestUser with a real access token"]
     B --> C["as(user, request): MockMvc call with Bearer token<br/>through the real security filter chain + JWT filter"]
     C --> D["Assert HTTP status + JSON body"]
     D --> E["On writes: assert stored rows via a repository"]
@@ -30,6 +30,7 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 | Flow | Test class | Tests | Success path | Refusals covered |
 |---|---|---|---|---|
 | Sign up, sign in, keep the session, sign out | `SignInComponentTest` | 11 | register 201; login 200 with token and HttpOnly refresh cookie; refresh 200; logout clears the cookie | wrong email/password → 401 (same body); duplicate email → 409; refresh with no, unknown, revoked, or expired token → 401 |
+| Verify the email with a code (F043) | `EmailVerificationComponentTest` | 10 | sign-up mails one code (not in any answer, stored hashed); the code verifies and signs in; a new code replaces the old; sign-up again before verifying replaces name and password; a mail failure keeps the account | sign-in unverified → 403; wrong, missing, expired (15 min) or used-up (5 tries, counted across refusals) code → 400; a second code within 60 s or a 6th in 24 h → 429; wrong or missing password, unknown email → 401; malformed email → 400; verified email → 409 |
 | Onboarding: empty weekday and weekend routines | `OnboardingComponentTest` | 5 | registration creates both; a legacy user gets a weekend routine once; `type` defaults to DAILY | `type=FOO` → 400; no token → 401 |
 | Onboarding status after sign-in (bug-0006) | `OnboardingStatusComponentTest` | 3 | GET reads `onboardCompleted` (false), POST marks it done, GET returns true; runs with open-in-view off like prod | another user's id → 403; unknown user → 404 |
 | Edit the weekday template | `DefaultRoutineComponentTest` | 13 | add tasks (end times computed); overlapping tasks keep their times; rename; delete; replace routine; overnight task stays one task; copy Weekday to Weekend replaces the Weekend tasks (empty Weekday empties it) | unknown colour → 400 with nothing stored; 4th task at one moment → 409 with nothing stored; duration outside 1–1440 → 400; another user's copy → 403; no token → 401 |
@@ -121,7 +122,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | PostgreSQL row lock on a conversation: concurrent chat messages get unique, gap-free sequence numbers | `ChatSequenceLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
 | PostgreSQL row lock on the user for the 3-goal limit: concurrent goal saves never make a 4th goal (F013) | `GoalLimitLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
 | PostgreSQL row lock + unique constraints for day plans: parallel loads of today (or of the weekend routine) create one row, all 200 (B017) | `DayPlanCreateLockingIntegrationTest` (2) | Postgres only (`@RequiresPostgres`) |
-| Schema integrity (B018): parallel sign-ups with one email give one 201, the rest 409 with the `ApiError` body, one `users` row; a row with an unknown `user_id` and a task without a routine are refused | `SchemaIntegrityIntegrationTest` (3) | Postgres only (`@RequiresPostgres`) |
+| Schema integrity (B018): parallel sign-ups with one email give one 201, the rest 409 or 429 with the `ApiError` body, one `users` row; a row with an unknown `user_id` and a task without a routine are refused | `SchemaIntegrityIntegrationTest` (3) | Postgres only (`@RequiresPostgres`) |
 
 ## 5. Endpoint coverage
 
@@ -130,6 +131,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Endpoint | Covered by |
 |---|---|
 | `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout` | SignIn ✅ |
+| `POST /api/v1/auth/verify-email`, `/verification-code` | EmailVerification ✅ |
 | `GET /api/v1/default-routine/users/{userId}` | Onboarding, DefaultRoutine, TaskColor ✅ |
 | `POST /api/v1/default-routine/{routineId}/tasks`, `PUT /tasks`, `DELETE /tasks`, `PUT /{id}` | DefaultRoutine, TaskColor ✅ |
 | `POST /api/v1/default-routine/users/{userId}` | — (not used by the frontend) |
