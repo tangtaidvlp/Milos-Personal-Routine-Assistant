@@ -170,7 +170,7 @@ public class BuddyChatController {
 
     private static BuddyMessageResponse response(String text, GoalProposalView proposal, BuddyTurn turn) {
         List<BuddyChangeView> changes = turn.changeScopes().stream().map(BuddyChangeView::from).toList();
-        return new BuddyMessageResponse(text, proposal, changes);
+        return new BuddyMessageResponse(text, proposal, changes, turn.todoDeletion());
     }
 
     private static String requireMessage(String message) {

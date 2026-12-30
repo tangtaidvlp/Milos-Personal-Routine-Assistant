@@ -9,11 +9,11 @@ import com.tom.payment.routinemanager.model.DefaultRoutine.RoutineTypeEnum;
 
 /**
  * One change Buddy made during a message (F022). {@code summary} is a plain sentence with task
- * names, used for the fallback reply; the scope and date or routine type tell the page what to reload.
+ * names, used for the fallback reply; the scope and date or routine type tell the page what to reload ({@code TODO} has neither).
  */
 public record BuddyChange(Scope scope, LocalDate date, RoutineTypeEnum routineType, String summary) {
 
-    public enum Scope { DAY, ROUTINE, REFLECTION }
+    public enum Scope { DAY, ROUTINE, REFLECTION, TODO }
 
     /** Task names for a summary: {@code "Gym", "Run"}. */
     static String quoted(List<String> names) {
@@ -31,6 +31,10 @@ public record BuddyChange(Scope scope, LocalDate date, RoutineTypeEnum routineTy
 
     public static BuddyChange routine(RoutineTypeEnum type, String summary) {
         return new BuddyChange(Scope.ROUTINE, null, type, summary);
+    }
+
+    public static BuddyChange todo(String summary) {
+        return new BuddyChange(Scope.TODO, null, null, summary);
     }
 
     public static BuddyChange reflection(LocalDate date, String summary) {

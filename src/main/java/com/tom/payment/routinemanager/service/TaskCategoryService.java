@@ -19,6 +19,7 @@ import com.tom.payment.routinemanager.model.TaskCategory;
 import com.tom.payment.routinemanager.repository.DailyTaskRepository;
 import com.tom.payment.routinemanager.repository.RoutineTaskTemplateRepository;
 import com.tom.payment.routinemanager.repository.TaskCategoryRepository;
+import com.tom.payment.routinemanager.repository.TodoRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -51,6 +52,7 @@ public class TaskCategoryService {
     private final TaskCategoryRepository repository;
     private final DailyTaskRepository dailyTaskRepository;
     private final RoutineTaskTemplateRepository routineTaskTemplateRepository;
+    private final TodoRepository todoRepository;
     private final TaskPaletteProperties palette;
     private final TaskColorService colorService;
 
@@ -97,12 +99,13 @@ public class TaskCategoryService {
         return repository.save(category);
     }
 
-    /** Tasks in the category become uncategorised. Done here, not by the FK, so H2 tests behave like PostgreSQL. */
+    /** Tasks and to-dos in the category become uncategorised. Done here, not by the FK, so H2 tests behave like PostgreSQL. */
     @Transactional
     public void delete(UUID userId, UUID categoryId) {
         TaskCategory category = requireFound(userId, categoryId);
         dailyTaskRepository.clearCategory(categoryId);
         routineTaskTemplateRepository.clearCategory(categoryId);
+        todoRepository.clearCategory(categoryId);
         repository.delete(category);
     }
 

@@ -41,4 +41,4 @@ Specs: `../specs/.done.F007-reflection/`, `../specs/.done.F024-toggle-off-reflec
   - Buddy gets no `ReflectionAiTools` (incl. `getReflection`) and no reflection notes in its context;
   - the `CHAT` role text says reflections are off (`BuddyRolePrompt.forCall(call, enabled)`);
   - a `REFLECTION` page is read as `TODAY` (`BuddyPageRules.parse(..., enabled)`).
-- `GET /api/v1/app-config` → `{reflectionEnabled}` tells the UI (any signed-in user).
+- `GET /api/v1/app-config` → `{reflectionEnabled, aheadPlanDays}` tells the UI (any signed-in user).

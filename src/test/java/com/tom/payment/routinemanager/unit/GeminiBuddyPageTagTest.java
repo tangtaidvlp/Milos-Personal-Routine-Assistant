@@ -25,6 +25,7 @@ import com.tom.payment.routinemanager.service.aitools.BuddyTurn;
 import com.tom.payment.routinemanager.service.aitools.DailyRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.DefaultRoutineAiTools;
 import com.tom.payment.routinemanager.service.aitools.ReflectionAiTools;
+import com.tom.payment.routinemanager.service.aitools.TodoAiTools;
 import com.tom.payment.routinemanager.service.chat.ChatContext;
 
 /** The current message goes to the model tagged with its page, so older tags cannot steer it. */
@@ -42,6 +43,7 @@ class GeminiBuddyPageTagTest {
                 new DefaultRoutineAiTools(null, null, null, null, null),
                 new ReflectionAiTools(null, null, null, null),
                 new BuddyReadTools(null),
+                new TodoAiTools(null, null, null, null, null),
                 new com.tom.payment.routinemanager.config.ReflectionProperties(true));
         UUID userId = UUID.randomUUID();
 

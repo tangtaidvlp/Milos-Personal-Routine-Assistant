@@ -32,6 +32,15 @@ class BuddyRolePromptTest {
     }
 
     @Test
+    void chatTextCoversTheToDoListWithReflectionOnAndOff() {
+        for (boolean reflection : new boolean[] {true, false}) {
+            String chat = BuddyRolePrompt.forCall(BuddyCall.CHAT, reflection);
+            assertTrue(chat.contains("listTodos"));
+            assertTrue(chat.contains("proposeTodoDeletion"));
+        }
+    }
+
+    @Test
     void otherCallsDoNotChange() {
         for (BuddyCall call : new BuddyCall[] {BuddyCall.REFLECTION_FEEDBACK, BuddyCall.CHECK_IN}) {
             assertTrue(BuddyRolePrompt.forCall(call, false).equals(BuddyRolePrompt.forCall(call, true)));

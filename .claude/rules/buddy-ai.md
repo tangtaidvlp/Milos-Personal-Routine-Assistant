@@ -38,7 +38,7 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
 ## AI services
 - `BuddyAiService` (`chat`, `feedback`, `checkIn`), switched by `spring.ai.active`:
   - `GeminiBuddyAiService` (`true`, default): Spring AI + Gemini (model in `application.yml`), key from env `GEMINI_API_KEY`. ONE `ChatClient` with no default system text and no default tools: each call passes what it needs (`.system(text).messages(..).user(..).tools(..).toolContext(..)`). Stateless: no chat-memory advisor; context comes in as `ChatContext`.
-    - Chat gets every tool (`DailyRoutineAiTools`, `DefaultRoutineAiTools`, `ReflectionAiTools` while reflection is on, read-only `BuddyReadTools`, per-message `GoalProposalTool`) plus `toolContext(BuddyToolContext.of(turn))`.
+    - Chat gets every tool (`DailyRoutineAiTools`, `DefaultRoutineAiTools`, `ReflectionAiTools` while reflection is on, read-only `BuddyReadTools`, `TodoAiTools` (F030), per-message `GoalProposalTool`) plus `toolContext(BuddyToolContext.of(turn))`.
     - The reflection note and the check-in get no tools.
   - `MockBuddyAiService` (`false`; tests): echoes `Mock Buddy (<page>): <message>`, a deterministic reflection note, check-in returns ""; on the Today page `add <name> at HH:mm` calls the real `addDailyTasks` (e2e journey).
 - `config/AiClientConfig` (only with `spring.ai.active=true`) replaces:
@@ -52,7 +52,7 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
 ## Chat (F022)
 - `POST|GET /api/v1/users/{userId}/buddy/messages` (`BuddyChatController`): one chat from any page.
 - POST body `{message (≤ 2000), page {kind TODAY|REFLECTION|DEFAULT_ROUTINE|PERSONAL_TARGET|OTHER, date?, routineId?}, localTime?}`. `funcs/BuddyPageRules` validates it (400s); the default routine must be the user's (404); the reflection view is read-only. `BuddyMessageRequest` reads only these fields and ignores the rest (the UI's routine body, forged or stale).
-- Reply `{reply, goalProposal, changes[{scope DAY|ROUTINE|REFLECTION, date | routineType}]}`.
+- Reply `{reply, goalProposal, changes[{scope DAY|ROUTINE|REFLECTION|TODO, date | routineType}], todoDeletion[{id, title}]}`.
 - Each message has a `BuddyTurn` in the `ToolContext` (key `BuddyToolContext.TURN`):
   - write tools `record` a `BuddyChange` after their service call succeeds;
   - every tool counts its call; past `app.ai.max-tool-calls` it throws `BuddyTurnLimitException`, which the `ToolExecutionExceptionProcessor` bean in `AiClientConfig` rethrows to end Spring AI's tool loop.
@@ -62,6 +62,7 @@ Related: reflection on/off effects on Buddy → `reflection.md`; colour and past
 ## Tools
 - Plan/reflection tools (`DailyRoutineAiTools`, `DefaultRoutineAiTools`, `ReflectionAiTools`) have NO `userId` parameter (F021): the first parameter is Spring AI's `ToolContext`; `BuddyToolContext.userId(ctx)` reads the user the server put there. Missing user → reply `Not done: no signed-in user.`, nothing changes.
 - Other ids the model passes (routine, task, date) are looked up inside that user's data.
+- `TodoAiTools` (F030): see `todos.md`.
 - `BuddyReadTools` (`getDayPlan`, `getDefaultRoutine`; `getReflection` is in `ReflectionAiTools`) never create a row.
 - `DailyRoutineAiTools.copyRoutineToDay(date)` (F023): copies the routine into a day with no tasks (actor `BUDDY`); refuses past days and days with tasks.
 

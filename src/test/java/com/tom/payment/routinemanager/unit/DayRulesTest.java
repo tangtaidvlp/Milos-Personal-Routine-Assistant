@@ -33,6 +33,15 @@ class DayRulesTest {
     }
 
     @Test
+    void planningLimitIsInclusiveOfTodayPlusDays() {
+        assertFalse(DayRules.isBeyondPlanningLimit(TODAY, TODAY, 7));
+        assertFalse(DayRules.isBeyondPlanningLimit(TODAY.plusDays(7), TODAY, 7));
+        assertTrue(DayRules.isBeyondPlanningLimit(TODAY.plusDays(8), TODAY, 7));
+        assertFalse(DayRules.isBeyondPlanningLimit(TODAY.minusDays(3), TODAY, 7));
+        assertTrue(DayRules.isBeyondPlanningLimit(TODAY.plusDays(1), TODAY, 0));
+    }
+
+    @Test
     void worksAcrossTheYearBoundary() {
         LocalDate newYear = LocalDate.of(2027, 1, 1);
         assertTrue(DayRules.isPast(LocalDate.of(2026, 12, 31), newYear));

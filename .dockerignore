@@ -1,5 +1,4 @@
-# The Dockerfile only copies build/libs/*.jar, so keep that and drop the rest.
-.git/
+# The Dockerfile builds the jar from source.
 .gradle/
 .idea/
 .vscode/
@@ -7,7 +6,6 @@
 *.log
 .env*
 .DS_Store
-build/*
-!build/libs/
-src/
+build/
 release/
+HELP.md

@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.tom.payment.routinemanager.config.AheadPlanningProperties;
 import com.tom.payment.routinemanager.config.ReflectionProperties;
 import com.tom.payment.routinemanager.dto.AppConfigView;
 
@@ -17,10 +18,11 @@ import lombok.RequiredArgsConstructor;
 public class AppConfigController {
 
     private final ReflectionProperties reflection;
+    private final AheadPlanningProperties aheadPlanning;
 
     @Operation(summary = "Get app config")
     @GetMapping
     public AppConfigView get() {
-        return new AppConfigView(reflection.enabled());
+        return new AppConfigView(reflection.enabled(), aheadPlanning.days());
     }
 }

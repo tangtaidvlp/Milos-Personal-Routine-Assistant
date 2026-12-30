@@ -3,11 +3,13 @@ package com.tom.payment.routinemanager.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tom.payment.routinemanager.config.AheadPlanningProperties;
 import com.tom.payment.routinemanager.dto.RoutineTaskInput;
 import com.tom.payment.routinemanager.dto.TaskChangesRequest;
 import com.tom.payment.routinemanager.funcs.ActivityChangeRules.TaskSnapshot;
@@ -51,6 +54,8 @@ public class DailyRoutineService {
     private final TaskCategoryService taskCategoryService;
     private final UserTimeService userTimeService;
     private final ActivityRecorder activityRecorder;
+    private final AheadPlanningProperties aheadPlanning;
+    private final TodoLinkService todoLinks;
 
     // This one is for new user creation
     // When they create account after the cron job has already run for the day
@@ -90,6 +95,11 @@ public class DailyRoutineService {
     }
 
     private DailyRoutine createDailyRoutineFromDefault(User user, LocalDate date) {
+        int days = aheadPlanning.days();
+        if (DayRules.isBeyondPlanningLimit(date, userTimeService.today(user), days)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Days more than " + days + " days ahead can't be planned");
+        }
         // B017: one create at a time per user; a day made by a parallel request is returned as is.
         userRepository.findLockedById(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
@@ -207,6 +217,7 @@ public class DailyRoutineService {
             existing.setStartTime(details.getStartTime());
             existing.setDurationMinutes(details.getDurationMinutes());
             existing.setCompleted(details.getCompleted());
+            todoLinks.followBlock(existing);
             // A colour is only changed when one is sent; null keeps it (specs/F005 R4).
             if (details.getColor() != null) {
                 taskColorService.requireValid(details.getColor());
@@ -262,6 +273,8 @@ public class DailyRoutineService {
         routine.getTasks().removeAll(deleted);
         activityRecorder.removed(deleted, ActivityActor.USER);
         dailyTaskRepository.deleteAll(deleted);
+        // Deletes must reach the database first: a created task may take over a deleted one's unique todo_id.
+        dailyTaskRepository.flush();
 
         List<DailyTask> changed = new ArrayList<>();
         for (RoutineTaskInput input : request.update()) {
@@ -270,9 +283,15 @@ public class DailyRoutineService {
             if (applyUpdate(task, input)) {
                 changed.add(task);
             }
+            todoLinks.followBlock(task);
             activityRecorder.changed(before, task, ActivityActor.USER);
         }
-        List<DailyTask> created = request.create().stream().map(input -> newTask(routine, input)).toList();
+        Set<UUID> relinked = new HashSet<>();
+        List<DailyTask> created = request.create().stream().map(input -> {
+            DailyTask task = newTask(routine, input);
+            relink(task, input.todoId(), user.getId(), relinked);
+            return task;
+        }).toList();
         routine.getTasks().addAll(created);
 
         changed.addAll(created);
@@ -302,6 +321,17 @@ public class DailyRoutineService {
             task.setCompleted(input.completed());
         }
         return timeChanged;
+    }
+
+    /** Undo restores a deleted block's to-do link; a stale or foreign id leaves an ordinary task. */
+    private void relink(DailyTask task, UUID todoId, UUID userId, Set<UUID> relinked) {
+        if (todoId == null || !relinked.add(todoId)) {
+            return;
+        }
+        todoLinks.linkable(userId, todoId).ifPresent(todo -> {
+            task.setTodoId(todoId);
+            task.setCompleted(todo.isDone());
+        });
     }
 
     private static DailyTask newTask(DailyRoutine routine, RoutineTaskInput input) {

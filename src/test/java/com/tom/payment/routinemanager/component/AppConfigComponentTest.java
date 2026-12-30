@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.component;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
@@ -21,6 +22,13 @@ class AppConfigComponentTest extends BaseComponentTest {
         TestUser user = newUser("config");
         JsonNode body = read(mvc.perform(as(user, get("/api/v1/app-config"))).andExpect(status().isOk()));
         assertTrue(body.get("reflectionEnabled").asBoolean());
+    }
+
+    @Test
+    void aheadPlanDaysIsReported() throws Exception {
+        TestUser user = newUser("config");
+        JsonNode body = read(mvc.perform(as(user, get("/api/v1/app-config"))).andExpect(status().isOk()));
+        assertEquals(7, body.get("aheadPlanDays").asInt());
     }
 
     @Test

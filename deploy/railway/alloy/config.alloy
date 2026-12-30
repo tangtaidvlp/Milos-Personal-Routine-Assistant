@@ -1,0 +1,26 @@
+// Railway version of the root config.alloy: app metrics only.
+// Railway has no Docker socket or host filesystem, so container logs and host
+// metrics are read in Railway's own log and metrics views instead.
+
+prometheus.scrape "app" {
+	targets         = [{"__address__" = sys.env("APP_UPSTREAM")}]
+	metrics_path    = "/actuator/prometheus"
+	job_name        = "app"
+	scrape_interval = "60s"
+	forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+	endpoint {
+		url = sys.env("GRAFANA_PROM_URL")
+
+		basic_auth {
+			username = sys.env("GRAFANA_PROM_USER")
+			password = sys.env("GRAFANA_CLOUD_TOKEN")
+		}
+	}
+
+	external_labels = {
+		env = sys.env("ALLOY_ENV"),
+	}
+}
