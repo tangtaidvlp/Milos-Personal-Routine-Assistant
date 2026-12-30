@@ -26,7 +26,7 @@ Spec (sign-in refusals): `../specs/.done.F008-technical-enhancement-update-backe
 - `JwtAuthenticationFilter` runs in every profile except `local`/`fast` (they permit all). A malformed or forged bearer token leaves the request unauthenticated (401), never a 500. No valid token → 401 `ApiError` with message `Please sign in to continue.`
 - Refusals (F008): wrong email or password → 401 `Invalid email or password.` (same body for both); registration with a verified email → 409; unknown/revoked/expired refresh token → 401.
 
-## Email verification (F043, spec `../specs/F043-email-verification/`)
+## Email verification (F043, spec `../specs/.done.F043-email-verification/`)
 
 - `users.email_verified`: no sign-in until true. `login` with the right password on an unverified account → 403 `Please verify your email to sign in.`
 - `POST /register`: malformed email → 400. An unverified email signed up again gets the new name and password and a new code (a 429 rolls the replacement back).
