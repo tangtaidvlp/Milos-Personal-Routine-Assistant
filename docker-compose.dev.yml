@@ -23,8 +23,23 @@ services:
       APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:4173
       SBA_USER: admin
       SBA_PASSWORD: admin
+      # Mail goes to the mailpit service below (inbox http://localhost:8025). It speaks plain SMTP,
+      # so the prod profile's auth and STARTTLS are switched off here; the credentials are unused.
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: unused
+      MAIL_PASSWORD: unused
+      MAIL_FROM: Milos <no-reply@localhost>
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "false"
     logging:
       driver: json-file
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
 
   database:
     environment:

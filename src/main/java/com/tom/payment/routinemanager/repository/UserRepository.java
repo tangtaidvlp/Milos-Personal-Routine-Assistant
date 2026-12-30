@@ -14,6 +14,10 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByEmail(String email);
 
+    /** The id only, so that {@link #findLockedById} then reads the row fresh, after the lock. */
+    @Query("select u.id from User u where u.email = :email")
+    Optional<UUID> findIdByEmail(@Param("email") String email);
+
     @Query("select distinct u.timeZone from User u where u.timeZone is not null")
     List<String> findDistinctTimeZones();
 

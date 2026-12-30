@@ -7,7 +7,7 @@
 ## Commands
 
 ```bash
-docker compose up -d database                  # PostgreSQL 17 on port 5469 (needed by `local`)
+docker compose up -d database mailpit          # PostgreSQL on port 5469 (needed by `local`); test inbox http://localhost:8025
 ./gradlew bootRun                              # default profile `local`
 SPRING_PROFILES_ACTIVE=fast ./gradlew bootRun  # H2 in memory, no DB
 ./gradlew build -x test                        # JAR → build/libs/
@@ -52,12 +52,12 @@ Three kinds of test, set by package and name (constitution Principle II; spec `.
 
 | Kind | Where / name | What it covers | Rules |
 |---|---|---|---|
-| **Component** (default) | `component/<Flow>ComponentTest`, extends `support/BaseComponentTest` | One main user flow through the public API: success path plus main refusals (400/401/403/404/409). Check status, JSON body and, on writes, stored rows | Real sign-in: `newUser()` registers and logs in through `/api/v1/auth/*` and `as(user, request)` sends the real bearer token. Don't call services instead of API routes (the one exception: Buddy's tool methods, which only the AI calls). Don't repeat a rule's edge cases here |
+| **Component** (default) | `component/<Flow>ComponentTest`, extends `support/BaseComponentTest` | One main user flow through the public API: success path plus main refusals (400/401/403/404/409). Check status, JSON body and, on writes, stored rows | Real sign-in: `newUser()` registers and verifies the email through `/api/v1/auth/*` (the code comes from `mail`, a recording `JavaMailSender`: `latestCode(email)`) and `as(user, request)` sends the real bearer token. Don't call services instead of API routes (the one exception: Buddy's tool methods, which only the AI calls). Don't repeat a rule's edge cases here |
 | **Unit** | `unit/<Rule>Test` | One core business rule and its edge cases (colours, overlap cap, template choice, day rules, chat paging/compaction, settings validation, plan-vs-reality) | Plain JUnit 5, no Spring, no database, never mock storage. Pull a rule out of storage code first (`funcs/`, property records) |
 | **Integration** (max 10) | `integration/<Connection>IntegrationTest`, extends `BaseComponentTest` | One external connection: PostgreSQL-only behaviour (`@RequiresPostgres`), the JWT/security setup | Skipped (not passed) on H2 |
 
 - **One Spring context per run.** All Spring test config lives in `BaseComponentTest` (profiles, MockMvc with the security filter chain, the AI spies `buddyAi`/`chatSummarizer`/`goalReviewer`). Subclasses add no `@SpringBootTest`, `@TestPropertySource`, `@MockitoBean`/`@MockitoSpyBean` or `@DirtiesContext`.
-- **Controlled time and AI.** `clock` (`support/MutableClock`) is the `Clock` bean, fixed at Wed 2026-11-18 09:00 and reset after each test. The test profile uses the mock AI (`spring.ai.active=false`) and needs no `GEMINI_API_KEY`. `@Async` chat compaction runs inline in tests: never poll or sleep for it.
+- **Controlled time and AI.** `clock` (`support/MutableClock`) is the `Clock` bean, fixed at Wed 2026-11-18 09:00 and reset after each test. The test profile uses the mock AI (`spring.ai.active=false`) and needs no `GEMINI_API_KEY`. `@Async` chat compaction and verification emails run inline in tests: never poll or sleep for it.
 - **Refusals.** Check every 4xx/5xx with `andExpect(error(HttpStatus.X))` from `BaseComponentTest`: it checks the status and the whole `ApiError` shape. A bare `status().isNotFound()` fails `TestStructureRulesTest`. Check the message text separately where the flow promises one.
 - **Data.** Every test creates its own users; nothing is rolled back. Use repositories only to check stored state or to seed states the API can't create.
 - **Database.** H2 by default (`application-test-h2.yml`); `-PtestDb=postgres` uses a Testcontainers `postgres:17` (Docker required, no fallback to H2). CI always uses Postgres.
@@ -99,5 +99,5 @@ Existing code doesn't follow all of these yet; new and substantially changed cod
 ## Deployment
 - **CI** (`.github/workflows/gradle-publish.yml`, push/PR to `main`): `./gradlew clean build -PtestDb=postgres`; uploads the test report on failure. Builds no image, deploys nothing.
 - **CD** (`.github/workflows/deploy.yml`, manual "Run workflow"): `bootJar` → image to `ghcr.io/tangtaidvlp/routinemanager` (`:<sha>`, `:latest`) → AWS via GitHub OIDC → SSM on EC2 runs `docker-compose.prod.yml` in `/opt/app` (secrets in `/opt/app/.env`). It runs no tests: check CI is green first. EC2 notes: `AWS_DEPLOYMENT.md`.
-- **Prod stack** (Caddy + app + Postgres, profile `prod`; only Caddy publishes 80/443, `/actuator*` is 404 except `/actuator/info`; `/admin` and Swagger UI are proxied (basic auth)): `cp .env.example .env`, fill it, `docker compose -f docker-compose.prod.yml up -d`. `API_DOMAIN=localhost` tests it locally. Containers log to CloudWatch `/routinemanager/*` (awslogs driver), so running this file alone needs AWS credentials; locally use the prod-like command below (dev override switches logging to `json-file`).
+- **Prod stack** (Caddy + app + Postgres, profile `prod`; only Caddy publishes 80/443, `/actuator*` is 404 except `/actuator/info`; `/admin` and Swagger UI are proxied (basic auth)): `cp .env.example .env`, fill it (the app won't start without `SBA_*` and `MAIL_HOST`/`USERNAME`/`PASSWORD`/`FROM`), `docker compose -f docker-compose.prod.yml up -d`. `API_DOMAIN=localhost` tests it locally. Containers log to CloudWatch `/routinemanager/*` (awslogs driver), so running this file alone needs AWS credentials; locally use the prod-like command below (dev override switches logging to `json-file`).
 - **Prod-like locally:** `./gradlew bootJar -q && docker-compose -f docker-compose.prod.yml -f docker-compose.dev.yml up -d --build` (`https://localhost` with Caddy's local CA, no `.env`).
