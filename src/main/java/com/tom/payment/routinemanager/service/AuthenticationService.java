@@ -231,13 +231,9 @@ public class AuthenticationService {
         return parseClaims(token).getSubject();
     }
 
+    /** The email of an access token; null for a refresh token, which must not work as one (B021). */
     public String extractUsername(String token) {
-        Claims claims = parseClaims(token);
-        String email = claims.get("email", String.class);
-        if (email != null && !email.isBlank()) {
-            return email;
-        }
-        return claims.getSubject();
+        return parseClaims(token).get("email", String.class);
     }
 
     public boolean isTokenValid(String token) {

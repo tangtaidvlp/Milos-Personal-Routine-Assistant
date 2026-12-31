@@ -32,7 +32,7 @@ Spec (sign-in refusals): `../specs/.done.F008-technical-enhancement-update-backe
 - `ExpiredSessionCleanupJob` deletes expired refresh tokens daily, on the `app.activity.retention-cron` schedule.
 - Signing key: `config/JwtSigningKey` from `JWT_SECRET` (`app.jwt.secret`, at least 32 bytes in UTF-8), so tokens survive a restart. `prod` does not start without it; other profiles make a random key when it is empty; a short value stops every profile. Never print the value.
 - `RefreshToken`: persisted, with expiry and revocation. Expiry is checked with the injected `Clock`.
-- `JwtAuthenticationFilter` runs in every profile except `local`/`fast` (they permit all). A malformed or forged bearer token leaves the request unauthenticated (401), never a 500. No valid token → 401 `ApiError` with message `Please sign in to continue.`
+- `JwtAuthenticationFilter` runs in every profile except `local`/`fast` (they permit all). A malformed or forged bearer token leaves the request unauthenticated (401), never a 500. A refresh token (no `email` claim) is not accepted as a bearer token. No valid token → 401 `ApiError` with message `Please sign in to continue.`
 - Refusals (F008): wrong email or password → 401 `Invalid email or password.` (same body for both); registration with a verified email → 409; unknown/revoked/expired refresh token → 401.
 
 ## Limits per client address (B021)
