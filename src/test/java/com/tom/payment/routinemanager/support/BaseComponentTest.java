@@ -156,6 +156,10 @@ public abstract class BaseComponentTest {
                 .get("id").asText();
     }
 
+    protected void completeOnboarding(TestUser user) throws Exception {
+        mvc.perform(as(user, post("/api/users/" + user.id() + "/onboarding/complete"))).andExpect(status().isOk());
+    }
+
     /** Adds tasks (name, start "HH:mm") to the default routine; returns the routine's tasks as stored. */
     protected JsonNode addRoutineTasks(TestUser user, String routineId, String... nameAndStart) throws Exception {
         List<Map<String, Object>> tasks = new ArrayList<>();

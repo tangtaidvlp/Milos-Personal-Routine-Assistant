@@ -39,7 +39,7 @@ Specs: `../specs/.done.F020-activity-history/`, `../specs/.done.F021-buddy-share
 - `users.created_at` is set at registration (null for older users).
 
 ## Plan sweep
-- `DailyTaskSpawningJob`, every 15 min (`app.plan-sweep.cron`): per distinct stored zone (and the server zone for users without one), creates today's plan for users still missing it. One transaction per user; a failure is logged and the next user continues.
+- `DailyTaskSpawningJob`, every 15 min (`app.plan-sweep.cron`): per distinct stored zone (and the server zone for users without one), creates today's plan for users still missing it. Users still in onboarding are skipped: their routine isn't filled in yet, so today would stay empty. One transaction per user; a failure is logged and the next user continues.
 
 ## Activity records
 - `activity_record`: insert-only, ids only, no relations. One row per plan change: `kind` (`ADDED, CHANGED, DONE, NOT_DONE, REMOVED, DAY_RESET`), `actor` (`USER, BUDDY`), plan date (column `plan_date`, field `day`), task id/name, `detail` for CHANGED.
