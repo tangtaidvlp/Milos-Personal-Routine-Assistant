@@ -9,6 +9,8 @@ paths:
   - "**/Caddyfile"
   - "**/routinemanager/config/JwtSigningKey.java"
   - "**/routinemanager/service/Verification*.java"
+  - "**/routinemanager/config/ResendMailSender.java"
+  - "**/routinemanager/*/ResendMailSenderTest.java"
   - "**/routinemanager/model/EmailVerification.java"
   - "**/routinemanager/*/EmailVerification*Test.java"
   - "**/routinemanager/api/AuthenticationController.java"
@@ -50,4 +52,4 @@ Spec (sign-in refusals): `../specs/.done.F008-technical-enhancement-update-backe
 - `POST /verification-code` (`email, password`): 204, also when already verified (nothing sent).
 - `EmailVerificationService`: 6 digits, BCrypt-hashed, 15 minutes, 5 wrong tries, one send per 60 s and 5 per 24-hour window (429). Callers hold the user row lock. `verifyEmail` and `useCode` have `noRollbackFor` so wrong tries are counted.
 - `VerificationMailer` sends after commit, `@Async`; a failure is logged with the user id and exception class only. Never log the code, the address or a request record (it holds the password).
-- SMTP: `spring.mail.*`, `app.mail.from`. Local: Mailpit (`docker compose up -d mailpit`, inbox http://localhost:8025). `prod` reads `MAIL_*`; `ProdMailSettingsCheck` stops the start without them.
+- Sending: `MailSender`, `app.mail.from`. Local: SMTP (`spring.mail.*`) to Mailpit (`docker compose up -d mailpit`, inbox http://localhost:8025). `prod`: `config/ResendMailSender` posts to Resend's HTTPS API (Railway blocks SMTP); the start stops without `RESEND_API_KEY` and `MAIL_FROM`.

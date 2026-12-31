@@ -87,6 +87,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | History page size; compaction due | `config/ChatHistoryProperties` | `ChatHistoryPropertiesTest` | 4 |
 | AI calls per minute and per day per user, and per day for all users; a refused call counts nowhere (B010, B021) | `service/AiRateLimiter` | `AiRateLimiterTest` | 6 |
 | Access-token key from `JWT_SECRET`: same secret accepts, another refuses; short refused; missing stops prod (B021) | `config/JwtSigningKey` | `JwtSigningKeyTest` | 4 |
+| Prod mail through Resend: bearer key and message posted; refusal carries no address; blank key stops the start (T010) | `config/ResendMailSender` | `ResendMailSenderTest` | 3 |
 | Calls per key over a sliding window; idle keys dropped (B021) | `service/SlidingWindow` | `SlidingWindowTest` | 3 |
 | Plan-vs-reality grouping | `service/reflection/ReflectionComparisonService` | `ReflectionComparisonServiceTest` | 6 |
 | Settings values, defaults, adding a preference (incl. `buddyTone`, F014; `showBuddyNoticed`, F021; `morningCheckIn`, F023) | `service/UserSettingsRegistry` | `UserSettingsRegistryTest` | 23 |

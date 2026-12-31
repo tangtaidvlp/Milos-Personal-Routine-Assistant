@@ -19,10 +19,10 @@ app:
     SPRING_DATASOURCE_USERNAME=${{Postgres.PGUSER}}
     SPRING_DATASOURCE_PASSWORD=${{Postgres.PGPASSWORD}}
     JAVA_TOOL_OPTIONS=-Xmx768m -Xms256m -XX:+UseSerialGC
-    APP_CORS_ALLOWED_ORIGINS=https://app.milosbytomm.site
+    APP_CORS_ALLOWED_ORIGINS=https://milosbytomm.site
     JWT_SECRET   (at least 32 bytes, `openssl rand -base64 48`; the app won't start without it)
     GEMINI_API_KEY, SBA_USER, SBA_PASSWORD   (SBA_* must not be blank in prod)
-    MAIL_HOST, MAIL_PORT (default 587), MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM   (SMTP with STARTTLS; only the port may be blank)
+    RESEND_API_KEY, MAIL_FROM   (Resend's HTTPS API, since Railway blocks SMTP below Pro; neither may be blank)
 
 caddy:
 
@@ -46,5 +46,5 @@ alloy:
 4. Start the app service and check it.
 5. Add `api.milosbytomm.site` to the caddy service and create the DNS records Railway shows.
 
-The refresh cookie is `SameSite=Strict`, so sign-in from `app.milosbytomm.site`
+The refresh cookie is `SameSite=Strict`, so sign-in from `milosbytomm.site`
 only works fully once the API is on `api.milosbytomm.site`.

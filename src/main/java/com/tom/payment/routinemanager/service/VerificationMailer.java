@@ -2,8 +2,8 @@ package com.tom.payment.routinemanager.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
+import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -11,15 +11,18 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import lombok.extern.slf4j.Slf4j;
 
-/** Emails a verification code after commit, off the request thread, so SMTP can't slow or fail a sign-up. */
+/**
+ * Emails a verification code after commit, off the request thread, so a slow or failing mail service
+ * can't slow or fail a sign-up.
+ */
 @Slf4j
 @Component
 public class VerificationMailer {
 
-    private final JavaMailSender mailSender;
+    private final MailSender mailSender;
     private final String from;
 
-    public VerificationMailer(JavaMailSender mailSender, @Value("${app.mail.from}") String from) {
+    public VerificationMailer(MailSender mailSender, @Value("${app.mail.from}") String from) {
         this.mailSender = mailSender;
         this.from = from;
     }
