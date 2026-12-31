@@ -2,6 +2,7 @@ package com.tom.payment.routinemanager.api;
 
 import io.swagger.v3.oas.annotations.Operation;
 import com.tom.payment.routinemanager.dto.*;
+import com.tom.payment.routinemanager.service.AddressRateLimiter;
 import com.tom.payment.routinemanager.service.AuthenticationService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,17 +19,21 @@ import java.util.Arrays;
 public class AuthenticationController {
 
     private final AuthenticationService authenticationService;
+    // Password checks are counted here, before the service opens a transaction. The address is the
+    // client's: prod applies the proxy's forwarded headers (B021).
+    private final AddressRateLimiter addressRateLimiter;
     private static final String REFRESH_TOKEN_COOKIE = "refresh_token";
     private static final int REFRESH_TOKEN_MAX_AGE = 604800; // 7 days in seconds
 
-    public AuthenticationController(AuthenticationService authenticationService) {
+    public AuthenticationController(AuthenticationService authenticationService, AddressRateLimiter addressRateLimiter) {
         this.authenticationService = authenticationService;
+        this.addressRateLimiter = addressRateLimiter;
     }
 
     @Operation(summary = "Register account")
     @PostMapping("/register")
-    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest request) {
-        RegisterResponse response = authenticationService.register(request);
+    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+        RegisterResponse response = authenticationService.register(request, httpRequest.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -36,8 +41,10 @@ public class AuthenticationController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
             @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest,
             HttpServletResponse response) {
 
+        addressRateLimiter.checkPassword(httpRequest.getRemoteAddr());
         return signedIn(authenticationService.login(request), response);
     }
 
@@ -45,14 +52,17 @@ public class AuthenticationController {
     @PostMapping("/verify-email")
     public ResponseEntity<LoginResponse> verifyEmail(
             @RequestBody VerifyEmailRequest request,
+            HttpServletRequest httpRequest,
             HttpServletResponse response) {
 
+        addressRateLimiter.checkPassword(httpRequest.getRemoteAddr());
         return signedIn(authenticationService.verifyEmail(request), response);
     }
 
     @Operation(summary = "Email a new verification code")
     @PostMapping("/verification-code")
-    public ResponseEntity<Void> sendVerificationCode(@RequestBody SendCodeRequest request) {
+    public ResponseEntity<Void> sendVerificationCode(@RequestBody SendCodeRequest request, HttpServletRequest httpRequest) {
+        addressRateLimiter.checkPassword(httpRequest.getRemoteAddr());
         authenticationService.sendVerificationCode(request);
         return ResponseEntity.noContent().build();
     }

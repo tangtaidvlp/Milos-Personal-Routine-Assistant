@@ -1,12 +1,16 @@
 package com.tom.payment.routinemanager.support;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -26,6 +30,20 @@ public class TestSupportConfig {
     @Primary
     RecordingMailSender testMailSender() {
         return new RecordingMailSender();
+    }
+
+    /**
+     * Each request comes from its own client address, so the per-address limits (B021), kept at their real
+     * values, don't add up across tests. A test of those limits sets one address itself.
+     */
+    @Bean
+    MockMvcBuilderCustomizer distinctClientAddresses() {
+        AtomicInteger requests = new AtomicInteger();
+        return builder -> builder.defaultRequest(MockMvcRequestBuilders.get("/").with(request -> {
+            int n = requests.incrementAndGet();
+            request.setRemoteAddr("10." + (n >> 16 & 255) + "." + (n >> 8 & 255) + "." + (n & 255));
+            return request;
+        }));
     }
 
     /**

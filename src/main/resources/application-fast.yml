@@ -1,4 +1,9 @@
 app:
+  # Browser tests sign up many users from one address within a minute.
+  auth:
+    rate-limit:
+      password-checks-per-15-minutes: 1000
+      sign-ups-per-day: 1000
   cors:
     allowed-origins: http://localhost:5173,http://localhost:4173
 

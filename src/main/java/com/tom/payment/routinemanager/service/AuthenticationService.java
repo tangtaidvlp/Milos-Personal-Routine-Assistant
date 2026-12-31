@@ -48,6 +48,7 @@ public class AuthenticationService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserService userService;
     private final EmailVerificationService emailVerificationService;
+    private final AddressRateLimiter addressRateLimiter;
     private final Clock clock;
     // TODO: Externalise this configuration to application.properties or environment variables
     //  for better security and flexibility.
@@ -76,9 +77,11 @@ public class AuthenticationService {
 
     /** A new account, or new name and password for one whose email is still unverified; emails a code. */
     @Transactional
-    public RegisterResponse register(RegisterRequest request) {
+    public RegisterResponse register(RegisterRequest request, String clientAddress) {
         requireValidEmail(request.getEmail());
         requireValidPassword(request.getPassword());
+        // Counted only now so a typo doesn't use up the day, and before the email is looked up (B021).
+        addressRateLimiter.signUp(clientAddress);
         User user = userRepository.findIdByEmail(request.getEmail())
                 .flatMap(userRepository::findLockedById)
                 .orElse(null);

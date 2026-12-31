@@ -10,6 +10,7 @@ app:
   ai:
     rate-limit:
       per-minute: 20      # all tests share one fixed instant; the busiest test sends 15 messages for one user
+      global-per-day: 100000   # one limiter counts the whole suite; AiRateLimiterTest covers the cap
 
 spring:
   ai:

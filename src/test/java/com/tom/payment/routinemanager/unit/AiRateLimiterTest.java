@@ -20,7 +20,7 @@ class AiRateLimiterTest {
 
     private final MutableClock clock = new MutableClock();
     private final AiRateLimiter limiter = new AiRateLimiter(clock,
-            new AiCallProperties(null, null, new AiCallProperties.RateLimit(3, 5), null));
+            new AiCallProperties(null, null, new AiCallProperties.RateLimit(3, 5, 8), null));
     private final UUID user = UUID.randomUUID();
 
     @Test
@@ -64,6 +64,30 @@ class AiRateLimiterTest {
         // Had the refusals counted, the day limit (5) would be hit here.
         use(user, 2);
         expect(user, AiRateLimiter.DAY_LIMIT);
+    }
+
+    @Test
+    void theGlobalDayLimitCountsAllUsersAndARefusedCallUsesNothing() {
+        use(user, 3);
+        use(UUID.randomUUID(), 3);
+        UUID third = UUID.randomUUID();
+        use(third, 2);
+
+        expect(third, AiRateLimiter.DAY_LIMIT);
+        expect(UUID.randomUUID(), AiRateLimiter.DAY_LIMIT);
+
+        clock.advance(Duration.ofDays(1).plusSeconds(1));
+        use(third, 3);
+    }
+
+    @Test
+    void aCallRefusedForTheUserIsNotCountedGlobally() {
+        use(user, 3);
+        for (int i = 0; i < 10; i++) {
+            expect(user, AiRateLimiter.TOO_FAST);
+        }
+        use(UUID.randomUUID(), 3);
+        use(UUID.randomUUID(), 2);
     }
 
     private void use(UUID id, int calls) {

@@ -8,7 +8,11 @@
 	}
 	respond @actuator 404
 
-	reverse_proxy app:8080
+	# Spring reads Forwarded before X-Forwarded-For and Caddy passes a client's one through, which would
+	# let it pick its own address and dodge the per-address limits (B021).
+	reverse_proxy app:8080 {
+		header_up -Forwarded
+	}
 
 	# Spring Security already sends HSTS and nosniff; no CORS headers here either.
 	header Referrer-Policy "strict-origin-when-cross-origin"
