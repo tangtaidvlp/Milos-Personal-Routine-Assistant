@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +74,9 @@ public abstract class BaseComponentTest {
 
     @Autowired
     protected BuddyCheckInRepository checkIns;
+
+    @Autowired
+    protected RecordingMailSender mail;
 
     @MockitoSpyBean
     protected BuddyAiService buddyAi;
@@ -195,9 +200,19 @@ public abstract class BaseComponentTest {
     @AfterEach
     void resetClock() {
         clock.reset();
+        mail.recover();
     }
 
-    /** Registers and signs in a fresh user through the public API. */
+    private static final Pattern CODE = Pattern.compile("\\b\\d{6}\\b");
+
+    /** The code in the newest email to this address. */
+    protected String latestCode(String email) {
+        Matcher code = CODE.matcher(mail.sentTo(email).getLast().getText());
+        assertTrue(code.find(), "no code in the email");
+        return code.group();
+    }
+
+    /** Registers a fresh user and verifies the email, which signs them in, through the public API. */
     protected TestUser newUser(String prefix) throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
         String email = prefix + "-" + tag + "@example.test";
@@ -208,9 +223,9 @@ public abstract class BaseComponentTest {
                         .content(body(Map.of("email", email, "username", username, "password", PASSWORD))))
                 .andExpect(status().isCreated());
 
-        JsonNode login = read(mvc.perform(post("/api/v1/auth/login")
+        JsonNode login = read(mvc.perform(post("/api/v1/auth/verify-email")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(body(Map.of("email", email, "password", PASSWORD))))
+                        .content(body(Map.of("email", email, "password", PASSWORD, "code", latestCode(email)))))
                 .andExpect(status().isOk()));
 
         return new TestUser(

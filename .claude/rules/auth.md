@@ -1,6 +1,10 @@
 ---
 paths:
   - "**/routinemanager/service/AuthenticationService.java"
+  - "**/routinemanager/service/EmailVerificationService.java"
+  - "**/routinemanager/service/Verification*.java"
+  - "**/routinemanager/model/EmailVerification.java"
+  - "**/routinemanager/*/EmailVerification*Test.java"
   - "**/routinemanager/api/AuthenticationController.java"
   - "**/routinemanager/config/SecurityConfig.java"
   - "**/routinemanager/config/JwtAuthenticationFilter.java"
@@ -14,10 +18,22 @@ paths:
 
 Spec (sign-in refusals): `../specs/.done.F008-technical-enhancement-update-backend-testing-structure/`.
 
-- `/api/v1/auth/*` (`AuthenticationController`): login, register, refresh, logout.
+- `/api/v1/auth/*` (`AuthenticationController`): login, register, verify-email, verification-code, refresh, logout.
 - `POST /api/v1/auth/login`: access token in the JSON body; refresh token as an httpOnly cookie, path-scoped to `/api/v1/auth/refresh`.
+- `login`, `verify-email` and `verification-code` check email + password in one method (`authenticate`) that locks the user row: 401 for both wrong email and wrong password, then anything else.
 - `POST /api/v1/auth/refresh`: reads the refresh token from the cookie, returns a new access token.
 - `RefreshToken`: persisted, with expiry and revocation. Expiry is checked with the injected `Clock`.
 - `JwtAuthenticationFilter` runs in every profile except `local`/`fast` (they permit all). A malformed or forged bearer token leaves the request unauthenticated (401), never a 500. No valid token → 401 `ApiError` with message `Please sign in to continue.`
-- Refusals (F008): wrong email or password → 401 `Invalid email or password.` (same body for both); duplicate registration → 409; unknown/revoked/expired refresh token → 401.
+- Refusals (F008): wrong email or password → 401 `Invalid email or password.` (same body for both); registration with a verified email → 409; unknown/revoked/expired refresh token → 401.
+
+## Email verification (F043, spec `../specs/.done.F043-email-verification/`)
+
+- `users.email_verified`: no sign-in until true. `login` with the right password on an unverified account → 403 `Please verify your email to sign in.`
+- `POST /register`: malformed email → 400. An unverified email signed up again gets the new name and password and a new code (a 429 rolls the replacement back).
+- `POST /verify-email` (`email, password, code`): same answer and cookie as login; wrong, expired, used or used-up code → 400. A verified account just signs in.
+- `POST /verification-code` (`email, password`): 204, also when already verified (nothing sent).
+- `EmailVerificationService`: 6 digits, BCrypt-hashed, 15 minutes, 5 wrong tries, one send per 60 s and 5 per 24-hour window (429). Callers hold the user row lock. `verifyEmail` and `useCode` have `noRollbackFor` so wrong tries are counted.
+- `VerificationMailer` sends after commit, `@Async`; a failure is logged with the user id and exception class only. Never log the code, the address or a request record (it holds the password).
+- SMTP: `spring.mail.*`, `app.mail.from`. Local: Mailpit (`docker compose up -d mailpit`, inbox http://localhost:8025). `prod` reads `MAIL_*`; `ProdMailSettingsCheck` stops the start without them.
+
 - **Known gap — don't copy this pattern; don't fix it unless asked:** the signing key is generated in memory at startup (`AuthenticationService`: `Jwts.SIG.HS256.key().build()`), so every restart invalidates all tokens. It breaks the "JWT key from a secret" rule in `CLAUDE.md`.

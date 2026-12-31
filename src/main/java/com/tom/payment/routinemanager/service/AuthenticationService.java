@@ -10,6 +10,9 @@ import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,8 @@ import com.tom.payment.routinemanager.dto.LoginResponse;
 import com.tom.payment.routinemanager.dto.RefreshResponse;
 import com.tom.payment.routinemanager.dto.RegisterRequest;
 import com.tom.payment.routinemanager.dto.RegisterResponse;
+import com.tom.payment.routinemanager.dto.SendCodeRequest;
+import com.tom.payment.routinemanager.dto.VerifyEmailRequest;
 import com.tom.payment.routinemanager.model.RefreshToken;
 import com.tom.payment.routinemanager.model.User;
 import com.tom.payment.routinemanager.repository.RefreshTokenRepository;
@@ -41,6 +46,7 @@ public class AuthenticationService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserService userService;
+    private final EmailVerificationService emailVerificationService;
     private final Clock clock;
     // TODO: Externalise this configuration to application.properties or environment variables
     //  for better security and flexibility.
@@ -53,6 +59,9 @@ public class AuthenticationService {
     static final String INVALID_LOGIN = "Invalid email or password.";
     static final String EMAIL_TAKEN = "An account with this email already exists.";
     static final String SESSION_EXPIRED = "Your session has expired. Please sign in again.";
+    static final String EMAIL_NOT_VERIFIED = "Please verify your email to sign in.";
+    static final String INVALID_EMAIL = "Please enter a valid email address.";
+    private static final int MAX_EMAIL_LENGTH = 254;
 
     @Value("${jwt.access.expiration:900}") // 15 minutes in seconds
     private int accessTokenExpiration;
@@ -60,45 +69,99 @@ public class AuthenticationService {
     @Value("${jwt.refresh.expiration:604800}") // 7 days in seconds
     private int refreshTokenExpiration;
 
+    /** A new account, or new name and password for one whose email is still unverified; emails a code. */
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
-        // Check if user already exists
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+        requireValidEmail(request.getEmail());
+        User user = userRepository.findIdByEmail(request.getEmail())
+                .flatMap(userRepository::findLockedById)
+                .orElse(null);
+        if (user != null && user.isEmailVerified()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, EMAIL_TAKEN);
         }
 
-        // Create new user
-        User user = new User();
-        user.setEmail(request.getEmail());
+        boolean isNewAccount = user == null;
+        if (isNewAccount) {
+            user = new User();
+            user.setEmail(request.getEmail());
+        }
         user.setUsername(request.getUsername());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        User savedUser;
-        try {
-            savedUser = userService.createUserAndDefaultRoutine(user);
-        } catch (DataIntegrityViolationException e) {
-            // Two sign-ups with one email passed the check above; the unique index (B018) refused the second.
-            throw new ResponseStatusException(HttpStatus.CONFLICT, EMAIL_TAKEN);
+        if (isNewAccount) {
+            try {
+                user = userService.createUserAndDefaultRoutine(user);
+            } catch (DataIntegrityViolationException e) {
+                // Two sign-ups with one email passed the check above; the unique index (B018) refused the second.
+                throw new ResponseStatusException(HttpStatus.CONFLICT, EMAIL_TAKEN);
+            }
         }
+        // A 429 here rolls the whole sign-up back, including a replaced name and password.
+        emailVerificationService.sendCode(user);
 
         return new RegisterResponse(
-                savedUser.getId(),
-                savedUser.getEmail(),
-                savedUser.getUsername(),
+                user.getId(),
+                user.getEmail(),
+                user.getUsername(),
                 "User registered successfully."
         );
     }
 
     @Transactional
     public AuthTokens login(LoginRequest request) {
-        // Find user by email
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN));
+        User user = authenticate(request.getEmail(), request.getPassword());
+        if (!user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, EMAIL_NOT_VERIFIED);
+        }
+        return signIn(user);
+    }
 
-        // Verify password
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+    /** Verifies the email with its code and signs in; an already verified account just signs in. */
+    @Transactional(noRollbackFor = ResponseStatusException.class) // keeps the count of wrong codes
+    public AuthTokens verifyEmail(VerifyEmailRequest request) {
+        User user = authenticate(request.email(), request.password());
+        if (!user.isEmailVerified()) {
+            emailVerificationService.useCode(user, request.code());
+            user.setEmailVerified(true);
+        }
+        return signIn(user);
+    }
+
+    @Transactional
+    public void sendVerificationCode(SendCodeRequest request) {
+        User user = authenticate(request.email(), request.password());
+        if (!user.isEmailVerified()) {
+            emailVerificationService.sendCode(user);
+        }
+    }
+
+    /** The user with these credentials, their row locked until the transaction ends. */
+    private User authenticate(String email, String password) {
+        User user = userRepository.findIdByEmail(email)
+                .flatMap(userRepository::findLockedById)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN));
+        if (password == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, INVALID_LOGIN);
         }
+        return user;
+    }
 
+    private static void requireValidEmail(String email) {
+        if (email != null && email.length() <= MAX_EMAIL_LENGTH) {
+            try {
+                InternetAddress address = new InternetAddress(email, true);
+                address.validate(); // requires a domain
+                // Refuses "Ann <ann@x.com>" and surrounding spaces, which parse to another address.
+                if (address.getAddress().equals(email)) {
+                    return;
+                }
+            } catch (AddressException e) {
+                // refused below
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_EMAIL);
+    }
+
+    private AuthTokens signIn(User user) {
         // Generate access token
         String accessToken = generateAccessToken(user);
 
@@ -191,6 +254,7 @@ public class AuthenticationService {
 
     private String generateRefreshToken(User user, Instant expiryDate) {
         return Jwts.builder()
+                .id(UUID.randomUUID().toString()) // the other claims repeat within one second; the stored token must be unique
                 .subject(user.getId().toString())
                 .issuedAt(new Date())
                 .expiration(Date.from(expiryDate))

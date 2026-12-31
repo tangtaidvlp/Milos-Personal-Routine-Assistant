@@ -30,7 +30,7 @@ import com.tom.payment.routinemanager.support.RequiresPostgres;
 
 /**
  * Connection: PostgreSQL constraints from B018. The unique email turns parallel sign-ups with one
- * email into one account and 409s; a user_id must exist in users; a task needs its routine.
+ * email into one account and refusals (409, or 429 for a loser that saw the unverified account); a user_id must exist in users; a task needs its routine.
  * Runs with -PtestDb=postgres.
  */
 @RequiresPostgres
@@ -57,8 +57,8 @@ class SchemaIntegrityIntegrationTest extends BaseComponentTest {
                     ResultActions response = mvc.perform(post("/api/v1/auth/register")
                             .contentType(MediaType.APPLICATION_JSON).content(payload));
                     int status = response.andReturn().getResponse().getStatus();
-                    if (status == 409) {
-                        response.andExpect(error(HttpStatus.CONFLICT));
+                    if (status == 409 || status == 429) {
+                        response.andExpect(error(HttpStatus.valueOf(status)));
                     }
                     return status;
                 }));
@@ -72,7 +72,7 @@ class SchemaIntegrityIntegrationTest extends BaseComponentTest {
         }
 
         assertEquals(1, statuses.stream().filter(status -> status == 201).count(), "statuses " + statuses);
-        assertEquals(TABS - 1, statuses.stream().filter(status -> status == 409).count(), "statuses " + statuses);
+        assertEquals(TABS - 1, statuses.stream().filter(status -> status == 409 || status == 429).count(), "statuses " + statuses);
         assertEquals(1, jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email));
     }
 

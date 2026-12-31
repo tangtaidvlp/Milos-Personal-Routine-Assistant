@@ -30,6 +30,11 @@ public class User {
     private String email;
     private boolean onboardCompleted = false;
 
+    /** Set once the emailed code is entered (F043); no sign-in before that. */
+    @JsonIgnore
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
     /** IANA zone id from the device (F020); null until the UI sends it, then the server zone is used. */
     @JsonIgnore
     @Column(name = "time_zone", length = 64)
