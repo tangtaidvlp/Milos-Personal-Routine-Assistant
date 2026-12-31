@@ -31,7 +31,7 @@ Spec (sign-in refusals): `../specs/.done.F008-technical-enhancement-update-backe
 ## Email verification (F043, spec `../specs/.done.F043-email-verification/`)
 
 - `users.email_verified`: no sign-in until true. `login` with the right password on an unverified account → 403 `Please verify your email to sign in.`
-- `POST /register`: malformed email → 400. An unverified email signed up again gets the new name and password and a new code (a 429 rolls the replacement back).
+- `POST /register`: malformed email → 400; password null, blank or under 8 characters → 400 `Password must be at least 8 characters.` (sign-up only: older accounts still sign in); over 72 bytes (BCrypt's limit) → 400 `Password is too long.` An unverified email signed up again gets the new name and password and a new code (a 429 rolls the replacement back).
 - `POST /verify-email` (`email, password, code`): same answer and cookie as login; wrong, expired, used or used-up code → 400. A verified account just signs in.
 - `POST /verification-code` (`email, password`): 204, also when already verified (nothing sent).
 - `EmailVerificationService`: 6 digits, BCrypt-hashed, 15 minutes, 5 wrong tries, one send per 60 s and 5 per 24-hour window (429). Callers hold the user row lock. `verifyEmail` and `useCode` have `noRollbackFor` so wrong tries are counted.

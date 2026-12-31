@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.service;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -61,7 +62,11 @@ public class AuthenticationService {
     static final String SESSION_EXPIRED = "Your session has expired. Please sign in again.";
     static final String EMAIL_NOT_VERIFIED = "Please verify your email to sign in.";
     static final String INVALID_EMAIL = "Please enter a valid email address.";
+    static final String SHORT_PASSWORD = "Password must be at least 8 characters.";
+    static final String LONG_PASSWORD = "Password is too long.";
     private static final int MAX_EMAIL_LENGTH = 254;
+    private static final int MIN_PASSWORD_LENGTH = 8;
+    private static final int MAX_PASSWORD_BYTES = 72; // BCrypt throws beyond it
 
     @Value("${jwt.access.expiration:900}") // 15 minutes in seconds
     private int accessTokenExpiration;
@@ -73,6 +78,7 @@ public class AuthenticationService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
         requireValidEmail(request.getEmail());
+        requireValidPassword(request.getPassword());
         User user = userRepository.findIdByEmail(request.getEmail())
                 .flatMap(userRepository::findLockedById)
                 .orElse(null);
@@ -159,6 +165,16 @@ public class AuthenticationService {
             }
         }
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_EMAIL);
+    }
+
+    /** At sign-up only: accounts made before the rule must still sign in (B021). */
+    private static void requireValidPassword(String password) {
+        if (password == null || password.isBlank() || password.length() < MIN_PASSWORD_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, SHORT_PASSWORD);
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, LONG_PASSWORD);
+        }
     }
 
     private AuthTokens signIn(User user) {
