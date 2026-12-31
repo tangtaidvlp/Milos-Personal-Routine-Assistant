@@ -41,7 +41,6 @@ public class DailyTaskSpawningJob {
     private void spawn(List<User> users, LocalDate today) {
         for (User user : users) {
             try {
-                // Weekday vs weekend template is chosen in DefaultRoutineService.resolveTemplateFor.
                 dailyRoutineService.spawnDailyRoutineForUser(user, today);
             } catch (Exception e) {
                 log.warn("Could not create the daily routine of user {} for {}: {}", user.getId(), today, e.toString());

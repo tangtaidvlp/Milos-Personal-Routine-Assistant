@@ -15,9 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import com.tom.payment.routinemanager.model.DefaultRoutine;
-import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
-import com.tom.payment.routinemanager.repository.UserRepository;
 import com.tom.payment.routinemanager.support.BaseComponentTest;
 import com.tom.payment.routinemanager.support.RequiresPostgres;
 import com.tom.payment.routinemanager.support.TestUser;
@@ -34,10 +31,6 @@ class DayPlanCreateLockingIntegrationTest extends BaseComponentTest {
 
     @Autowired
     private JdbcTemplate jdbc;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private DefaultRoutineRepository defaultRoutineRepository;
 
     @Test
     void concurrentOpensOfTodayCreateOneDailyRoutine() throws Exception {
@@ -57,10 +50,6 @@ class DayPlanCreateLockingIntegrationTest extends BaseComponentTest {
     @Test
     void concurrentWeekendLoadsCreateOneWeekendRoutine() throws Exception {
         TestUser user = newUser("weekend-lock");
-        defaultRoutineRepository.findByUserAndRoutineType(
-                        userRepository.findById(user.id()).orElseThrow(), DefaultRoutine.RoutineTypeEnum.WEEKEND)
-                .ifPresent(defaultRoutineRepository::delete);
-
         List<Integer> statuses = race(() -> mvc.perform(as(user,
                 get("/api/v1/default-routine/users/" + user.id()).param("type", "WEEKEND")))
                 .andReturn().getResponse().getStatus());

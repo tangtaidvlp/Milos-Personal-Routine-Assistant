@@ -37,17 +37,11 @@ public class UserService {
         // Flush now so a duplicate email (B018) fails here, inside AuthenticationService.register.
         User savedUser = userRepository.saveAndFlush(user);
         
-        // One empty default routine per type: weekday (DAILY) and weekend (specs/.done.002-onboarding-instruction).
-        DefaultRoutine weekday = new DefaultRoutine();
-        weekday.setName(DefaultRoutineService.WEEKDAY_ROUTINE_NAME);
-        weekday.setRoutineType(DefaultRoutine.RoutineTypeEnum.DAILY);
-        routineService.createDefaultRoutine(savedUser.getId(), weekday);
+        DefaultRoutine daily = new DefaultRoutine();
+        daily.setName(DefaultRoutineService.DAILY_ROUTINE_NAME);
+        daily.setRoutineType(DefaultRoutine.RoutineTypeEnum.DAILY);
+        routineService.createDefaultRoutine(savedUser.getId(), daily);
 
-        DefaultRoutine weekend = new DefaultRoutine();
-        weekend.setName(DefaultRoutineService.WEEKEND_ROUTINE_NAME);
-        weekend.setRoutineType(DefaultRoutine.RoutineTypeEnum.WEEKEND);
-        routineService.createDefaultRoutine(savedUser.getId(), weekend);
-        
         taskCategoryService.seedDefaults(savedUser.getId());
 
         return savedUser;

@@ -50,6 +50,7 @@ private List<RoutineTaskTemplate> tasks = new ArrayList<>();
 
     public static enum RoutineTypeEnum {
         DAILY,
+        // Dormant (F045): kept so an already open old frontend works and the type can come back.
         WEEKEND
     }
     
