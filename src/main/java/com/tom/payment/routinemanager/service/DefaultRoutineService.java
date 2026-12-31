@@ -53,6 +53,9 @@ public class DefaultRoutineService {
                 ? defaultRoutine.getRoutineType()
                 : DefaultRoutine.RoutineTypeEnum.DAILY;
         defaultRoutine.setRoutineType(type);
+        // With ids from the request body JPA wouldn't treat these as new (B021).
+        defaultRoutine.setId(null);
+        clearTaskIds(defaultRoutine.getTasks());
 
         // A user has at most one default routine per type: overwrite it if it already exists.
         return defaultRoutineRepository.findByUserAndRoutineType(user, type)
@@ -89,6 +92,7 @@ public class DefaultRoutineService {
         
         // Simple update: clear and add new tasks (recreated tasks go through colour assignment)
         existing.getTasks().clear();
+        clearTaskIds(defaultRoutine.getTasks());
         assignColors(existing, defaultRoutine.getTasks());
         if (defaultRoutine.getTasks() != null) {
             defaultRoutine.getTasks().forEach(task -> {
@@ -197,6 +201,7 @@ public class DefaultRoutineService {
                 .orElseThrow(() -> new RuntimeException("Default routine not found"));
         tasks.forEach(task -> TaskTimeFunctions.requireValidDuration(task.getDurationMinutes()));
         taskCategoryService.requireOwned(routine.getUser().getId(), tasks.stream().map(RoutineTaskTemplate::getCategoryId).toList());
+        clearTaskIds(tasks);
         assignColors(routine, tasks);
 
         List<RoutineTaskTemplate> savedTasks = tasks.stream().map(task -> {
@@ -322,6 +327,12 @@ public class DefaultRoutineService {
             }
         });
         routineTaskTemplateRepository.deleteAll(tasks);
+    }
+
+    private static void clearTaskIds(List<RoutineTaskTemplate> tasks) {
+        if (tasks != null) {
+            tasks.forEach(task -> task.setId(null));
+        }
     }
 
     /** Round-robin colours for tasks about to be created in {@code routine} (specs/F005 data-model §4). */

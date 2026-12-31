@@ -77,7 +77,7 @@ public class DefaultRoutineController {
     @Operation(summary = "Delete default routine tasks")
     @DeleteMapping("/tasks")
     public ResponseEntity<Void> deleteDefaultTasks(@RequestParam List<UUID> taskIds) {
-        routineService.deleteDefaultTasks(taskIds);
+        views.deleteDefaultTasks(taskIds);
         return ResponseEntity.noContent().build();
     }
 
