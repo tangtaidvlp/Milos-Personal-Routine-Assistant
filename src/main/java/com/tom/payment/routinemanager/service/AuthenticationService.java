@@ -50,9 +50,7 @@ public class AuthenticationService {
     private final EmailVerificationService emailVerificationService;
     private final AddressRateLimiter addressRateLimiter;
     private final Clock clock;
-    // TODO: Externalise this configuration to application.properties or environment variables
-    //  for better security and flexibility.
-    private final SecretKey jwtSecretKey = Jwts.SIG.HS256.key().build(); 
+    private final SecretKey jwtSecretKey;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     // Sign-in refusals are client errors with a short message (FR-018,

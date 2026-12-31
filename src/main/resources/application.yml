@@ -60,6 +60,9 @@ app:
       per-minute: 10
       per-day: 200
       global-per-day: 500   # all users together (B021)
+  # Signs the access tokens (B021): at least 32 bytes. Required in prod; elsewhere empty = random key per start.
+  jwt:
+    secret: ${JWT_SECRET:}
   # Limits per client address, in memory (B021).
   auth:
     rate-limit:
