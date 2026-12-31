@@ -19,7 +19,7 @@ import com.tom.payment.routinemanager.support.BaseComponentTest;
 import com.tom.payment.routinemanager.support.TestUser;
 
 /**
- * Flow: a user builds their weekday template (default routine) and edits its tasks.
+ * Flow: a user builds their daily routine (default routine) and edits its tasks.
  * Overlap-cap variations are in unit/TaskTimeFunctionsTest; colour rules in
  * unit/TaskColorServiceTest. Access to another user's routine is not asserted, except
  * for Copy Weekday to Weekend (F012): the older endpoints have no ownership check yet
@@ -30,10 +30,10 @@ class DefaultRoutineComponentTest extends BaseComponentTest {
     private static final String BASE = "/api/v1/default-routine";
 
     @Test
-    void newUserHasAnEmptyWeekdayRoutine() throws Exception {
+    void newUserHasAnEmptyDailyRoutine() throws Exception {
         TestUser user = newUser("default");
         JsonNode routine = weekday(user);
-        assertEquals("Weekday Routine", routine.get("name").asText());
+        assertEquals("Daily Routine", routine.get("name").asText());
         assertEquals("DAILY", routine.get("routineType").asText());
         assertEquals(0, routine.get("tasks").size());
     }
