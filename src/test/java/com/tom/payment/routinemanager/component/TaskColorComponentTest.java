@@ -121,7 +121,7 @@ class TaskColorComponentTest extends BaseComponentTest {
         JsonNode colors = body.get("colors");
         assertEquals(PALETTE, StreamSupport.stream(colors.spliterator(), false).map(c -> c.get("id").asText()).toList());
         assertEquals("#10A36B", colors.get(0).at("/light/accent").asText());
-        assertEquals("#1B3836", colors.get(0).at("/dark/bg").asText());
+        assertEquals("#1D403A", colors.get(0).at("/dark/bg").asText());
     }
 
     @Test

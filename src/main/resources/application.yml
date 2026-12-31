@@ -76,36 +76,36 @@ app:
     colors:
       - id: green
         label: Green
-        light: { accent: "#10A36B", bg: "#E3F5EE" }
-        dark: { accent: "#34C98E", bg: "#1B3836" }
+        light: { accent: "#10A36B", bg: "#DBF2E9" }
+        dark: { accent: "#34C98E", bg: "#1D403A" }
       - id: orange
         label: Orange
-        light: { accent: "#E07B39", bg: "#FDF0E5" }
-        dark: { accent: "#F0954F", bg: "#392F2C" }
+        light: { accent: "#E07B39", bg: "#FCECDD" }
+        dark: { accent: "#F0954F", bg: "#44342D" }
       - id: blue
         label: Blue
-        light: { accent: "#1A6FD4", bg: "#E8F1FC" }
-        dark: { accent: "#5B9DF0", bg: "#213145" }
+        light: { accent: "#1A6FD4", bg: "#E1EDFB" }
+        dark: { accent: "#5B9DF0", bg: "#25374D" }
       - id: grey
         label: Grey
-        light: { accent: "#AAB3BF", bg: "#F6F7F9" }
-        dark: { accent: "#9AA4B1", bg: "#2B323B" }
+        light: { accent: "#AAB3BF", bg: "#F3F5F7" }
+        dark: { accent: "#9AA4B1", bg: "#323840" }
       - id: slate
         label: Slate
-        light: { accent: "#6F7E94", bg: "#EEF1F5" }
-        dark: { accent: "#8E9CB2", bg: "#29303C" }
+        light: { accent: "#6F7E94", bg: "#E9EDF2" }
+        dark: { accent: "#8E9CB2", bg: "#2F3641" }
       - id: peach
         label: Peach
-        light: { accent: "#EEB692", bg: "#FEF7F1" }
-        dark: { accent: "#E8B08A", bg: "#383435" }
+        light: { accent: "#EEB692", bg: "#FEF5ED" }
+        dark: { accent: "#E8B08A", bg: "#423B38" }
       - id: pink
         label: Pink
-        light: { accent: "#D94A6A", bg: "#FCEAEE" }
-        dark: { accent: "#EE6F8C", bg: "#392935" }
+        light: { accent: "#D94A6A", bg: "#FBE4E9" }
+        dark: { accent: "#EE6F8C", bg: "#442D38" }
       - id: purple
         label: Purple
-        light: { accent: "#7C5CD6", bg: "#F0ECFB" }
-        dark: { accent: "#9D84EA", bg: "#2C2D45" }
+        light: { accent: "#7C5CD6", bg: "#ECE6FA" }
+        dark: { accent: "#9D84EA", bg: "#33324D" }
 
 springdoc:
   api-docs:
