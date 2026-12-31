@@ -1,5 +1,17 @@
 package com.tom.payment.routinemanager.service;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Function;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import com.tom.payment.routinemanager.config.CurrentUserGuard;
+import com.tom.payment.routinemanager.model.User;
+import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
+import com.tom.payment.routinemanager.repository.DailyTaskRepository;
+import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
+import com.tom.payment.routinemanager.repository.RoutineTaskTemplateRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -20,7 +32,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Runs the routine services and builds the response DTOs in the same transaction, so lazy task lists
- * are read while the session is open (open-in-view is off in prod, bug-0006).
+ * are read while the session is open (open-in-view is off in prod, bug-0006). It also refuses other users'
+ * ids (B021): the services below trust their caller, because Buddy and the to-dos scope by user themselves.
  */
 @Service
 @Transactional
@@ -29,40 +42,99 @@ public class RoutineViewService {
 
     private final DefaultRoutineService defaultRoutines;
     private final DailyRoutineService dailyRoutines;
+    private final CurrentUserGuard userGuard;
+    private final DefaultRoutineRepository defaultRoutineRepository;
+    private final DailyRoutineRepository dailyRoutineRepository;
+    private final RoutineTaskTemplateRepository routineTaskTemplateRepository;
+    private final DailyTaskRepository dailyTaskRepository;
 
     public List<RoutineTaskView> addDefaultTasks(UUID routineId, List<RoutineTaskTemplate> tasks) {
+        requireOwnDefaultRoutine(routineId);
         return defaultRoutines.addDefaultTasks(routineId, tasks).stream().map(RoutineTaskView::of).toList();
     }
 
     public List<RoutineTaskView> updateDefaultTasks(List<RoutineTaskTemplate> tasks) {
+        requireOwnDefaultTasks(tasks.stream().map(RoutineTaskTemplate::getId).toList());
         return defaultRoutines.updateDefaultTasks(tasks).stream().map(RoutineTaskView::of).toList();
     }
 
     public DefaultRoutineView getOrCreateDefaultRoutine(UUID userId, DefaultRoutine.RoutineTypeEnum type) {
+        userGuard.requireUser(userId);
         return DefaultRoutineView.of(defaultRoutines.getOrCreateDefaultRoutine(userId, type));
     }
 
     public DefaultRoutineView createDefaultRoutine(UUID userId, DefaultRoutine routine) {
+        userGuard.requireUser(userId);
         return DefaultRoutineView.of(defaultRoutines.createDefaultRoutine(userId, routine));
     }
 
     public DefaultRoutineView updateDefaultRoutine(UUID id, DefaultRoutine routine) {
+        requireOwnDefaultRoutine(id);
         return DefaultRoutineView.of(defaultRoutines.updateDefaultRoutine(id, routine));
     }
 
     public List<DailyTaskView> addDailyTasks(UUID routineId, List<DailyTask> tasks) {
+        requireOwnDailyRoutine(routineId);
         return dailyRoutines.addDailyTasks(routineId, tasks, ActivityActor.USER).stream().map(DailyTaskView::of).toList();
     }
 
     public List<DailyTaskView> updateDailyTasks(List<DailyTask> tasks) {
+        requireOwnDailyTasks(tasks.stream().map(DailyTask::getId).toList());
         return dailyRoutines.updateDailyTasks(tasks, ActivityActor.USER).stream().map(DailyTaskView::of).toList();
     }
 
     public DailyRoutineView getOrCreateDailyRoutine(UUID userId, LocalDate date) {
+        userGuard.requireUser(userId);
         return DailyRoutineView.of(dailyRoutines.getOrCreateDailyRoutine(userId, date));
     }
 
     public DailyRoutineView ensureDailyRoutine(UUID userId, LocalDate date) {
+        userGuard.requireUser(userId);
         return DailyRoutineView.of(dailyRoutines.ensureDailyRoutine(userId, date));
+    }
+
+    public void deleteDefaultTasks(List<UUID> taskIds) {
+        requireOwnDefaultTasks(taskIds);
+        defaultRoutines.deleteDefaultTasks(taskIds);
+    }
+
+    public void deleteDailyTasks(List<UUID> taskIds) {
+        requireOwnDailyTasks(taskIds);
+        dailyRoutines.deleteDailyTasks(taskIds, ActivityActor.USER);
+    }
+
+    private void requireOwnDefaultRoutine(UUID routineId) {
+        userGuard.requireUser(defaultRoutineRepository.findById(routineId)
+                .orElseThrow(() -> notFound("Routine not found")).getUser().getId());
+    }
+
+    private void requireOwnDailyRoutine(UUID routineId) {
+        userGuard.requireUser(dailyRoutineRepository.findById(routineId)
+                .orElseThrow(() -> notFound("Routine not found")).getUser().getId());
+    }
+
+    private void requireOwnDefaultTasks(List<UUID> taskIds) {
+        requireOwnTasks(taskIds, routineTaskTemplateRepository, task -> task.getDefaultRoutine().getUser());
+    }
+
+    private void requireOwnDailyTasks(List<UUID> taskIds) {
+        requireOwnTasks(taskIds, dailyTaskRepository, task -> task.getDailyRoutine().getUser());
+    }
+
+    /** Checks the whole batch before anything changes: every id exists and every owner is the caller. */
+    private <T> void requireOwnTasks(List<UUID> taskIds, JpaRepository<T, UUID> repository, Function<T, User> ownerOf) {
+        Set<UUID> ids = new HashSet<>(taskIds);
+        if (ids.contains(null)) {
+            throw notFound("Task not found");
+        }
+        List<T> tasks = repository.findAllById(ids);
+        if (tasks.size() < ids.size()) {
+            throw notFound("Task not found");
+        }
+        tasks.stream().map(task -> ownerOf.apply(task).getId()).distinct().forEach(userGuard::requireUser);
+    }
+
+    private static ResponseStatusException notFound(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
     }
 }

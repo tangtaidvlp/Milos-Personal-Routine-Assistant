@@ -22,7 +22,6 @@ import com.tom.payment.routinemanager.dto.DailyRoutineView;
 import com.tom.payment.routinemanager.dto.DailyTaskView;
 import com.tom.payment.routinemanager.dto.TaskChangesRequest;
 import com.tom.payment.routinemanager.dto.TaskChangesResult;
-import com.tom.payment.routinemanager.model.ActivityActor;
 import com.tom.payment.routinemanager.model.DailyTask;
 import com.tom.payment.routinemanager.service.DailyRoutineService;
 import com.tom.payment.routinemanager.service.RoutineViewService;
@@ -84,7 +83,7 @@ public class DailyRoutineController {
     @Operation(summary = "Delete daily tasks")
     @DeleteMapping("/daily-routine/tasks")
     public ResponseEntity<Void> deleteDailyTasks(@RequestParam List<UUID> taskIds) {
-        dailyRoutineService.deleteDailyTasks(taskIds, ActivityActor.USER);
+        views.deleteDailyTasks(taskIds);
         return ResponseEntity.noContent().build();
     }
 

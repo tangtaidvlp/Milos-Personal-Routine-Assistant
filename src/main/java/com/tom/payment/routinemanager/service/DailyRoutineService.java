@@ -183,6 +183,8 @@ public class DailyRoutineService {
     public List<DailyTask> addDailyTasks(UUID dailyRoutineId, List<DailyTask> tasks, ActivityActor actor) {
         DailyRoutine routine = dailyRoutineRepository.findById(dailyRoutineId)
                 .orElseThrow(() -> new RuntimeException("Daily routine not found"));
+        // An id from the request body would make JPA merge into (overwrite) that existing row (B021).
+        tasks.forEach(task -> task.setId(null));
         tasks.forEach(task -> TaskTimeFunctions.requireValidDuration(task.getDurationMinutes()));
         taskCategoryService.requireOwned(routine.getUser().getId(), tasks.stream().map(DailyTask::getCategoryId).toList());
         routine.setColorCursor(taskColorService.assign(routine.getColorCursor(), tasks,
