@@ -1,5 +1,6 @@
 package com.tom.payment.routinemanager.service;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -62,8 +63,10 @@ public class AuthenticationService {
     static final String EMAIL_NOT_VERIFIED = "Please verify your email to sign in.";
     static final String INVALID_EMAIL = "Please enter a valid email address.";
     static final String SHORT_PASSWORD = "Password must be at least 8 characters.";
+    static final String LONG_PASSWORD = "Password is too long.";
     private static final int MAX_EMAIL_LENGTH = 254;
     private static final int MIN_PASSWORD_LENGTH = 8;
+    private static final int MAX_PASSWORD_BYTES = 72; // BCrypt throws beyond it
 
     @Value("${jwt.access.expiration:900}") // 15 minutes in seconds
     private int accessTokenExpiration;
@@ -168,6 +171,9 @@ public class AuthenticationService {
     private static void requireValidPassword(String password) {
         if (password == null || password.isBlank() || password.length() < MIN_PASSWORD_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, SHORT_PASSWORD);
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, LONG_PASSWORD);
         }
     }
 
