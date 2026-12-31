@@ -88,7 +88,7 @@ class JwtSecurityIntegrationTest extends BaseComponentTest {
         clock.advance(Duration.between(clock.instant(), Instant.now()));
         String refreshToken = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("email", user.email(), "password", PASSWORD))))
-                .andReturn().getResponse().getCookie("refresh_token").getValue();
+                .andReturn().getResponse().getCookie("refresh_session").getValue();
         for (String url : List.of(settingsUrl(user), "/api/v1/app-config")) {
             mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, "Bearer " + refreshToken))
                     .andExpect(error(HttpStatus.UNAUTHORIZED));

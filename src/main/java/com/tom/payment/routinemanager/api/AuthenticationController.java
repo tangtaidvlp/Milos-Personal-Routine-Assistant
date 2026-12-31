@@ -22,7 +22,8 @@ public class AuthenticationController {
     // Password checks are counted here, before the service opens a transaction. The address is the
     // client's: prod applies the proxy's forwarded headers (B021).
     private final AddressRateLimiter addressRateLimiter;
-    private static final String REFRESH_TOKEN_COOKIE = "refresh_token";
+    // Not "refresh_token": browsers may still hold that one on an older, longer path and send it first (B024).
+    private static final String REFRESH_TOKEN_COOKIE = "refresh_session";
     private static final int REFRESH_TOKEN_MAX_AGE = 604800; // 7 days in seconds
 
     public AuthenticationController(AuthenticationService authenticationService, AddressRateLimiter addressRateLimiter) {

@@ -63,7 +63,7 @@ class SignInComponentTest extends BaseComponentTest {
         assertFalse(body.get("accessToken").asText().isBlank());
         assertEquals(userRepository.findByEmail(email).orElseThrow().getId().toString(), body.at("/user/id").asText());
 
-        Cookie cookie = result.getResponse().getCookie("refresh_token");
+        Cookie cookie = result.getResponse().getCookie("refresh_session");
         assertNotNull(cookie);
         assertTrue(cookie.isHttpOnly());
         assertEquals("/api/v1/auth", cookie.getPath()); // reaches both refresh and logout
@@ -88,6 +88,14 @@ class SignInComponentTest extends BaseComponentTest {
         assertFalse(body.get("accessToken").asText().isBlank());
     }
 
+    /** B024: browsers send a cookie left on the old, longer path /api/v1/auth/refresh before the current one. */
+    @Test
+    void refreshIgnoresACookieLeftFromTheOldPath() throws Exception {
+        Cookie stale = new Cookie("refresh_token", "no-such-token");
+        Cookie current = refreshCookie(registered());
+        mvc.perform(post("/api/v1/auth/refresh").cookie(stale, current)).andExpect(status().isOk());
+    }
+
     @Test
     void refreshCookieLastsSevenDays() throws Exception {
         Cookie cookie = refreshCookie(registered());
@@ -106,7 +114,7 @@ class SignInComponentTest extends BaseComponentTest {
     @Test
     void logoutClearsTheRefreshCookie() throws Exception {
         MvcResult result = mvc.perform(post("/api/v1/auth/logout")).andExpect(status().isOk()).andReturn();
-        Cookie cookie = result.getResponse().getCookie("refresh_token");
+        Cookie cookie = result.getResponse().getCookie("refresh_session");
         assertNotNull(cookie);
         assertEquals(0, cookie.getMaxAge());
         assertEquals("/api/v1/auth", cookie.getPath()); // reaches both refresh and logout
@@ -181,7 +189,7 @@ class SignInComponentTest extends BaseComponentTest {
 
     @Test
     void refreshWithUnknownTokenIsNotAuthenticated() throws Exception {
-        expectSessionExpired(refresh(new Cookie("refresh_token", "no-such-token")));
+        expectSessionExpired(refresh(new Cookie("refresh_session", "no-such-token")));
     }
 
     @Test
@@ -223,7 +231,7 @@ class SignInComponentTest extends BaseComponentTest {
     }
 
     private Cookie refreshCookie(String email) throws Exception {
-        return login(email, PASSWORD).andExpect(status().isOk()).andReturn().getResponse().getCookie("refresh_token");
+        return login(email, PASSWORD).andExpect(status().isOk()).andReturn().getResponse().getCookie("refresh_session");
     }
 
     private ResultActions register(String email, String username, String password) throws Exception {

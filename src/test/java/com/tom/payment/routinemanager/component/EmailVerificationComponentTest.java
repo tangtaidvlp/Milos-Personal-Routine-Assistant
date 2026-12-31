@@ -70,7 +70,7 @@ class EmailVerificationComponentTest extends BaseComponentTest {
         JsonNode body = json.readTree(result.getResponse().getContentAsString());
         assertFalse(body.get("accessToken").asText().isBlank());
         assertEquals(email, body.at("/user/email").asText());
-        assertNotNull(result.getResponse().getCookie("refresh_token"));
+        assertNotNull(result.getResponse().getCookie("refresh_session"));
         assertTrue(user(email).isEmailVerified());
         assertNull(verification(email).getCodeHash());
 
