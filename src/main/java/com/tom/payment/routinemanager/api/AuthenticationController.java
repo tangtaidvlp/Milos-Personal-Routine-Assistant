@@ -75,17 +75,16 @@ public class AuthenticationController {
     @Operation(summary = "Log out")
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
-            HttpServletRequest request,
+            @CookieValue(name = REFRESH_TOKEN_COOKIE, required = false) String refreshToken,
             HttpServletResponse response) {
-        
+
+        if (refreshToken != null) {
+            authenticationService.logout(refreshToken);
+        }
         // Max-age 0 clears it. The cookie jar is keyed by (domain, path, name),
         // so this must be built identically to the one set at login or the
         // delete silently targets nothing and the real cookie survives.
         response.addCookie(refreshTokenCookie("", 0));
-
-        // Optionally revoke tokens in database
-        // You'd need to extract user ID from the current session/token
-        // authenticationService.logout(userId);
 
         return ResponseEntity.ok().build();
     }
@@ -98,14 +97,15 @@ public class AuthenticationController {
     /**
      * SameSite=Strict is correct here: the SPA is served from app.<domain> and
      * the API from api.<domain>, so API calls are same-site and the cookie is
-     * first-party. Strict also keeps the refresh endpoint closed to CSRF, which
-     * matters while csrf() is disabled.
+     * first-party. Strict also keeps refresh and logout closed to CSRF, which
+     * matters while csrf() is disabled. The path covers both of them and nothing
+     * outside auth.
      */
     private Cookie refreshTokenCookie(String value, int maxAge) {
         Cookie cookie = new Cookie(REFRESH_TOKEN_COOKIE, value);
         cookie.setHttpOnly(true);
         cookie.setSecure(true);
-        cookie.setPath("/api/v1/auth/refresh");
+        cookie.setPath("/api/v1/auth");
         cookie.setMaxAge(maxAge);
         cookie.setAttribute("SameSite", "Strict");
         return cookie;
