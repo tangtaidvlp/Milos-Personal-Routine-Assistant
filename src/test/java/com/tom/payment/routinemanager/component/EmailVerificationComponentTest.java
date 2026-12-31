@@ -34,6 +34,7 @@ class EmailVerificationComponentTest extends BaseComponentTest {
     private static final String NOT_VERIFIED = "Please verify your email to sign in.";
     private static final String BAD_CODE = "That code is wrong or has expired.";
     private static final String BAD_EMAIL = "Please enter a valid email address.";
+    private static final String SHORT_PASSWORD = "Password must be at least 8 characters.";
     private static final String TOO_SOON = "Please wait a minute before asking for a new code.";
     private static final String TOO_MANY = "Too many codes were sent. Please try again tomorrow.";
 
@@ -208,6 +209,26 @@ class EmailVerificationComponentTest extends BaseComponentTest {
         }
 
         assertEquals(before, users.count());
+    }
+
+    @Test
+    void aMissingOrShortPasswordCreatesAndReplacesNothing() throws Exception {
+        String unverified = signedUp();
+        clock.advance(Duration.ofSeconds(60)); // a new code is allowed again, so only the password refuses
+        long before = users.count();
+
+        for (String password : new String[] {null, "", "        ", "Short-1"}) {
+            for (String email : new String[] {uniqueEmail(), unverified}) {
+                JsonNode body = read(register(email, password, "Bea").andExpect(error(HttpStatus.BAD_REQUEST)));
+                assertEquals(SHORT_PASSWORD, body.get("message").asText(), password);
+            }
+        }
+
+        assertEquals(before, users.count());
+        assertEquals("Ann", user(unverified).getUsername());
+        assertEquals(1, mail.sentTo(unverified).size());
+        verify(unverified, PASSWORD, latestCode(unverified)).andExpect(status().isOk());
+        register(uniqueEmail(), "8chars-1").andExpect(status().isCreated());
     }
 
     @Test
