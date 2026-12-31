@@ -1,24 +1,19 @@
 package com.tom.payment.routinemanager.service;
 
+import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-import com.tom.payment.routinemanager.config.CurrentUserGuard;
-import com.tom.payment.routinemanager.model.User;
-import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
-import com.tom.payment.routinemanager.repository.DailyTaskRepository;
-import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
-import com.tom.payment.routinemanager.repository.RoutineTaskTemplateRepository;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.UUID;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.tom.payment.routinemanager.config.CurrentUserGuard;
 import com.tom.payment.routinemanager.dto.DailyRoutineView;
 import com.tom.payment.routinemanager.dto.DailyTaskView;
 import com.tom.payment.routinemanager.dto.DefaultRoutineView;
@@ -27,6 +22,11 @@ import com.tom.payment.routinemanager.model.ActivityActor;
 import com.tom.payment.routinemanager.model.DailyTask;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.RoutineTaskTemplate;
+import com.tom.payment.routinemanager.model.User;
+import com.tom.payment.routinemanager.repository.DailyRoutineRepository;
+import com.tom.payment.routinemanager.repository.DailyTaskRepository;
+import com.tom.payment.routinemanager.repository.DefaultRoutineRepository;
+import com.tom.payment.routinemanager.repository.RoutineTaskTemplateRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -93,13 +93,15 @@ public class RoutineViewService {
         return DailyRoutineView.of(dailyRoutines.ensureDailyRoutine(userId, date));
     }
 
+    /** Already deleted ids are skipped: a stale board may delete a task twice. */
     public void deleteDefaultTasks(List<UUID> taskIds) {
-        requireOwnDefaultTasks(taskIds);
+        requireOwners(routineTaskTemplateRepository.findAllById(taskIds), RoutineViewService::ownerOf);
         defaultRoutines.deleteDefaultTasks(taskIds);
     }
 
+    /** Already deleted ids are skipped, as above. */
     public void deleteDailyTasks(List<UUID> taskIds) {
-        requireOwnDailyTasks(taskIds);
+        requireOwners(dailyTaskRepository.findAllById(taskIds), RoutineViewService::ownerOf);
         dailyRoutines.deleteDailyTasks(taskIds, ActivityActor.USER);
     }
 
@@ -114,11 +116,11 @@ public class RoutineViewService {
     }
 
     private void requireOwnDefaultTasks(List<UUID> taskIds) {
-        requireOwnTasks(taskIds, routineTaskTemplateRepository, task -> task.getDefaultRoutine().getUser());
+        requireOwnTasks(taskIds, routineTaskTemplateRepository, RoutineViewService::ownerOf);
     }
 
     private void requireOwnDailyTasks(List<UUID> taskIds) {
-        requireOwnTasks(taskIds, dailyTaskRepository, task -> task.getDailyRoutine().getUser());
+        requireOwnTasks(taskIds, dailyTaskRepository, RoutineViewService::ownerOf);
     }
 
     /** Checks the whole batch before anything changes: every id exists and every owner is the caller. */
@@ -131,7 +133,19 @@ public class RoutineViewService {
         if (tasks.size() < ids.size()) {
             throw notFound("Task not found");
         }
+        requireOwners(tasks, ownerOf);
+    }
+
+    private <T> void requireOwners(List<T> tasks, Function<T, User> ownerOf) {
         tasks.stream().map(task -> ownerOf.apply(task).getId()).distinct().forEach(userGuard::requireUser);
+    }
+
+    private static User ownerOf(RoutineTaskTemplate task) {
+        return task.getDefaultRoutine().getUser();
+    }
+
+    private static User ownerOf(DailyTask task) {
+        return task.getDailyRoutine().getUser();
     }
 
     private static ResponseStatusException notFound(String message) {

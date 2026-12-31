@@ -82,13 +82,22 @@ class RoutineOwnershipComponentTest extends BaseComponentTest {
                         as(user, post(DAILY + "/" + unknown + "/tasks"), List.of(task("X"))),
                         as(user, put(DAILY + "/tasks"), List.of(task("X", unknown))),
                         as(user, put(DAILY + "/tasks"), List.of(task("X"))),
-                        as(user, delete(DAILY + "/tasks").param("taskIds", unknown)),
                         as(user, put(DEFAULT + "/" + unknown), Map.of("name", "X")),
                         as(user, post(DEFAULT + "/" + unknown + "/tasks"), List.of(task("X"))),
                         as(user, put(DEFAULT + "/tasks"), List.of(task("X", unknown))),
-                        as(user, put(DEFAULT + "/tasks"), List.of(task("X"))),
-                        as(user, delete(DEFAULT + "/tasks").param("taskIds", unknown)))
+                        as(user, put(DEFAULT + "/tasks"), List.of(task("X"))))
                 .map(request -> () -> mvc.perform(request).andExpect(error(HttpStatus.NOT_FOUND))));
+    }
+
+    @Test
+    void deletingAnAlreadyDeletedTaskIsHarmless() throws Exception {
+        Owner a = owner("a");
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(as(a.user(), delete(DAILY + "/tasks").param("taskIds", a.dailyTaskId())))
+                    .andExpect(status().isNoContent());
+            mvc.perform(as(a.user(), delete(DEFAULT + "/tasks").param("taskIds", a.routineTaskId())))
+                    .andExpect(status().isNoContent());
+        }
     }
 
     @Test

@@ -53,7 +53,7 @@ public class DefaultRoutineService {
                 ? defaultRoutine.getRoutineType()
                 : DefaultRoutine.RoutineTypeEnum.DAILY;
         defaultRoutine.setRoutineType(type);
-        // Ids from the request body would make JPA merge into (overwrite) those existing rows (B021).
+        // With ids from the request body JPA wouldn't treat these as new (B021).
         defaultRoutine.setId(null);
         clearTaskIds(defaultRoutine.getTasks());
 

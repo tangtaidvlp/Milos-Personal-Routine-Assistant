@@ -35,9 +35,9 @@ Specs: `../specs/.done.F005-i-want-color-to-be-persisted/`, `.done.F011-sleep-ta
 - `GET /api/v1/default-routine/users/{userId}?type=DAILY|WEEKEND` (default DAILY): `WEEKEND` creates an empty weekend routine if missing (idempotent; for users from before weekend routines). Invalid `type` → 400.
 
 ## Ownership (B021)
-- Every legacy user-id, routine-id and task-id endpoint checks the caller in `RoutineViewService`, before any change: unknown (or null) id → 404 `Routine not found` / `Task not found`, someone else's → 403. A task batch is checked as a whole.
+- Every legacy user-id, routine-id and task-id endpoint checks the caller in `RoutineViewService`, before any change: unknown (or null) id → 404 `Routine not found` / `Task not found`, someone else's → 403. A task batch is checked as a whole. Deletes skip ids that no longer exist (a stale board may delete twice).
 - `DailyRoutineService` / `DefaultRoutineService` don't check ownership (Buddy's tools and to-do scheduling scope by user): a new endpoint must go through `RoutineViewService` or `CurrentUserGuard`.
-- Ids in a create or replace body are ignored (the services clear them), so they can't overwrite a row.
+- Ids in a create or replace body are ignored (the services clear them): the rows are always new.
 
 ## Creating days
 - `getOrCreateDailyRoutine()`: today only, clones from the template if missing. Other dates → a transient (unsaved) empty routine; no silent writes.
