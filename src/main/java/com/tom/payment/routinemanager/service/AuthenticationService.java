@@ -254,6 +254,7 @@ public class AuthenticationService {
 
     private String generateRefreshToken(User user, Instant expiryDate) {
         return Jwts.builder()
+                .id(UUID.randomUUID().toString()) // the other claims repeat within one second; the stored token must be unique
                 .subject(user.getId().toString())
                 .issuedAt(new Date())
                 .expiration(Date.from(expiryDate))
