@@ -117,7 +117,8 @@ spring:
   application:
     name: routinemanager
 
-  # F043: standard SMTP. The default is the local Mailpit (docker-compose.yml); prod reads MAIL_*.
+  # F043: standard SMTP. The default is the local Mailpit (docker-compose.yml);
+  # prod uses Resend's HTTPS API, see application-prod.yml.
   mail:
     host: localhost
     port: 1025

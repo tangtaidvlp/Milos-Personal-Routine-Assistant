@@ -1,6 +1,10 @@
 app:
   mail:
     from: ${MAIL_FROM}
+    # HTTPS because Railway blocks SMTP below Pro; ResendMailSender stops the start when a value is blank.
+    resend:
+      enabled: true
+      api-key: ${RESEND_API_KEY}
   admin:
     username: ${SBA_USER:}
     password: ${SBA_PASSWORD:}
@@ -13,20 +17,6 @@ spring:
     admin:
       client:
         enabled: true
-
-  # No defaults: ProdMailSettingsCheck stops the start when one is missing.
-  mail:
-    host: ${MAIL_HOST}
-    port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-            required: true
 
   datasource:
     driver-class-name: org.postgresql.Driver
