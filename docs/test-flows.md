@@ -86,6 +86,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | Past / future day | `funcs/DayRules` | `DayRulesTest` | 4 |
 | History page size; compaction due | `config/ChatHistoryProperties` | `ChatHistoryPropertiesTest` | 4 |
 | AI calls per minute and per day per user, and per day for all users; a refused call counts nowhere (B010, B021) | `service/AiRateLimiter` | `AiRateLimiterTest` | 6 |
+| Access-token key from `JWT_SECRET`: same secret accepts, another refuses; short refused; missing stops prod (B021) | `config/JwtSigningKey` | `JwtSigningKeyTest` | 4 |
 | Calls per key over a sliding window; idle keys dropped (B021) | `service/SlidingWindow` | `SlidingWindowTest` | 3 |
 | Plan-vs-reality grouping | `service/reflection/ReflectionComparisonService` | `ReflectionComparisonServiceTest` | 6 |
 | Settings values, defaults, adding a preference (incl. `buddyTone`, F014; `showBuddyNoticed`, F021; `morningCheckIn`, F023) | `service/UserSettingsRegistry` | `UserSettingsRegistryTest` | 23 |
@@ -121,7 +122,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 
 | Connection | Test | Runs on |
 |---|---|---|
-| Spring Security + JWT filter: valid token accepted; missing, non-Bearer, garbage, tampered or foreign-signed token → 401 with the `ApiError` body; `/actuator/prometheus` and `/actuator/info` open, other actuator paths 401 | `JwtSecurityIntegrationTest` (7) | H2 and Postgres |
+| Spring Security + JWT filter: valid token accepted; missing, non-Bearer, garbage, tampered, foreign-signed or refresh token → 401 with the `ApiError` body; `/actuator/prometheus` and `/actuator/info` open, other actuator paths 401 | `JwtSecurityIntegrationTest` (8) | H2 and Postgres |
 | PostgreSQL row lock on a conversation: concurrent chat messages get unique, gap-free sequence numbers | `ChatSequenceLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
 | PostgreSQL row lock on the user for the 3-goal limit: concurrent goal saves never make a 4th goal (F013) | `GoalLimitLockingIntegrationTest` (1) | Postgres only (`@RequiresPostgres`) |
 | PostgreSQL row lock + unique constraints for day plans: parallel loads of today (or of the weekend routine) create one row, all 200 (B017) | `DayPlanCreateLockingIntegrationTest` (2) | Postgres only (`@RequiresPostgres`) |

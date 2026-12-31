@@ -20,6 +20,7 @@ app:
     SPRING_DATASOURCE_PASSWORD=${{Postgres.PGPASSWORD}}
     JAVA_TOOL_OPTIONS=-Xmx768m -Xms256m -XX:+UseSerialGC
     APP_CORS_ALLOWED_ORIGINS=https://app.milosbytomm.site
+    JWT_SECRET   (at least 32 bytes, `openssl rand -base64 48`; the app won't start without it)
     GEMINI_API_KEY, SBA_USER, SBA_PASSWORD   (SBA_* must not be blank in prod)
     MAIL_HOST, MAIL_PORT (default 587), MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM   (SMTP with STARTTLS; only the port may be blank)
 

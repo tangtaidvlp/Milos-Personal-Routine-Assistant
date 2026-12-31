@@ -50,9 +50,7 @@ public class AuthenticationService {
     private final EmailVerificationService emailVerificationService;
     private final AddressRateLimiter addressRateLimiter;
     private final Clock clock;
-    // TODO: Externalise this configuration to application.properties or environment variables
-    //  for better security and flexibility.
-    private final SecretKey jwtSecretKey = Jwts.SIG.HS256.key().build(); 
+    private final SecretKey jwtSecretKey;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     // Sign-in refusals are client errors with a short message (FR-018,
@@ -233,13 +231,9 @@ public class AuthenticationService {
         return parseClaims(token).getSubject();
     }
 
+    /** The email of an access token; null for a refresh token, which must not work as one (B021). */
     public String extractUsername(String token) {
-        Claims claims = parseClaims(token);
-        String email = claims.get("email", String.class);
-        if (email != null && !email.isBlank()) {
-            return email;
-        }
-        return claims.getSubject();
+        return parseClaims(token).get("email", String.class);
     }
 
     public boolean isTokenValid(String token) {

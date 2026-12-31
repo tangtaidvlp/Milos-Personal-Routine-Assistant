@@ -2,12 +2,19 @@ package com.tom.payment.routinemanager.integration;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 
 import com.tom.payment.routinemanager.support.BaseComponentTest;
 import com.tom.payment.routinemanager.support.TestUser;
@@ -71,6 +78,21 @@ class JwtSecurityIntegrationTest extends BaseComponentTest {
                 .compact();
         mvc.perform(get(settingsUrl(user)).header(HttpHeaders.AUTHORIZATION, "Bearer " + forged))
                 .andExpect(error(HttpStatus.UNAUTHORIZED));
+    }
+
+    /** Else a copied refresh cookie would keep working as a bearer token after sign-out (B021). */
+    @Test
+    void refreshTokenIsNotAnAccessToken() throws Exception {
+        TestUser user = newUser("jwt");
+        // Token expiry is checked against the real time, so the test clock's date would be an expired token.
+        clock.advance(Duration.between(clock.instant(), Instant.now()));
+        String refreshToken = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(body(Map.of("email", user.email(), "password", PASSWORD))))
+                .andReturn().getResponse().getCookie("refresh_token").getValue();
+        for (String url : List.of(settingsUrl(user), "/api/v1/app-config")) {
+            mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, "Bearer " + refreshToken))
+                    .andExpect(error(HttpStatus.UNAUTHORIZED));
+        }
     }
 
     @Test
