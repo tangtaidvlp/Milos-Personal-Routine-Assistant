@@ -232,6 +232,17 @@ class EmailVerificationComponentTest extends BaseComponentTest {
     }
 
     @Test
+    void aPasswordTooLongToHashIsRefusedNotAServerError() throws Exception {
+        String email = uniqueEmail();
+        // BCrypt takes 72 bytes; 37 two-byte characters are 74.
+        for (String password : new String[] {"a".repeat(73), "é".repeat(37)}) {
+            JsonNode body = read(register(email, password).andExpect(error(HttpStatus.BAD_REQUEST)));
+            assertEquals("Password is too long.", body.get("message").asText());
+        }
+        register(email, "a".repeat(72)).andExpect(status().isCreated());
+    }
+
+    @Test
     void aMailFailureKeepsTheAccountAndANewCodeCanBeSent() throws Exception {
         String email = uniqueEmail();
         mail.fail();
