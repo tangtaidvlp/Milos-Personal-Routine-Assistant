@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.tom.payment.routinemanager.service.cronjobs.ActivityRetentionJob;
 import com.tom.payment.routinemanager.service.cronjobs.DailyTaskSpawningJob;
+import com.tom.payment.routinemanager.service.cronjobs.ExpiredSessionCleanupJob;
 import com.tom.payment.routinemanager.service.cronjobs.NoticedItemsJob;
 
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class CronSupportController {
     private final DailyTaskSpawningJob dailyTaskSpawningJob;
     private final ActivityRetentionJob activityRetentionJob;
     private final NoticedItemsJob noticedItemsJob;
+    private final ExpiredSessionCleanupJob expiredSessionCleanupJob;
     private final Clock clock;
 
     @Operation(summary = "Run daily task spawn")
@@ -50,6 +52,18 @@ public class CronSupportController {
         response.put("ok", true);
         response.put("triggeredAt", LocalDateTime.now(clock).toString());
         response.put("message", "Activity retention job triggered successfully.");
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Run expired session cleanup")
+    @PostMapping("/expired-sessions")
+    public ResponseEntity<Map<String, Object>> triggerExpiredSessionCleanup() {
+        expiredSessionCleanupJob.deleteExpired();
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("ok", true);
+        response.put("triggeredAt", LocalDateTime.now(clock).toString());
+        response.put("message", "Expired session cleanup triggered successfully.");
         return ResponseEntity.ok(response);
     }
 

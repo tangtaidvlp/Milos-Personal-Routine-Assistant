@@ -27,6 +27,7 @@ import com.tom.payment.routinemanager.model.RefreshToken;
 import com.tom.payment.routinemanager.repository.RefreshTokenRepository;
 import com.tom.payment.routinemanager.repository.UserRepository;
 import com.tom.payment.routinemanager.support.BaseComponentTest;
+import com.tom.payment.routinemanager.support.TestUser;
 
 /**
  * Flow: register, sign in, keep the session alive, sign out; and every way sign-in
@@ -65,7 +66,7 @@ class SignInComponentTest extends BaseComponentTest {
         Cookie cookie = result.getResponse().getCookie("refresh_token");
         assertNotNull(cookie);
         assertTrue(cookie.isHttpOnly());
-        assertEquals("/api/v1/auth/refresh", cookie.getPath());
+        assertEquals("/api/v1/auth", cookie.getPath()); // reaches both refresh and logout
         assertFalse(cookie.getValue().isBlank());
     }
 
@@ -108,7 +109,40 @@ class SignInComponentTest extends BaseComponentTest {
         Cookie cookie = result.getResponse().getCookie("refresh_token");
         assertNotNull(cookie);
         assertEquals(0, cookie.getMaxAge());
-        assertEquals("/api/v1/auth/refresh", cookie.getPath());
+        assertEquals("/api/v1/auth", cookie.getPath()); // reaches both refresh and logout
+    }
+
+    @Test
+    void signingOutEndsThatSessionOnly() throws Exception {
+        String email = registered();
+        Cookie laptop = refreshCookie(email);
+        Cookie phone = refreshCookie(email);
+
+        logout(laptop).andExpect(status().isOk());
+
+        expectSessionExpired(refresh(laptop));
+        refresh(phone).andExpect(status().isOk());
+        logout(laptop).andExpect(status().isOk()); // already signed out: the token is unknown now
+    }
+
+    @Test
+    void signingOutOfAnExpiredSessionSucceeds() throws Exception {
+        Cookie cookie = refreshCookie(registered());
+        clock.advance(Duration.ofDays(8));
+        logout(cookie).andExpect(status().isOk());
+    }
+
+    @Test
+    void theDailyCleanupRemovesExpiredSessionsOnly() throws Exception {
+        TestUser user = newUser();
+        Cookie expired = refreshCookie(user.email());
+        clock.advance(Duration.ofDays(8));
+        Cookie valid = refreshCookie(user.email());
+
+        mvc.perform(as(user, post("/api/support/cron/expired-sessions"))).andExpect(status().isOk());
+
+        assertTrue(refreshTokenRepository.findByTokenVal(expired.getValue()).isEmpty());
+        assertTrue(refreshTokenRepository.findByTokenVal(valid.getValue()).isPresent());
     }
 
     // ---------- refusals (FR-018) ----------
@@ -204,5 +238,9 @@ class SignInComponentTest extends BaseComponentTest {
 
     private ResultActions refresh(Cookie cookie) throws Exception {
         return mvc.perform(post("/api/v1/auth/refresh").cookie(cookie));
+    }
+
+    private ResultActions logout(Cookie cookie) throws Exception {
+        return mvc.perform(post("/api/v1/auth/logout").cookie(cookie));
     }
 }

@@ -19,9 +19,11 @@ paths:
 Spec (sign-in refusals): `../specs/.done.F008-technical-enhancement-update-backend-testing-structure/`.
 
 - `/api/v1/auth/*` (`AuthenticationController`): login, register, verify-email, verification-code, refresh, logout.
-- `POST /api/v1/auth/login`: access token in the JSON body; refresh token as an httpOnly cookie, path-scoped to `/api/v1/auth/refresh`.
+- `POST /api/v1/auth/login`: access token in the JSON body; refresh token as an httpOnly cookie, path-scoped to `/api/v1/auth` so that refresh and logout both receive it.
 - `login`, `verify-email` and `verification-code` check email + password in one method (`authenticate`) that locks the user row: 401 for both wrong email and wrong password, then anything else.
 - `POST /api/v1/auth/refresh`: reads the refresh token from the cookie, returns a new access token.
+- `POST /api/v1/auth/logout`: deletes the cookie's stored token (that session only; the user's others stay), clears the cookie, always 200 (also with no cookie or an unknown or expired token). No access token needed.
+- `ExpiredSessionCleanupJob` deletes expired refresh tokens daily, on the `app.activity.retention-cron` schedule.
 - `RefreshToken`: persisted, with expiry and revocation. Expiry is checked with the injected `Clock`.
 - `JwtAuthenticationFilter` runs in every profile except `local`/`fast` (they permit all). A malformed or forged bearer token leaves the request unauthenticated (401), never a 500. No valid token → 401 `ApiError` with message `Please sign in to continue.`
 - Refusals (F008): wrong email or password → 401 `Invalid email or password.` (same body for both); registration with a verified email → 409; unknown/revoked/expired refresh token → 401.

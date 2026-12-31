@@ -205,9 +205,9 @@ public class AuthenticationService {
     }
 
     @Transactional
-    public void logout(UUID userId) {
-        // Revoke all refresh tokens for the user
-        refreshTokenRepository.deleteByUserId(userId);
+    public void logout(String refreshTokenValue) {
+        // This session only; the user's other devices stay signed in.
+        refreshTokenRepository.deleteByTokenVal(refreshTokenValue);
     }
 
     public String extractUserId(String token) {

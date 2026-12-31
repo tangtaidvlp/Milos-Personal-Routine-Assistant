@@ -29,7 +29,7 @@ Every refusal check uses `error(HttpStatus.X)`, which also checks the `ApiError`
 
 | Flow | Test class | Tests | Success path | Refusals covered |
 |---|---|---|---|---|
-| Sign up, sign in, keep the session, sign out | `SignInComponentTest` | 12 | register 201; login 200 with token and HttpOnly refresh cookie; several sign-ins in one second each get their own; refresh 200; logout clears the cookie | wrong email/password → 401 (same body); duplicate email → 409; refresh with no, unknown, revoked, or expired token → 401 |
+| Sign up, sign in, keep the session, sign out | `SignInComponentTest` | 17 | register 201; login 200 with token and HttpOnly refresh cookie; several sign-ins in one second each get their own; refresh 200; logout clears the cookie (path `/api/v1/auth`) and ends that session only, also 200 with an expired or unknown token; `POST /api/support/cron/expired-sessions` removes expired sessions only | wrong email/password → 401 (same body); duplicate email → 409; refresh with no, unknown, revoked, signed-out or expired token → 401 |
 | Verify the email with a code (F043) | `EmailVerificationComponentTest` | 10 | sign-up mails one code (not in any answer, stored hashed); the code verifies and signs in; a new code replaces the old; sign-up again before verifying replaces name and password; a mail failure keeps the account | sign-in unverified → 403; wrong, missing, expired (15 min) or used-up (5 tries, counted across refusals) code → 400; a second code within 60 s or a 6th in 24 h → 429; wrong or missing password, unknown email → 401; malformed email → 400; verified email → 409 |
 | Onboarding: empty weekday and weekend routines | `OnboardingComponentTest` | 5 | registration creates both; a legacy user gets a weekend routine once; `type` defaults to DAILY | `type=FOO` → 400; no token → 401 |
 | Onboarding status after sign-in (bug-0006) | `OnboardingStatusComponentTest` | 3 | GET reads `onboardCompleted` (false), POST marks it done, GET returns true; runs with open-in-view off like prod | another user's id → 403; unknown user → 404 |
@@ -149,6 +149,7 @@ Today is Wednesday 2026-11-18 in every component test (`clock`). Move it with `c
 | `GET /api/v1/task-palette` | TaskColor ✅ |
 | `POST /api/support/cron/spawn-daily-task` | TaskColor, PlanSweep ✅ |
 | `POST /api/support/cron/activity-retention` | ActivityHistory ✅ |
+| `POST /api/support/cron/expired-sessions` | SignIn ✅ |
 | `POST /api/support/cron/noticed-check` | NoticedItems ✅ |
 | `GET` / `DELETE /api/v1/users/{userId}/noticed-items`, `DELETE …/{itemId}` | NoticedItems ✅ |
 | `PUT /api/v1/users/{userId}/time-zone` | TimeZone ✅ |
