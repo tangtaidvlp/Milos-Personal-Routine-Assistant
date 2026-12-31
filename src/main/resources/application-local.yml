@@ -30,3 +30,8 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+logging:
+  level:
+    com.tom.payment.routinemanager: DEBUG   # our code only; libraries stay at INFO
+    ai.trace: DEBUG   # AI trace: request, context, LLM calls, tools, reply, compaction

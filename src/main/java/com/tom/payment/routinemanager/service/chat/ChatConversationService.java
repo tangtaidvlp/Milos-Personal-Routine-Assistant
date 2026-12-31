@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.tom.payment.routinemanager.config.AiTrace;
 import com.tom.payment.routinemanager.config.ChatHistoryProperties;
 import com.tom.payment.routinemanager.dto.ChatHistoryPage;
 import com.tom.payment.routinemanager.dto.ChatMessageDto;
@@ -81,7 +82,12 @@ public class ChatConversationService {
                     ? new UserMessage(BuddyPageLabel.tag(m.getPage(), m.getContent()))
                     : new AssistantMessage(m.getContent()));
         }
-        return new ChatContext(c.getSummaryText(), ChatReplayRules.join(recent));
+        ChatContext context = new ChatContext(c.getSummaryText(), ChatReplayRules.join(recent));
+        String summary = c.getSummaryText();
+        AiTrace.log("CONTEXT", "history", "summary: " + (summary == null || summary.isBlank() ? "none"
+                : summary.length() + " chars, covers seq ≤ " + c.getSummarizedThroughSeq())
+                + "\nmessages after cursor: " + context.recentMessages().size());
+        return context;
     }
 
     // ---------- writes ----------

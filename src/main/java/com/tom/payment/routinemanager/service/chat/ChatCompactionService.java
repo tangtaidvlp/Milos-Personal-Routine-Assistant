@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.MDC;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -12,6 +13,7 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.tom.payment.routinemanager.config.AiTrace;
 import com.tom.payment.routinemanager.config.ChatHistoryProperties;
 import com.tom.payment.routinemanager.model.ChatConversation;
 import com.tom.payment.routinemanager.model.ChatMessage;
@@ -60,6 +62,7 @@ public class ChatCompactionService {
 
     /** Runs one compaction if due. Never throws. */
     public void compactIfDue(UUID conversationId) {
+        AiTrace.phase("COMPACTION");
         try {
             Snapshot snap = tx.execute(status -> snapshot(conversationId));
             if (snap == null) {
@@ -68,21 +71,34 @@ public class ChatCompactionService {
             String summary = summarizer.summarize(snap.previousSummary(), snap.messages());
             Boolean saved = tx.execute(status -> save(conversationId, snap, summary));
             if (Boolean.TRUE.equals(saved)) {
+                AiTrace.log("SAVE", "cursor → " + snap.throughSeq(), summary);
                 log.info("Compacted conversation {} through seq {}", conversationId, snap.throughSeq());
+            } else {
+                AiTrace.log("SAVE", "skipped: another run already compacted", null);
             }
         } catch (RuntimeException e) {
             log.warn("Compaction failed for conversation {}; will retry after the next exchange: {}",
                     conversationId, e.toString());
+        } finally {
+            MDC.remove(AiTrace.MDC_PHASE);
         }
     }
 
     private Snapshot snapshot(UUID conversationId) {
         ChatConversation c = conversationRepository.findById(conversationId).orElse(null);
-        if (c == null || !properties.compactionDue(c.getLastMessageSeq() - c.getSummarizedThroughSeq())) {
+        if (c == null) {
+            return null;
+        }
+        long past = c.getLastMessageSeq() - c.getSummarizedThroughSeq();
+        if (!properties.compactionDue(past)) {
+            AiTrace.log("CHECK", "not due", past + " messages past cursor, threshold " + properties.compactionThreshold());
             return null;
         }
         List<ChatMessage> messages = messageRepository.findByConversation_IdAndSeqBetweenOrderBySeqAsc(
                 conversationId, c.getSummarizedThroughSeq() + 1, c.getLastMessageSeq());
+        AiTrace.log("SUMMARIZE", "seq " + (c.getSummarizedThroughSeq() + 1) + ".." + c.getLastMessageSeq(),
+                messages.size() + " messages · previous summary "
+                + (c.getSummaryText() == null ? 0 : c.getSummaryText().length()) + " chars");
         return new Snapshot(c.getSummaryText(), c.getSummarizedThroughSeq(), c.getLastMessageSeq(), messages);
     }
 
