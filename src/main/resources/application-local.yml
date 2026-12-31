@@ -1,4 +1,9 @@
 app:
+  # Browser tests sign up many users from one address within a minute.
+  auth:
+    rate-limit:
+      password-checks-per-15-minutes: 1000
+      sign-ups-per-day: 1000
   admin:
     username: ${SBA_USER:admin}
     password: ${SBA_PASSWORD:admin}

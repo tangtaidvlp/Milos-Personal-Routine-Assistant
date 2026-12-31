@@ -59,6 +59,12 @@ app:
     rate-limit:
       per-minute: 10
       per-day: 200
+      global-per-day: 500   # all users together (B021)
+  # Limits per client address, in memory (B021).
+  auth:
+    rate-limit:
+      password-checks-per-15-minutes: 10   # sign-in, email verification and new code together
+      sign-ups-per-day: 5
   # Task colour palette (specs/.done.F005-i-want-color-to-be-persisted), served at GET /api/v1/task-palette.
   # List order = round-robin order for auto-assigned colours.
   # Never rename or remove an id once released: tasks store it. Only add entries or recolour them.

@@ -2,6 +2,11 @@
 paths:
   - "**/routinemanager/service/AuthenticationService.java"
   - "**/routinemanager/service/EmailVerificationService.java"
+  - "**/routinemanager/service/AddressRateLimiter.java"
+  - "**/routinemanager/service/SlidingWindow.java"
+  - "**/routinemanager/config/AuthRateLimitProperties.java"
+  - "**/routinemanager/*/AddressRateLimit*Test.java"
+  - "**/Caddyfile"
   - "**/routinemanager/service/Verification*.java"
   - "**/routinemanager/model/EmailVerification.java"
   - "**/routinemanager/*/EmailVerification*Test.java"
@@ -27,6 +32,13 @@ Spec (sign-in refusals): `../specs/.done.F008-technical-enhancement-update-backe
 - `RefreshToken`: persisted, with expiry and revocation. Expiry is checked with the injected `Clock`.
 - `JwtAuthenticationFilter` runs in every profile except `local`/`fast` (they permit all). A malformed or forged bearer token leaves the request unauthenticated (401), never a 500. No valid token → 401 `ApiError` with message `Please sign in to continue.`
 - Refusals (F008): wrong email or password → 401 `Invalid email or password.` (same body for both); registration with a verified email → 409; unknown/revoked/expired refresh token → 401.
+
+## Limits per client address (B021)
+
+- `AddressRateLimiter` (in memory, `SlidingWindow`, `Clock`-based): `login`, `verify-email` and `verification-code` together 10 per 15 minutes; `register` 5 per 24 hours. Over → 429, nothing recorded. Config `app.auth.rate-limit.*`; `fast` and `local` raise both to 1000 (browser tests).
+- Password checks count every attempt, in the controller, before any database work. Sign-ups count only after the email and password format checks, before the email is looked up.
+- Address = `request.getRemoteAddr()`. In `prod` `forward-headers-strategy: framework` takes it from the proxy's headers: Caddy replaces a client's `X-Forwarded-For`, and both Caddyfiles strip `Forwarded` (Spring reads it first). Keep that, and publish no app port.
+- Tests: `TestSupportConfig` gives each MockMvc request its own address; a limit test sets one itself.
 
 ## Email verification (F043, spec `../specs/.done.F043-email-verification/`)
 
