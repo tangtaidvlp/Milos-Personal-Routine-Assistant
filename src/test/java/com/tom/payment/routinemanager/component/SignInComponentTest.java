@@ -8,7 +8,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.servlet.http.Cookie;
@@ -65,6 +67,17 @@ class SignInComponentTest extends BaseComponentTest {
         assertTrue(cookie.isHttpOnly());
         assertEquals("/api/v1/auth/refresh", cookie.getPath());
         assertFalse(cookie.getValue().isBlank());
+    }
+
+    @Test
+    void signingInAgainWithinTheSameSecondStartsASeparateSession() throws Exception {
+        String email = registered();
+        // Three quick sign-ins: at least two fall within one second.
+        Set<String> tokens = new HashSet<>();
+        for (int i = 0; i < 3; i++) {
+            tokens.add(refreshCookie(email).getValue());
+        }
+        assertEquals(3, tokens.size());
     }
 
     @Test
@@ -172,8 +185,6 @@ class SignInComponentTest extends BaseComponentTest {
         mvc.perform(post("/api/v1/auth/verify-email").contentType(MediaType.APPLICATION_JSON)
                         .content(body(Map.of("email", email, "password", PASSWORD, "code", latestCode(email)))))
                 .andExpect(status().isOk());
-        // A second sign-in at the same instant would repeat the refresh token (known bug).
-        clock.advance(Duration.ofSeconds(1));
         return email;
     }
 

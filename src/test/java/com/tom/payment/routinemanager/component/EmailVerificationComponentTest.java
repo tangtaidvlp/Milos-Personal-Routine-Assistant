@@ -73,9 +73,7 @@ class EmailVerificationComponentTest extends BaseComponentTest {
         assertTrue(user(email).isEmailVerified());
         assertNull(verification(email).getCodeHash());
 
-        clock.advance(Duration.ofSeconds(1));
         login(email, PASSWORD).andExpect(status().isOk());
-        clock.advance(Duration.ofSeconds(1));
         // Already verified: the password alone signs in, and no further code is sent.
         verify(email, PASSWORD, code).andExpect(status().isOk());
         sendCode(email, PASSWORD).andExpect(status().isNoContent());
