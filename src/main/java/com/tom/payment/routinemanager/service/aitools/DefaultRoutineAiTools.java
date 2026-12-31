@@ -194,7 +194,7 @@ public class DefaultRoutineAiTools {
     }
 
     private static String routineName(DefaultRoutine routine) {
-        return (routine.getRoutineType() == DefaultRoutine.RoutineTypeEnum.WEEKEND ? "weekend" : "weekday") + " routine";
+        return (routine.getRoutineType() == DefaultRoutine.RoutineTypeEnum.WEEKEND ? "weekend" : "daily") + " routine";
     }
 
     private void ensureOwnership(User user, DefaultRoutine routine) {

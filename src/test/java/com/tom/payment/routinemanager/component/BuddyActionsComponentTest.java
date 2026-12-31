@@ -187,7 +187,7 @@ class BuddyActionsComponentTest extends BaseComponentTest {
         ToolContext ctx = tools(user); // no turn: a direct call, on the test thread
 
         assertEquals("Gym", readJson(readTools.getDayPlan(ctx, day.toString())).at("/tasks/0/name").asText());
-        JsonNode routine = readJson(readTools.getDefaultRoutine(ctx, "DAILY"));
+        JsonNode routine = readJson(readTools.getDefaultRoutine(ctx));
         assertEquals("Stretch", routine.at("/tasks/0/name").asText());
         assertEquals("DAILY", routine.get("type").asText());
     }

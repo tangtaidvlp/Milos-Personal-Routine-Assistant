@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -57,19 +58,45 @@ class PlanSweepComponentTest extends BaseComponentTest {
         }
     }
 
+    @Test
+    void aUserStillInOnboardingIsSkippedSoTodayCopiesTheFinishedRoutine() throws Exception {
+        for (String zone : Arrays.asList("Pacific/Kiritimati", null)) {
+            TestUser user = newUserIn(zone);
+            clock.setInstant(Instant.parse("2026-11-18T12:00:00Z"));
+            LocalDate today = zone == null ? clock.today() : THE_19TH;
+
+            sweep(user);
+            assertEquals(0, plans(user, today).size());
+
+            addCoffee(user);
+            completeOnboarding(user);
+            assertEquals("Coffee", openDay(user, today).get("tasks").get(0).get("name").asText());
+        }
+    }
+
     // ---------- helpers ----------
 
     private TestUser userWithRoutine(String zone) throws Exception {
+        TestUser user = newUserIn(zone);
+        addCoffee(user);
+        completeOnboarding(user);
+        return user;
+    }
+
+    private TestUser newUserIn(String zone) throws Exception {
         TestUser user = newUser("sweep");
         if (zone != null) {
             mvc.perform(as(user, put("/api/v1/users/" + user.id() + "/time-zone"), Map.of("timeZone", zone)))
                     .andExpect(status().isNoContent());
         }
+        return user;
+    }
+
+    private void addCoffee(TestUser user) throws Exception {
         JsonNode routine = read(mvc.perform(as(user, get(DEFAULT + "/users/" + user.id()))).andExpect(status().isOk()));
         mvc.perform(as(user, post(DEFAULT + "/" + routine.get("id").asText() + "/tasks"),
                         List.of(Map.of("name", "Coffee", "startTime", "08:00", "durationMinutes", 15))))
                 .andExpect(status().isOk());
-        return user;
     }
 
     private void sweep(TestUser caller) throws Exception {

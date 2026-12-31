@@ -150,10 +150,14 @@ public abstract class BaseComponentTest {
         checkIns.saveAndFlush(new BuddyCheckIn(user.id(), day, status, attempts, claimedAt));
     }
 
-    /** The user's weekday default routine (the template Today is copied from). */
+    /** The user's daily default routine (the template Today is copied from). */
     protected String routineId(TestUser user) throws Exception {
         return read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk()))
                 .get("id").asText();
+    }
+
+    protected void completeOnboarding(TestUser user) throws Exception {
+        mvc.perform(as(user, post("/api/users/" + user.id() + "/onboarding/complete"))).andExpect(status().isOk());
     }
 
     /** Adds tasks (name, start "HH:mm") to the default routine; returns the routine's tasks as stored. */

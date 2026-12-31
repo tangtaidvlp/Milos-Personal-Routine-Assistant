@@ -66,7 +66,8 @@ public class BuddyReadService {
     }
 
     @Transactional(readOnly = true)
-    public String defaultRoutine(UUID userId, DefaultRoutine.RoutineTypeEnum routineType) {
+    public String dailyRoutine(UUID userId) {
+        var routineType = DefaultRoutine.RoutineTypeEnum.DAILY;
         User user = userService.getUserById(userId);
         Map<String, Object> result = new LinkedHashMap<>();
         var routine = defaultRoutineRepository.findByUserAndRoutineType(user, routineType);

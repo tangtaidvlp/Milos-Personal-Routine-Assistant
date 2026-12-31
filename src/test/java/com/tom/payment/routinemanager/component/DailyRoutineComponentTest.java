@@ -93,13 +93,18 @@ class DailyRoutineComponentTest extends BaseComponentTest {
     }
 
     @Test
-    void aSaturdayIsCopiedFromTheWeekendTemplateWhenItHasTasks() throws Exception {
+    void aSaturdayIsCreatedFromAndResetToTheDailyRoutineAlthoughAWeekendOneIsStored() throws Exception {
         TestUser user = newUser("daily");
         addTemplateTasks(user, "DAILY", List.of(task("Work", "09:00", 240)));
-        addTemplateTasks(user, "WEEKEND", List.of(task("Long run", "09:00", 60), task("Brunch", "11:00", 60)));
+        addTemplateTasks(user, "WEEKEND", List.of(task("Long run", "09:00", 60)));
 
-        JsonNode saturday = ensureDay(user, SATURDAY);
-        assertEquals(List.of("Long run", "Brunch"), names(saturday.get("tasks")));
+        assertEquals(List.of("Work"), names(ensureDay(user, SATURDAY).get("tasks")));
+        mvc.perform(as(user, post(resetPath(user, SATURDAY)))).andExpect(status().isNoContent());
+        assertEquals(List.of("Work"), names(day(user, SATURDAY).get("tasks")));
+
+        JsonNode weekend = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()).param("type", "WEEKEND")))
+                .andExpect(status().isOk()));
+        assertEquals(List.of("Long run"), names(weekend.get("tasks")));
     }
 
     @Test
@@ -327,20 +332,6 @@ class DailyRoutineComponentTest extends BaseComponentTest {
             assertEquals(source.get("color").asText(), copy.get("color").asText());
             assertFalse(copy.get("completed").asBoolean());
         }
-    }
-
-    @Test
-    void aSaturdayResetsToTheWeekendTemplateOrToTheWeekdayOneWhenWeekendIsEmpty() throws Exception {
-        TestUser withWeekend = newUser("reset");
-        addTemplateTasks(withWeekend, "DAILY", List.of(task("Work", "09:00", 240)));
-        addTemplateTasks(withWeekend, "WEEKEND", List.of(task("Long run", "09:00", 60)));
-        mvc.perform(as(withWeekend, post(resetPath(withWeekend, SATURDAY)))).andExpect(status().isNoContent());
-        assertEquals(List.of("Long run"), names(day(withWeekend, SATURDAY).get("tasks")));
-
-        TestUser emptyWeekend = newUser("reset");
-        addTemplateTasks(emptyWeekend, "DAILY", List.of(task("Work", "09:00", 240)));
-        mvc.perform(as(emptyWeekend, post(resetPath(emptyWeekend, SATURDAY)))).andExpect(status().isNoContent());
-        assertEquals(List.of("Work"), names(day(emptyWeekend, SATURDAY).get("tasks")));
     }
 
     @Test

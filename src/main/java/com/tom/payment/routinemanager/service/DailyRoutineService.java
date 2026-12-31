@@ -108,8 +108,7 @@ public class DailyRoutineService {
             return existing.get();
         }
         log.info("Creating daily routine for user {} on date {}", user.getId(), date);
-        // Weekend dates copy the weekend routine when it has tasks, otherwise the weekday one.
-        DefaultRoutine defaultRoutine = defaultRoutineService.resolveTemplateFor(user, date);
+        DefaultRoutine defaultRoutine = defaultRoutineService.resolveTemplateFor(user);
 
         DailyRoutine dailyRoutine = new DailyRoutine();
         dailyRoutine.setUser(user);
@@ -138,7 +137,7 @@ public class DailyRoutineService {
             routine.getTasks().clear();
             // Delete the old rows before the copies are inserted.
             dailyRoutineRepository.saveAndFlush(routine);
-            copyTemplateTasks(defaultRoutineService.resolveTemplateFor(user, date), routine);
+            copyTemplateTasks(defaultRoutineService.resolveTemplateFor(user), routine);
             dailyRoutineRepository.save(routine);
         }
         activityRecorder.dayReset(user, date, actor);
@@ -350,8 +349,7 @@ public class DailyRoutineService {
         return task;
     }
 
-    // Called by the plan sweep with the user's local today. Weekday vs weekend is decided by
-    // DefaultRoutineService.resolveTemplateFor (specs/.done.002-onboarding-instruction research R3).
+    // Called by the plan sweep with the user's local today.
     @Transactional
     public void spawnDailyRoutineForUser(User user, LocalDate today) {
         if (dailyRoutineRepository.findByUserAndDate(user, today).isPresent()) {

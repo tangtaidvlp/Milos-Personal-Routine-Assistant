@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.service;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,7 +21,6 @@ import com.tom.payment.routinemanager.dto.RoutineTaskInput;
 import com.tom.payment.routinemanager.dto.TaskChangesRequest;
 import com.tom.payment.routinemanager.funcs.TaskChangeRules;
 import com.tom.payment.routinemanager.funcs.TaskTimeFunctions;
-import com.tom.payment.routinemanager.funcs.RoutineTemplateRules;
 import com.tom.payment.routinemanager.model.DefaultRoutine;
 import com.tom.payment.routinemanager.model.RoutineTaskTemplate;
 import com.tom.payment.routinemanager.model.User;
@@ -36,7 +34,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class DefaultRoutineService {
 
-    public static final String WEEKDAY_ROUTINE_NAME = "Weekday Routine";
+    public static final String DAILY_ROUTINE_NAME = "Daily Routine";
     public static final String WEEKEND_ROUTINE_NAME = "Weekend Routine";
 
     private final UserService userService;
@@ -112,8 +110,8 @@ public class DefaultRoutineService {
     }
 
     /**
-     * Weekday routine: must exist (404 otherwise).
-     * Weekend routine: created empty on first request for users from before weekend routines existed.
+     * Daily routine: must exist (404 otherwise).
+     * Weekend routine (dormant): created empty on first request.
      */
     @Transactional
     public DefaultRoutine getOrCreateDefaultRoutine(UUID userId, DefaultRoutine.RoutineTypeEnum type) {
@@ -141,19 +139,19 @@ public class DefaultRoutineService {
     }
 
     /**
-     * Copy Weekday to Weekend (specs/F012): every Weekend task is replaced by a copy of a Weekday task
-     * (name, description, start, duration, colour), in one transaction. The Weekday routine is unchanged.
+     * Copy Weekday to Weekend (specs/F012): every Weekend task is replaced by a copy of a daily routine task
+     * (name, description, start, duration, colour), in one transaction. The daily routine is unchanged.
      */
     @Transactional
     public void copyWeekdayToWeekend(User user) {
-        DefaultRoutine weekday = defaultRoutineRepository.findByUserAndRoutineType(user, DefaultRoutine.RoutineTypeEnum.DAILY)
+        DefaultRoutine daily = defaultRoutineRepository.findByUserAndRoutineType(user, DefaultRoutine.RoutineTypeEnum.DAILY)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Default routine not found"));
         DefaultRoutine weekend = getOrCreateDefaultRoutine(user.getId(), DefaultRoutine.RoutineTypeEnum.WEEKEND);
 
         weekend.getTasks().clear();
         // Delete the old rows before the copies are inserted.
         defaultRoutineRepository.saveAndFlush(weekend);
-        weekday.getTasks().forEach(source -> {
+        daily.getTasks().forEach(source -> {
             RoutineTaskTemplate task = new RoutineTaskTemplate();
             task.setName(source.getName());
             task.setDescription(source.getDescription());
@@ -165,7 +163,7 @@ public class DefaultRoutineService {
             task.setDefaultRoutine(weekend);
             weekend.getTasks().add(task);
         });
-        weekend.setColorCursor(weekday.getColorCursor());
+        weekend.setColorCursor(daily.getColorCursor());
         defaultRoutineRepository.save(weekend);
     }
 
@@ -175,22 +173,9 @@ public class DefaultRoutineService {
         return routineTaskTemplateRepository.findByDefaultRoutine(routine);
     }
 
-    /**
-     * The default routine a given date is copied from (research R3):
-     * Saturday/Sunday use the weekend routine if it has at least one task, otherwise the weekday routine.
-     */
+    /** The default routine every day is copied from, whatever the day of the week. */
     @Transactional(readOnly = true)
-    public DefaultRoutine resolveTemplateFor(User user, LocalDate date) {
-        // Only weekends need the weekend routine looked up.
-        Optional<DefaultRoutine> weekendWithTasks = RoutineTemplateRules.isWeekend(date)
-                ? defaultRoutineRepository
-                        .findByUserAndRoutineType(user, DefaultRoutine.RoutineTypeEnum.WEEKEND)
-                        .filter(routine -> !routine.getTasks().isEmpty())
-                : Optional.empty();
-        if (RoutineTemplateRules.templateTypeFor(date, weekendWithTasks.isPresent())
-                == DefaultRoutine.RoutineTypeEnum.WEEKEND) {
-            return weekendWithTasks.get();
-        }
+    public DefaultRoutine resolveTemplateFor(User user) {
         return defaultRoutineRepository.findByUserAndRoutineType(user, DefaultRoutine.RoutineTypeEnum.DAILY)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Default routine not found for user"));
     }

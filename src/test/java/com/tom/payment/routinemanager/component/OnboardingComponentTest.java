@@ -18,8 +18,8 @@ import com.tom.payment.routinemanager.support.BaseComponentTest;
 import com.tom.payment.routinemanager.support.TestUser;
 
 /**
- * Flow: a new user registers and gets an empty weekday and weekend routine to fill in
- * during onboarding (specs/.done.002-onboarding-instruction).
+ * Flow: a new user registers and gets one empty daily routine to fill in
+ * during onboarding (specs/F045-remake-onboarding).
  */
 class OnboardingComponentTest extends BaseComponentTest {
 
@@ -27,40 +27,31 @@ class OnboardingComponentTest extends BaseComponentTest {
     @Autowired private DefaultRoutineRepository defaultRoutineRepository;
 
     @Test
-    void registrationCreatesEmptyWeekdayAndWeekendRoutines() throws Exception {
+    void registrationCreatesOnlyAnEmptyDailyRoutine() throws Exception {
         TestUser user = newUser("onboarding");
         User stored = userRepository.findById(user.id()).orElseThrow();
-        assertTrue(defaultRoutineRepository.findByUserAndRoutineType(stored, DefaultRoutine.RoutineTypeEnum.DAILY).isPresent());
-        assertTrue(defaultRoutineRepository.findByUserAndRoutineType(stored, DefaultRoutine.RoutineTypeEnum.WEEKEND).isPresent());
+        assertTrue(defaultRoutineRepository.findByUserAndRoutineType(stored, DefaultRoutine.RoutineTypeEnum.WEEKEND).isEmpty());
 
-        JsonNode weekday = routine(user, "DAILY");
-        assertEquals("Weekday Routine", weekday.get("name").asText());
-        assertEquals("DAILY", weekday.get("routineType").asText());
-        assertEquals(0, weekday.get("tasks").size());
-
-        JsonNode weekend = routine(user, "WEEKEND");
-        assertEquals("Weekend Routine", weekend.get("name").asText());
-        assertEquals("WEEKEND", weekend.get("routineType").asText());
-        assertEquals(0, weekend.get("tasks").size());
+        JsonNode daily = routine(user, "DAILY");
+        assertEquals("Daily Routine", daily.get("name").asText());
+        assertEquals("DAILY", daily.get("routineType").asText());
+        assertEquals(0, daily.get("tasks").size());
     }
 
     @Test
-    void userFromBeforeWeekendRoutinesGetsOneOnFirstRequestAndKeepsIt() throws Exception {
+    void theFirstWeekendRequestCreatesAnEmptyRoutineAndLaterOnesReturnIt() throws Exception {
         TestUser user = newUser("onboarding");
-        // Simulate an account created before weekend routines existed.
-        User stored = userRepository.findById(user.id()).orElseThrow();
-        defaultRoutineRepository.delete(
-                defaultRoutineRepository.findByUserAndRoutineType(stored, DefaultRoutine.RoutineTypeEnum.WEEKEND).orElseThrow());
 
         JsonNode first = routine(user, "WEEKEND");
         JsonNode second = routine(user, "WEEKEND");
+        assertEquals("Weekend Routine", first.get("name").asText());
         assertEquals("WEEKEND", first.get("routineType").asText());
         assertEquals(0, first.get("tasks").size());
         assertEquals(first.get("id").asText(), second.get("id").asText());
     }
 
     @Test
-    void routineTypeDefaultsToWeekday() throws Exception {
+    void routineTypeDefaultsToDaily() throws Exception {
         TestUser user = newUser("onboarding");
         JsonNode routine = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id())))
                 .andExpect(status().isOk()));

@@ -8,12 +8,10 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
-import com.tom.payment.routinemanager.model.DefaultRoutine;
-
 import lombok.RequiredArgsConstructor;
 
 /**
- * Buddy's read-only tools (F022): the saved data of a day or a default routine that
+ * Buddy's read-only tools (F022): the saved data of a day or the daily routine that
  * is not the page in view, so Buddy can use the task ids. They never create a row.
  */
 @Service
@@ -36,18 +34,18 @@ public class BuddyReadTools {
         }
     }
 
-    @Tool(description = "Read a default routine (task ids, names, times). DAILY is the weekday routine, WEEKEND the weekend one. "
-            + "Use it before changing a default routine that is not the page in view.")
-    public String getDefaultRoutine(ToolContext toolContext, @ToolParam(description = "DAILY or WEEKEND") String type) {
+    @Tool(description = "Read the user's daily routine, the default routine every new day is copied from (task ids, names, times). "
+            + "Use it before changing it when it is not the page in view.")
+    public String getDefaultRoutine(ToolContext toolContext) {
         BuddyToolContext.countToolCall(toolContext);
         UUID userId = BuddyToolContext.userIdOrNull(toolContext);
         if (userId == null) {
             return BuddyToolContext.NO_USER;
         }
         try {
-            return readService.defaultRoutine(userId, DefaultRoutine.RoutineTypeEnum.valueOf(type.trim().toUpperCase()));
+            return readService.dailyRoutine(userId);
         } catch (Exception e) {
-            return "Not done: type must be DAILY or WEEKEND.";
+            return "Not done: the daily routine couldn't be read.";
         }
     }
 }

@@ -22,12 +22,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     List<String> findDistinctTimeZones();
 
     /** Users in this zone without a daily routine on {@code date} (the plan sweep, F020). */
-    @Query("select u from User u where u.timeZone = :zone and not exists "
+    @Query("select u from User u where u.timeZone = :zone and u.onboardCompleted = true and not exists "
             + "(select 1 from DailyRoutine r where r.user = u and r.date = :date)")
     List<User> findWithoutRoutineInZone(@Param("zone") String zone, @Param("date") LocalDate date);
 
     /** Same for users whose zone was never received (server zone). */
-    @Query("select u from User u where u.timeZone is null and not exists "
+    @Query("select u from User u where u.timeZone is null and u.onboardCompleted = true and not exists "
             + "(select 1 from DailyRoutine r where r.user = u and r.date = :date)")
     List<User> findWithoutRoutineAndZone(@Param("date") LocalDate date);
 

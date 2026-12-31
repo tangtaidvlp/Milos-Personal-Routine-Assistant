@@ -152,6 +152,7 @@ class TaskColorComponentTest extends BaseComponentTest {
         TestUser user = newUser("color");
         String routineId = weekday(user).get("id").asText();
         addTemplateTasks(user, routineId, List.of(task("Gym", "07:00", null), task("Rest", "12:00", null)));
+        completeOnboarding(user);
 
         mvc.perform(as(user, post("/api/support/cron/spawn-daily-task"))).andExpect(status().isOk());
 

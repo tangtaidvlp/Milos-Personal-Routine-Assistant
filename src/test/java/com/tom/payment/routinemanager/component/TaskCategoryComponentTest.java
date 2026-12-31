@@ -216,13 +216,13 @@ class TaskCategoryComponentTest extends BaseComponentTest {
         assertTrue(added.startsWith("Successfully"), added);
         String taskId = read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk()))
                 .get("tasks").get(0).get("id").asText();
-        assertTrue(readTools.getDefaultRoutine(uid, "DAILY").contains("\"category\":null"));
+        assertTrue(readTools.getDefaultRoutine(uid).contains("\"category\":null"));
 
         tx.executeWithoutResult(s -> defaultTools.updateDefaultRoutineTasks(uid, routineId, List.of(
                 new DefaultRoutineAiTools.TaskUpdateInput(taskId, null, null, null, null, null, "Work & Study"))));
         assertEquals(work.toString(), read(mvc.perform(as(user, get("/api/v1/default-routine/users/" + user.id()))).andExpect(status().isOk()))
                 .get("tasks").get(0).get("categoryId").asText());
-        assertTrue(readTools.getDefaultRoutine(uid, "DAILY").contains("\"category\":\"Work & Study\""));
+        assertTrue(readTools.getDefaultRoutine(uid).contains("\"category\":\"Work & Study\""));
 
         LocalDate day = clock.today().plusDays(1);
         mvc.perform(as(user, post("/api/routine-manager/daily-routine/" + user.id()).param("date", day.toString())))
