@@ -76,36 +76,32 @@ app:
     colors:
       - id: green
         label: Green
-        light: { accent: "#10A36B", bg: "#DBF2E9" }
-        dark: { accent: "#34C98E", bg: "#1D403A" }
-      - id: orange
-        label: Orange
-        light: { accent: "#E07B39", bg: "#FCECDD" }
-        dark: { accent: "#F0954F", bg: "#44342D" }
+        light: { accent: "#0D9465", bg: "#E7F6F0" }
+        dark: { accent: "#36D399", bg: "#183635" }
+      - id: teal
+        label: Teal
+        light: { accent: "#0D8A9C", bg: "#E6F5F7" }
+        dark: { accent: "#38C6D9", bg: "#193440" }
       - id: blue
         label: Blue
-        light: { accent: "#1A6FD4", bg: "#E1EDFB" }
-        dark: { accent: "#5B9DF0", bg: "#25374D" }
-      - id: grey
-        label: Grey
-        light: { accent: "#AAB3BF", bg: "#F3F5F7" }
-        dark: { accent: "#9AA4B1", bg: "#323840" }
-      - id: slate
-        label: Slate
-        light: { accent: "#6F7E94", bg: "#E9EDF2" }
-        dark: { accent: "#8E9CB2", bg: "#2F3641" }
-      - id: peach
-        label: Peach
-        light: { accent: "#EEB692", bg: "#FEF5ED" }
-        dark: { accent: "#E8B08A", bg: "#423B38" }
-      - id: pink
-        label: Pink
-        light: { accent: "#D94A6A", bg: "#FBE4E9" }
-        dark: { accent: "#EE6F8C", bg: "#442D38" }
+        light: { accent: "#1D6FE2", bg: "#E9F1FD" }
+        dark: { accent: "#60A5FA", bg: "#1F3046" }
       - id: purple
         label: Purple
-        light: { accent: "#7C5CD6", bg: "#ECE6FA" }
-        dark: { accent: "#9D84EA", bg: "#33324D" }
+        light: { accent: "#7652D8", bg: "#F1EEFC" }
+        dark: { accent: "#A48BF5", bg: "#292C45" }
+      - id: pink
+        label: Pink
+        light: { accent: "#D6456B", bg: "#FCECEF" }
+        dark: { accent: "#F47294", bg: "#362936" }
+      - id: orange
+        label: Orange
+        light: { accent: "#D46622", bg: "#FDF0E7" }
+        dark: { accent: "#F5954E", bg: "#362E2C" }
+      - id: slate
+        label: Slate
+        light: { accent: "#5D6B82", bg: "#EFF2F6" }
+        dark: { accent: "#94A3B8", bg: "#27303C" }
 
 springdoc:
   api-docs:

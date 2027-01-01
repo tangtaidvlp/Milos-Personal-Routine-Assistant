@@ -41,7 +41,7 @@ class TaskColorComponentTest extends BaseComponentTest {
 
     private static final String DEFAULT = "/api/v1/default-routine";
     private static final String DAILY = "/api/routine-manager/daily-routine";
-    private static final List<String> PALETTE = List.of("green", "orange", "blue", "grey", "slate", "peach", "pink", "purple");
+    private static final List<String> PALETTE = List.of("green", "teal", "blue", "purple", "pink", "orange", "slate");
 
     @Autowired private RoutineTaskTemplateRepository templateRepository;
     @Autowired private DailyTaskRepository dailyTaskRepository;
@@ -58,7 +58,7 @@ class TaskColorComponentTest extends BaseComponentTest {
 
         JsonNode created = addTemplateTasks(user, routine.get("id").asText(), List.of(task("Gym", "07:00", null)));
         assertEquals("green", created.get(0).get("color").asText());
-        assertEquals("orange", weekday(user).get("nextColor").asText());
+        assertEquals("teal", weekday(user).get("nextColor").asText());
     }
 
     @Test
@@ -120,8 +120,8 @@ class TaskColorComponentTest extends BaseComponentTest {
         JsonNode body = read(mvc.perform(as(user, get("/api/v1/task-palette"))).andExpect(status().isOk()));
         JsonNode colors = body.get("colors");
         assertEquals(PALETTE, StreamSupport.stream(colors.spliterator(), false).map(c -> c.get("id").asText()).toList());
-        assertEquals("#10A36B", colors.get(0).at("/light/accent").asText());
-        assertEquals("#1D403A", colors.get(0).at("/dark/bg").asText());
+        assertEquals("#0D9465", colors.get(0).at("/light/accent").asText());
+        assertEquals("#183635", colors.get(0).at("/dark/bg").asText());
     }
 
     @Test
@@ -135,11 +135,11 @@ class TaskColorComponentTest extends BaseComponentTest {
         JsonNode day = ensureDay(user, nextWednesday);
         assertEquals("green", byName(day.get("tasks"), "Gym").get("color").asText());
         assertEquals("pink", byName(day.get("tasks"), "Work").get("color").asText());
-        assertEquals("orange", day.get("nextColor").asText());
+        assertEquals("teal", day.get("nextColor").asText());
 
         JsonNode extra = read(mvc.perform(as(user, post(DAILY + "/" + day.get("id").asText() + "/tasks"),
                 List.of(task("Extra", "18:00", null)))).andExpect(status().isOk())).get(0);
-        assertEquals("orange", extra.get("color").asText());
+        assertEquals("teal", extra.get("color").asText());
 
         putColor(user, DEFAULT + "/tasks", gymId, "blue").andExpect(status().isOk());
         JsonNode sameDay = read(mvc.perform(as(user, get(DAILY + "/" + user.id()).param("date", nextWednesday.toString())))
@@ -160,7 +160,7 @@ class TaskColorComponentTest extends BaseComponentTest {
         List<String> colors = StreamSupport.stream(today.get("tasks").spliterator(), false)
                 .sorted(Comparator.comparing(t -> t.get("startTime").asText()))
                 .map(t -> t.get("color").asText()).toList();
-        assertEquals(List.of("green", "orange"), colors);
+        assertEquals(List.of("green", "teal"), colors);
         assertEquals("blue", today.get("nextColor").asText());
     }
 
@@ -181,7 +181,7 @@ class TaskColorComponentTest extends BaseComponentTest {
             String reply = tx.execute(s -> defaultTools.updateDefaultRoutineTasks(uid, routineId, List.of(
                     new DefaultRoutineAiTools.TaskUpdateInput(taskId, null, null, null, null, bad, null))));
             assertTrue(reply.contains("Available colors:"), reply);
-            for (String label : List.of("Green", "Orange", "Blue", "Grey", "Slate", "Peach", "Pink", "Purple")) {
+            for (String label : List.of("Green", "Teal", "Blue", "Purple", "Pink", "Orange", "Slate")) {
                 assertTrue(reply.contains(label), reply);
             }
             assertEquals("purple", templateRepository.findById(UUID.fromString(taskId)).orElseThrow().getColor());

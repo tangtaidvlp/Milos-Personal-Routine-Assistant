@@ -52,7 +52,8 @@ public class TodoService {
     public TodoDonePage done(UUID userId, int page) {
         Slice<Todo> slice = repository.findByUserIdAndCompletedAtIsNotNullOrderByCompletedAtDescIdDesc(userId,
                 PageRequest.of(Math.clamp(page, 0, Integer.MAX_VALUE / DONE_PAGE_SIZE), DONE_PAGE_SIZE));
-        return new TodoDonePage(views(slice.getContent()), slice.hasNext());
+        return new TodoDonePage(views(slice.getContent()), slice.hasNext(),
+                repository.countByUserIdAndCompletedAtIsNotNull(userId));
     }
 
     @Transactional(readOnly = true)
