@@ -20,6 +20,10 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     void deleteByTokenVal(String tokenVal);
 
     @Modifying
+    @Query("delete from RefreshToken t where t.userId = :userId")
+    void deleteByUserId(UUID userId);
+
+    @Modifying
     @Query("delete from RefreshToken t where t.expiryDate < :now")
     int deleteByExpiryDateBefore(Instant now);
 }

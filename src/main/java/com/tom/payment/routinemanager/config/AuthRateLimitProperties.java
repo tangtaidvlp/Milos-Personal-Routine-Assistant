@@ -5,7 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Limits per client address ({@code app.auth.rate-limit}, B021).
  *
- * @param passwordChecksPer15Minutes sign-in, email verification and new-code requests together (min 1)
+ * @param passwordChecksPer15Minutes sign-in, email verification and new-code requests together (min 1);
+ *                                   password reset calls have the same limit, counted apart (F047)
  * @param signUpsPerDay              sign-ups in the last 24 hours (min 1)
  */
 @ConfigurationProperties("app.auth.rate-limit")

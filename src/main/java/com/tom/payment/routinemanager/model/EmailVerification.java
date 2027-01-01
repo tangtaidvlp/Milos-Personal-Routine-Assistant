@@ -1,6 +1,5 @@
 package com.tom.payment.routinemanager.model;
 
-import java.time.Instant;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -17,16 +16,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * A user's current email code and how many were sent (F043). The row outlives a used-up code, so the
- * send limits survive. DDL: V6__email_verification.sql.
- */
+/** The code that proves a new user's address (F043). DDL: V6__email_verification.sql. */
 @Entity
 @Table(name = "email_verification")
 @Getter
 @Setter
 @NoArgsConstructor
-public class EmailVerification {
+public class EmailVerification extends EmailedCode {
 
     @Id
     @Column(name = "user_id")
@@ -38,26 +34,6 @@ public class EmailVerification {
             foreignKey = @ForeignKey(name = "fk_email_verification_user"))
     @JsonIgnore
     private User user;
-
-    /** BCrypt hash of the code; null once it is used or used up. */
-    @Column(name = "code_hash", length = 100)
-    private String codeHash;
-
-    @Column(name = "expires_at", nullable = false)
-    private Instant expiresAt;
-
-    @Column(name = "failed_attempts", nullable = false)
-    private int failedAttempts;
-
-    @Column(name = "sent_at", nullable = false)
-    private Instant sentAt;
-
-    /** Codes sent since {@link #windowStartedAt}. */
-    @Column(name = "sent_count", nullable = false)
-    private int sentCount;
-
-    @Column(name = "window_started_at", nullable = false)
-    private Instant windowStartedAt;
 
     public EmailVerification(UUID userId) {
         this.userId = userId;

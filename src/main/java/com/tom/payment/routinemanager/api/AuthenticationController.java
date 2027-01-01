@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import com.tom.payment.routinemanager.dto.*;
 import com.tom.payment.routinemanager.service.AddressRateLimiter;
 import com.tom.payment.routinemanager.service.AuthenticationService;
+import com.tom.payment.routinemanager.service.PasswordResetService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,14 +20,18 @@ import java.util.Arrays;
 public class AuthenticationController {
 
     private final AuthenticationService authenticationService;
+    private final PasswordResetService passwordResetService;
     // Password checks are counted here, before the service opens a transaction. The address is the
     // client's: prod applies the proxy's forwarded headers (B021).
     private final AddressRateLimiter addressRateLimiter;
     private static final String REFRESH_TOKEN_COOKIE = "refresh_token";
     private static final int REFRESH_TOKEN_MAX_AGE = 604800; // 7 days in seconds
 
-    public AuthenticationController(AuthenticationService authenticationService, AddressRateLimiter addressRateLimiter) {
+    public AuthenticationController(AuthenticationService authenticationService,
+                                    PasswordResetService passwordResetService,
+                                    AddressRateLimiter addressRateLimiter) {
         this.authenticationService = authenticationService;
+        this.passwordResetService = passwordResetService;
         this.addressRateLimiter = addressRateLimiter;
     }
 
@@ -64,6 +69,33 @@ public class AuthenticationController {
     public ResponseEntity<Void> sendVerificationCode(@RequestBody SendCodeRequest request, HttpServletRequest httpRequest) {
         addressRateLimiter.checkPassword(httpRequest.getRemoteAddr());
         authenticationService.sendVerificationCode(request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Email a password reset code; the answer never tells whether the account exists")
+    @PostMapping("/password-reset")
+    public ResponseEntity<Void> requestPasswordReset(@RequestBody PasswordResetRequest request, HttpServletRequest httpRequest) {
+        addressRateLimiter.resetPassword(httpRequest.getRemoteAddr());
+        passwordResetService.sendCode(request.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Swap the password reset code for a key")
+    @PostMapping("/password-reset/code")
+    public ResponseEntity<PasswordResetKeyResponse> checkPasswordResetCode(
+            @RequestBody PasswordResetCodeRequest request, HttpServletRequest httpRequest) {
+
+        addressRateLimiter.resetPassword(httpRequest.getRemoteAddr());
+        return ResponseEntity.ok(passwordResetService.checkCode(request));
+    }
+
+    @Operation(summary = "Set a new password with the reset key; ends every session")
+    @PostMapping("/password-reset/password")
+    public ResponseEntity<Void> changeForgottenPassword(
+            @RequestBody ChangeForgottenPasswordRequest request, HttpServletRequest httpRequest) {
+
+        addressRateLimiter.resetPassword(httpRequest.getRemoteAddr());
+        passwordResetService.changePassword(request);
         return ResponseEntity.noContent().build();
     }
 
