@@ -88,9 +88,9 @@ class TaskCategoryComponentTest extends BaseComponentTest {
         assertEquals("pink", picked.get("color").asText());
 
         String id = picked.get("id").asText();
-        assertEquals("peach", read(mvc.perform(as(user, put(url(user) + "/" + id), body("Picked", "peach", null, null)))
+        assertEquals("teal", read(mvc.perform(as(user, put(url(user) + "/" + id), body("Picked", "teal", null, null)))
                 .andExpect(status().isOk())).get("color").asText());
-        assertEquals("peach", read(mvc.perform(as(user, put(url(user) + "/" + id), body("Picked", null, null, null)))
+        assertEquals("teal", read(mvc.perform(as(user, put(url(user) + "/" + id), body("Picked", null, null, null)))
                 .andExpect(status().isOk())).get("color").asText());
 
         mvc.perform(as(user, post(url(user)), body("Bad", "mauve", null, null))).andExpect(error(HttpStatus.BAD_REQUEST));

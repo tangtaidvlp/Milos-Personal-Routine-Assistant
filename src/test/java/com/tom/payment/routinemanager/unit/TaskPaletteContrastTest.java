@@ -28,7 +28,7 @@ class TaskPaletteContrastTest {
     @Test
     void textOnEveryTaskBackgroundReachesAA() throws Exception {
         TaskPaletteProperties palette = loadPalette();
-        assertEquals(8, palette.colors().size());
+        assertEquals(7, palette.colors().size());
         for (TaskPaletteProperties.PaletteColor color : palette.colors()) {
             double light = contrast(LIGHT_TEXT, color.light().bg());
             double dark = contrast(DARK_TEXT, color.dark().bg());

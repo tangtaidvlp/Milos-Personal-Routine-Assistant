@@ -31,7 +31,7 @@ public class TaskColorService {
      * Palette ids for Buddy's tool descriptions, which must be compile-time constants.
      * Keep in sync with {@code app.task-palette.colors} in application.yml; Buddy's replies list the live palette.
      */
-    public static final String PALETTE_IDS_HINT = "green, orange, blue, grey, slate, peach, pink, purple";
+    public static final String PALETTE_IDS_HINT = "green, teal, blue, purple, pink, orange, slate";
 
     private static final Pattern HEX = Pattern.compile("^#[0-9A-Fa-f]{6}$");
 

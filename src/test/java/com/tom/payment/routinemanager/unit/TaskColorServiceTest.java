@@ -20,7 +20,7 @@ import com.tom.payment.routinemanager.service.TaskColorService;
 /** Rule: which colour a new task gets (F005, round-robin over the palette). */
 class TaskColorServiceTest {
 
-    private static final List<String> IDS = List.of("green", "orange", "blue", "grey", "slate", "peach", "pink", "purple");
+    private static final List<String> IDS = List.of("green", "teal", "blue", "purple", "pink", "orange", "slate");
 
     private final TaskColorService colors = new TaskColorService(palette());
 
@@ -49,9 +49,9 @@ class TaskColorServiceTest {
             given.add(task.color);
         }
         List<String> expected = new ArrayList<>(IDS);
-        expected.addAll(List.of("green", "orange"));
+        expected.addAll(List.of("green", "teal", "blue"));
         assertEquals(expected, given);
-        assertEquals("blue", colors.nextColor(cursor));
+        assertEquals("purple", colors.nextColor(cursor));
     }
 
     @Test
@@ -83,7 +83,7 @@ class TaskColorServiceTest {
         int cursor = assign(0, List.of(sleep, sleepAgain, read));
         assertEquals("green", sleep.color);
         assertEquals("green", sleepAgain.color);
-        assertEquals("orange", read.color);
+        assertEquals("teal", read.color);
         assertEquals("blue", colors.nextColor(cursor));
     }
 
@@ -107,7 +107,7 @@ class TaskColorServiceTest {
     void unknownColourMessageListsThePalette() {
         String message = colors.unknownColorMessage("gold");
         assertTrue(message.contains("Available colors:"), message);
-        for (String label : List.of("Green", "Orange", "Blue", "Grey", "Slate", "Peach", "Pink", "Purple")) {
+        for (String label : List.of("Green", "Teal", "Blue", "Purple", "Pink", "Orange", "Slate")) {
             assertTrue(message.contains(label), message);
         }
     }
