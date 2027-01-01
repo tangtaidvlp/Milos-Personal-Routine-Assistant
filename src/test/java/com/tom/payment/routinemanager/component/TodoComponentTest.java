@@ -115,10 +115,12 @@ class TodoComponentTest extends BaseComponentTest {
         JsonNode first = donePage(user, 0);
         assertEquals(50, first.get("todos").size());
         assertTrue(first.get("hasMore").asBoolean());
+        assertEquals(51, first.get("total").asInt());
         assertEquals(1, first.at("/todos/0/steps").size());
         JsonNode second = donePage(user, 1);
         assertEquals(1, second.get("todos").size());
         assertFalse(second.get("hasMore").asBoolean());
+        assertEquals(51, second.get("total").asInt());
     }
 
     @Test

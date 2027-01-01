@@ -24,6 +24,8 @@ public interface TodoRepository extends JpaRepository<Todo, UUID> {
 
     long countByUserIdAndCompletedAtIsNull(UUID userId);
 
+    long countByUserIdAndCompletedAtIsNotNull(UUID userId);
+
     @Modifying
     @Query("update Todo t set t.categoryId = null where t.categoryId = :categoryId")
     void clearCategory(@Param("categoryId") UUID categoryId);
