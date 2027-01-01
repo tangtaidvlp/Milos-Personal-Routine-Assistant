@@ -74,34 +74,34 @@ app:
   # Keep the id list in sync with TaskColorService.PALETTE_IDS_HINT (used in Buddy's tool descriptions).
   task-palette:
     colors:
-    - id: green
-      label: Green
-      light: { accent: "#0D9465", bg: "#E7F6F0" }
-      dark: { accent: "#36D399", bg: "#183635" }
-    - id: teal
-      label: Teal
-      light: { accent: "#0D8A9C", bg: "#E6F5F7" }
-      dark: { accent: "#38C6D9", bg: "#193440" }
-    - id: blue
-      label: Blue
-      light: { accent: "#1D6FE2", bg: "#E9F1FD" }
-      dark: { accent: "#60A5FA", bg: "#1F3046" }
-    - id: purple
-      label: Purple
-      light: { accent: "#7652D8", bg: "#F1EEFC" }
-      dark: { accent: "#A48BF5", bg: "#292C45" }
-    - id: pink
-      label: Pink
-      light: { accent: "#D6456B", bg: "#FCECEF" }
-      dark: { accent: "#F47294", bg: "#362936" }
-    - id: orange
-      label: Orange
-      light: { accent: "#D46622", bg: "#FDF0E7" }
-      dark: { accent: "#F5954E", bg: "#362E2C" }
-    - id: slate
-      label: Slate
-      light: { accent: "#5D6B82", bg: "#EFF2F6" }
-      dark: { accent: "#94A3B8", bg: "#27303C" }
+      - id: green
+        label: Green
+        light: { accent: "#0D9465", bg: "#E7F6F0" }
+        dark: { accent: "#36D399", bg: "#183635" }
+      - id: teal
+        label: Teal
+        light: { accent: "#0D8A9C", bg: "#E6F5F7" }
+        dark: { accent: "#38C6D9", bg: "#193440" }
+      - id: blue
+        label: Blue
+        light: { accent: "#1D6FE2", bg: "#E9F1FD" }
+        dark: { accent: "#60A5FA", bg: "#1F3046" }
+      - id: purple
+        label: Purple
+        light: { accent: "#7652D8", bg: "#F1EEFC" }
+        dark: { accent: "#A48BF5", bg: "#292C45" }
+      - id: pink
+        label: Pink
+        light: { accent: "#D6456B", bg: "#FCECEF" }
+        dark: { accent: "#F47294", bg: "#362936" }
+      - id: orange
+        label: Orange
+        light: { accent: "#D46622", bg: "#FDF0E7" }
+        dark: { accent: "#F5954E", bg: "#362E2C" }
+      - id: slate
+        label: Slate
+        light: { accent: "#5D6B82", bg: "#EFF2F6" }
+        dark: { accent: "#94A3B8", bg: "#27303C" }
 
 springdoc:
   api-docs:
