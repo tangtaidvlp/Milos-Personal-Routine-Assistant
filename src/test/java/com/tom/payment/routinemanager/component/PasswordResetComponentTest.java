@@ -116,15 +116,15 @@ class PasswordResetComponentTest extends BaseComponentTest {
         assertEquals(1, resetMails(user));
         key(user.email(), first); // the first code still works
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 11; i++) {
             clock.advance(Duration.ofMinutes(1));
             request(user.email()).andExpect(status().isNoContent());
         }
-        assertEquals(5, resetMails(user));
+        assertEquals(10, resetMails(user));
 
         clock.advance(Duration.ofHours(24));
         request(user.email());
-        assertEquals(6, resetMails(user));
+        assertEquals(11, resetMails(user));
     }
 
     // ---------- code ----------

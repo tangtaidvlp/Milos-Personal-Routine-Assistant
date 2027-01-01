@@ -32,7 +32,7 @@ class EmailedCodeRules {
     private static final int MAX_WRONG_TRIES = 5;
     private static final Duration SEND_COOLDOWN = Duration.ofSeconds(60);
     private static final Duration SEND_WINDOW = Duration.ofHours(24);
-    private static final int MAX_SENDS_PER_WINDOW = 5;
+    private static final int MAX_SENDS_PER_WINDOW = 10;
 
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();

@@ -134,19 +134,19 @@ class EmailVerificationComponentTest extends BaseComponentTest {
     // ---------- limits ----------
 
     @Test
-    void oneCodeAMinuteAndFiveADay() throws Exception {
+    void oneCodeAMinuteAndTenADay() throws Exception {
         String email = signedUp();
 
         clock.advance(Duration.ofSeconds(59));
         expectTooMany(sendCode(email, PASSWORD), TOO_SOON);
         clock.advance(Duration.ofSeconds(1));
-        for (int i = 0; i < 4; i++) { // with the sign-up's code: 5
+        for (int i = 0; i < 9; i++) { // with the sign-up's code: 10
             sendCode(email, PASSWORD).andExpect(status().isNoContent());
             clock.advance(Duration.ofMinutes(1));
         }
         expectTooMany(sendCode(email, PASSWORD), TOO_MANY);
         expectTooMany(register(email, PASSWORD), TOO_MANY);
-        assertEquals(5, mail.sentTo(email).size());
+        assertEquals(10, mail.sentTo(email).size());
 
         clock.advance(Duration.ofHours(24));
         sendCode(email, PASSWORD).andExpect(status().isNoContent());
