@@ -1,5 +1,5 @@
 app:
-  # F043: sender of the verification email
+  # F043: sender of the account emails
   mail:
     from: "Milos <no-reply@localhost>"
   # F030: max open to-dos per user; env APP_TODOS_MAX_OPEN
@@ -66,7 +66,7 @@ app:
   # Limits per client address, in memory (B021).
   auth:
     rate-limit:
-      password-checks-per-15-minutes: 10   # sign-in, email verification and new code together
+      password-checks-per-15-minutes: 10   # sign-in, email verification and new code together; password reset calls apart
       sign-ups-per-day: 5
   # Task colour palette (specs/.done.F005-i-want-color-to-be-persisted), served at GET /api/v1/task-palette.
   # List order = round-robin order for auto-assigned colours.

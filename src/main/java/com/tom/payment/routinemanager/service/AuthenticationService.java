@@ -168,8 +168,8 @@ public class AuthenticationService {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_EMAIL);
     }
 
-    /** At sign-up only: accounts made before the rule must still sign in (B021). */
-    private static void requireValidPassword(String password) {
+    /** For new passwords only: accounts made before the rule must still sign in (B021). */
+    static void requireValidPassword(String password) {
         if (password == null || password.isBlank() || password.length() < MIN_PASSWORD_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, SHORT_PASSWORD);
         }

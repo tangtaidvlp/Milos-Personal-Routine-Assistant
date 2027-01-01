@@ -17,7 +17,8 @@ import com.tom.payment.routinemanager.support.BaseComponentTest;
 
 /**
  * Flow: one client address can't guess passwords or create accounts without limit (B021):
- * 10 password checks per 15 minutes over the three endpoints, 5 sign-ups per day.
+ * 10 password checks per 15 minutes over the three endpoints, 10 password reset calls apart from
+ * them (F047), 5 sign-ups per day.
  */
 class AddressRateLimitComponentTest extends BaseComponentTest {
 
@@ -41,6 +42,25 @@ class AddressRateLimitComponentTest extends BaseComponentTest {
         login("203.0.113.2").andExpect(error(HttpStatus.UNAUTHORIZED));
 
         clock.advance(Duration.ofMinutes(15).plusSeconds(1));
+        login(address).andExpect(error(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void theEleventhPasswordResetCallOfOneAddressIsRefusedAndCountsApartFromSignIns() throws Exception {
+        String address = "203.0.113.5";
+        Map<String, String> reset = Map.of("email", "nobody@example.test", "code", "000000",
+                "resetKey", "no-key", "newPassword", PASSWORD);
+        for (int i = 0; i < 4; i++) {
+            from(address, "password-reset", reset).andExpect(status().isNoContent());
+        }
+        for (int i = 0; i < 3; i++) {
+            from(address, "password-reset/code", reset).andExpect(error(HttpStatus.BAD_REQUEST));
+            from(address, "password-reset/password", reset).andExpect(error(HttpStatus.BAD_REQUEST));
+        }
+
+        for (String endpoint : new String[] {"password-reset", "password-reset/code", "password-reset/password"}) {
+            refused(from(address, endpoint, reset), "Too many attempts. Please wait 15 minutes and try again.");
+        }
         login(address).andExpect(error(HttpStatus.UNAUTHORIZED));
     }
 
